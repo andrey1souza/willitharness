@@ -10,6 +10,8 @@ ISSUES = "| ID | Gap |\n|---|---|\n| CI-01 | gap |\n| CI-02 | gap |\n"
 CLI = 'USAGE = (\n    "usage: willitharness plan check <plan.json> "\n    "| willitharness probe --agent fake|claude --runs N"\n)\n'
 MAKEFILE = "check: test zanity\n\ntest:\n\tx\n\nzanity:\n\tx\n\npilot:\n\tx\n"
 FEATURE = "Feature: f\n  Scenario: one\n  Scenario Outline: two\n"
+COMMAND_ROWS = "\n## What works today\n| Command | What |\n|---|---|\n| `willitharness plan check <plan.json>` | Checks. |\n| `willitharness probe` | Probes. |\n\n## Next\n"
+README = "# tool\n`make check` runs the tests and zanity.\n" + COMMAND_ROWS
 GOOD_FILES = {
     "docs/contract.md": CONTRACT,
     "docs/plan/07-task-backlog.md": BACKLOG,
@@ -19,7 +21,7 @@ GOOD_FILES = {
     "Makefile": MAKEFILE,
     "features/a.feature": FEATURE,
     "scripts/gates/mutant_modules/a.py": "TESTS = ()\n",
-    "README.md": "# tool\n`make check` runs the tests and zanity.\n",
+    "README.md": README,
 }
 
 
@@ -109,7 +111,7 @@ def test_an_unknown_make_target_is_reported(tmp_path):
 
 
 def test_a_make_check_sentence_must_name_every_dependency(tmp_path):
-    errors = errors_for(tmp_path, {"README.md": "`make check` runs the tests.\n"})
+    errors = errors_for(tmp_path, {"README.md": "`make check` runs the tests.\n" + COMMAND_ROWS})
     assert len(errors) == 1 and "leaves out ['zanity']" in errors[0], f"got {errors}"
 
 
@@ -180,7 +182,7 @@ def test_historical_documents_are_not_checked(tmp_path, path):
     assert docs_freshness.HISTORICAL_REASON, "the exemption must say why"
 
 
-README_TABLE = "# tool\n`make check` runs the tests and zanity.\n\n| Path | What |\n|---|---|\n| `docs/plan/` | Plans. |\n| `.githooks/pre-push` | The push hook. |\n| `src/willitharness/` | The package. |\n\nRun `pytest` and read `Makefile`.\n"
+README_TABLE = "# tool\n`make check` runs the tests and zanity.\n\n| Path | What |\n|---|---|\n| `docs/plan/` | Plans. |\n| `.githooks/pre-push` | The push hook. |\n| `src/willitharness/` | The package. |\n\nRun `pytest` and read `Makefile`.\n" + COMMAND_ROWS
 README_TREE = {"README.md": README_TABLE, ".githooks/pre-push": "#!/bin/sh\n"}
 
 
@@ -254,15 +256,30 @@ WORLD = 'STORE_DIR = ".willitharness"\n'
 
 
 def test_a_runtime_folder_the_code_defines_is_accepted_in_every_documented_form(tmp_path):
-    readme = "# tool\n`.willitharness/` holds runs. Delete with `rm -r .willitharness` or `rm -r .willitharness/<plan>`.\n"
+    readme = "# tool\n`.willitharness/` holds runs. Delete with `rm -r .willitharness` or `rm -r .willitharness/<plan>`.\n" + COMMAND_ROWS
     errors = errors_for(tmp_path, {"README.md": readme, "src/willitharness/world.py": WORLD})
     assert errors == [], f"the runtime folder must be accepted, got {errors}"
     assert docs_freshness.RUNTIME_PATHS == (".willitharness",), f"the runtime paths are {docs_freshness.RUNTIME_PATHS}"
 
 
 def test_a_runtime_folder_the_code_no_longer_defines_is_reported(tmp_path):
-    readme = "# tool\nDelete with `rm -r .willitharness`.\n"
+    readme = "# tool\nDelete with `rm -r .willitharness`.\n" + COMMAND_ROWS
     errors = errors_for(tmp_path, {"README.md": readme, "src/willitharness/world.py": 'STORE_DIR = ".other"\n'})
     assert len(errors) == 1 and "names the runtime folder .willitharness" in errors[0], f"got {errors}"
     missing = errors_for(tmp_path, {"README.md": readme})
     assert len(missing) == 1, f"a missing source file must also be reported, got {missing}"
+
+
+def test_a_misspelled_hyphenated_command_is_reported(tmp_path):
+    error = single_error(tmp_path, "run `willitharness build-plna --skill x`\n")
+    assert "documents `willitharness build-plna`" in error, f"{error!r} lacks the expected text"
+
+
+def test_a_hyphenated_command_keeps_its_full_name():
+    assert docs_freshness.command_name("build-plan --skill x") == "build-plan", "the name must not stop at the hyphen"
+
+
+def test_a_usage_command_without_a_readme_row_is_reported(tmp_path):
+    errors = errors_for(tmp_path, {"README.md": README.replace("| `willitharness probe` | Probes. |\n", "")})
+    assert len(errors) == 1, f"one row is missing, got {errors}"
+    assert "no row for `willitharness probe`" in errors[0], f"{errors[0]!r} lacks the expected text"
