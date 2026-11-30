@@ -2,61 +2,9 @@
 
 Tasks in dependency order. The format follows `../07-task-backlog.md`: a BDD story with Given and Then lines, the IDs it covers, a gate and its dependencies.
 Sizes: S under half a day, M about a day, L two or three days. A task is done when its gate passes with its bad input rejected.
-Numbering: the last ID on main is T84. The audit story T84 is the base of v1. v1 starts at T85.
-Order, decided by the owner: T85 to T89 first, then the features.
+Numbering: the audit story T84 is the base of v1. A task that lands is deleted from this file.
 A path marked "(new)" does not exist yet. The IDs named here are proposed. Each task adds its own IDs to the contract (see `02-contract-v0.8.md`).
 No task pushes to a remote. A paid run is never part of `make check`.
-
-## Part A. Stale docs first (goal G4)
-
-### T85. Fail the build when a formal doc names an old contract version (S)
-As a maintainer, I want each formal doc to state its contract version, so that no header lags.
-- Given the repo today, then the new check fails. The two formal READMEs and `check_lean.py` name older contract versions. The contract is v0.7.
-- Given the check, then it is written and seen failing before any fix.
-- Given a copy with a different contract title, then the check exits 1 and names each file that differs.
-- Given the headers fixed, then the check passes.
-- Given the fix, then `make formal` ran first. Its result is in the change text.
-- Given a Lean or TLA+ table that differs from the contract, then the task lists the difference. It does not bump the version.
-- IDs: none. Gate: test file tests/gates/test_formal_headers.py (new), plus a check in `scripts/gates/repo_checks.py`. Deps: none.
-- Creates: tests/gates/test_formal_headers.py (new).
-
-### T86. Check numbers and file lists of the formal docs (M)
-As a maintainer, I want each count and file name in the formal READMEs checked, so that none goes stale.
-- Given a README with a wrong theorem count, then the check exits 1.
-- Given a README row for a missing file, such as `last_run.txt` today, then the check exits 1.
-- Given such a row that says the file is generated and ignored by git, then the check passes.
-- Given a stated row count of a golden table that differs from its JSON file, then the check exits 1.
-- Given a stated probe count or mutant count that differs from the TLA+ files, then the check exits 1.
-- Given `checked_documents`, then it includes the Markdown files under `formal/`.
-- Given a claim that no script can check, then the task deletes the claim.
-- IDs: none. Gate: test file tests/gates/test_formal_numbers.py (new). Deps: T85.
-- Creates: tests/gates/test_formal_numbers.py (new).
-
-### T87. Keep hyphenated command names and check both ways (S)
-As a maintainer, I want a documented command checked by its full name, so that a typo cannot pass.
-- Given a doc that names the command build-plna, then the docs gate fails. Today it passes. The name is cut at the hyphen.
-- Given a `USAGE` command with no row in the README table "What works today", then the docs gate fails.
-- Given the README and `USAGE` in step, then the gate passes.
-- IDs: none. Gate: the existing test file tests/gates/test_docs_freshness.py gains two failing-first cases. Deps: none.
-
-### T88. Rebuild the Pages site on every merge to main (S)
-As a maintainer, I want the site rebuilt on each merge, so that it never shows an old README.
-Decided by the owner: the `paths` filter of the Pages workflow is removed. The plan change that records this decision also removes it.
-- Given the workflow, then it has no `paths` filter on push, so each merge rebuilds the site.
-- Given a copy of the workflow with a filter that omits README.md, then the check exits 1.
-- Given the change, then the task reports the seconds of one build. The cost is one Linux job per merge. The gain is a site that is never stale.
-- IDs: none. Gate: a check in `scripts/gates/repo_checks.py` and one test. Deps: none.
-
-### T89. Gate the v1 plan folder (S)
-As a maintainer, I want the v1 plan folder checked, so that the plan cannot go stale as tasks land.
-- Given a "(new)" path that exists while its task entry stands, then the gate exits 1.
-- Given an ID with different text in this plan and in the contract, then the gate exits 1.
-- Given a task entry with no gate line, then the gate exits 1.
-- Given a number in a v1 plan file, then it needs a tag. IDs, versions, dates, list markers and file names need none. Exit codes and the numbers 0 and 1 need none. [param] marks a plan decision. [check:name] marks a number that the gate computes from a file or a command output.
-- Given an untagged number, then the gate exits 1 and names the line. The gate extends `docs_freshness.py`, or is a new gate with a failing-first test.
-- Given a [check:name] tag with no registered check, then the gate exits 1.
-- IDs: none. Gate: test file tests/gates/test_plan_v1.py (new). Deps: T85.
-- Creates: tests/gates/test_plan_v1.py (new).
 
 ## Part B. Component inventory, usage and prose (goals G1 and G2)
 
@@ -140,9 +88,9 @@ As a maintainer, I want the recommendation table proven total and deterministic,
 
 ### T96. Move the IDs into the contract and bump it to v0.8 (S)
 As a maintainer, I want each proposed ID in the contract once its code exists. The trace gate then covers it.
-- Given each ID of `02-contract-v0.8.md`, then it is in the section 8 table and the trace gate finds its places.
+- Given each ID of `02-contract-v0.8.md`, then it is in the traceability table and the trace gate finds its places.
 - Given the contract title, then it reads v0.8.
-- Given section 11, then it names each change and its cause.
+- Given the changes section of the contract, then it names each change and its cause.
 - Given a doc that still states v0.7, then the docs gate fails until it is corrected.
 - Given the moved definitions, then they are deleted from `02-contract-v0.8.md`.
 - IDs: all of Part B and Part C. Gate: `uv run python scripts/gates/trace_check.py` and `uv run python scripts/gates/repo_checks.py`. Deps: T93, T94, T95.

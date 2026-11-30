@@ -11,6 +11,7 @@ from pathlib import Path
 import docs_freshness
 import formal_checks
 import hook_checks
+import plan_checks
 import plugin_checks
 import leak_check
 import message_check
@@ -443,9 +444,8 @@ CHECKS = {
     "pr-text-self-contained": pr_text_import_errors,
     "failure-messages": failure_message_errors,
     **workflow_checks.CHECKS,
-    **formal_checks.CHECKS,
     **hook_checks.CHECKS,
-    **plugin_checks.CHECKS,
+    **{name: check for module in (formal_checks, plan_checks, plugin_checks) for name, check in module.CHECKS.items()},
 }
 
 

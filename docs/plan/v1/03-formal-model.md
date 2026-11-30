@@ -2,9 +2,9 @@
 
 This file plans two models and their tasks. It does not hold the models.
 The existing pattern is in `../../../formal/tla/README.md` and `../../../formal/lean/README.md`.
-Both models are bounded and cover logic only. They do not cover what an agent does, shell parsing or the `claude` CLI (contract section 9).
+Both models are bounded and cover logic only. They do not cover what an agent does, shell parsing or the `claude` CLI (contract section "Out of formal scope").
 
-## Part 1. TLA+ model of the pipeline (task T94)
+## The TLA+ part: model of the pipeline (task T94)
 
 ### The pipeline
 Stages, in order: Scan, Classify, FreeReport, ProposePlan, OptIn, Run, PaidReport.
@@ -81,7 +81,7 @@ The v0 replay (`formal/tla/replay_traces.py`) walks the model and applies each a
 The same pattern needs a pipeline that has explicit stages in code. Task T94 first extracts that state machine from the audit command.
 If the extraction costs more than the box of task T94, the replay becomes its own task. Until then TLC alone checks the model.
 
-### Tasks of part 1
+### Tasks of the TLA+ part
 | Step | Output | Gate |
 |---|---|---|
 | 1 | Pipeline state machine in code with the stages above (new module) | Unit test: each refused action raises, with a rule and a fix |
@@ -89,9 +89,9 @@ If the extraction costs more than the box of task T94, the replay becomes its ow
 | 3 | Mutant specs for the table above | `check_models.py` reports each mutant violating its invariant |
 | 4 | IDs RO1, RO3, SC1 to SC6 as TLA+ operators with those names | `scripts/gates/trace_check.py` finds each ID in the TLA+ files |
 | 5 | Replay of the walks through the state machine | Replay prints walks and states compared, and a seeded divergence exits 1 |
-| 6 | The TLA+ README states the contract version it checks | Gate of task T85 |
+| 6 | The TLA+ README states the contract version it checks | The `formal-headers` check in `scripts/gates/formal_checks.py` |
 
-## Part 2. Lean tables for the component recommendation (task T95)
+## The Lean part: tables for the component recommendation (task T95)
 
 ### The function
 The function is `recommend`. Its inputs and values:
@@ -102,7 +102,7 @@ The function is `recommend`. Its inputs and values:
 | duplicate | Duplicate, Unique |
 | evidence | NotTested, KeepComponent, ReplaceWithPrompt, DeleteCandidate, Inconclusive, InsuranceKeep |
 
-The evidence values are the values of the three-arm verdict in section 6a of the contract.
+The evidence values are the values of the three-arm verdict in the three-arm verdict section of the contract.
 The output values: Keep, Remove, ReplaceByScript, Shrink, Undecided.
 The domain is the product of the value counts of the four inputs. The table holds one row for each input.
 
@@ -142,16 +142,16 @@ The table is a policy, like INSURANCE_MAX_RATE. It is not a measurement. The rep
 | Not deterministic | Two rows for one input | RC1 |
 | Used gives Keep before ScriptBacked | ScriptBacked and Used gives Keep | A script-backed prose rule is redundant |
 
-### Tasks of part 2
+### Tasks of the Lean part
 | Step | Output | Gate |
 |---|---|---|
 | 1 | Lean definition, theorems RC1 to RC8, the exhaustive check | `python3 formal/lean/check_lean.py` builds, no `sorry`, `#print axioms` clean |
 | 2 | Export case and table file with one row per input | The Python reading and the Lean table agree on every row |
 | 3 | Wrong variants | `check_lean.py` reports each variant failing to build |
 | 4 | The Python `recommend` conforms | A golden test fails when one row is edited |
-| 5 | The Lean README states the contract version it proves | Gate of task T85 |
+| 5 | The Lean README states the contract version it proves | The `formal-headers` check in `scripts/gates/formal_checks.py` |
 
 ## Limits
-- TLA+ checks a bounded model with small constants. A pass is not a proof for all sizes (contract section 9).
+- TLA+ checks a bounded model with small constants. A pass is not a proof for all sizes (contract section "Out of formal scope").
 - The Lean tables check the policy. They do not check that "unobserved" or "script-backed" is detected correctly. Tests and experiments check that.
 - The model does not cover the `claude` CLI, its denials, or time. The simulation spike (`04-simulation-spike.md`) tests those with a fake runner.

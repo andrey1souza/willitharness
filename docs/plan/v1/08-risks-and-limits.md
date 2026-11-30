@@ -16,7 +16,7 @@ The v0 risks stay valid. They are in `../06-risks.md`.
 | R8 | Worktree copies count a component many times | Verified: overwatch has many folders under `.claude/worktrees`, each with a copy of its plugin files | IN1 skips `.claude/worktrees`. Sessions that ran in a worktree of the folder count for the folder | Inferred: how Claude Code names the folder of such a session is not checked yet. EX1 checks it |
 | R9 | Transcripts hold private data | Verified: thousands of files on this machine. The v0 scope says transcripts hold private data (`../01-scope-v0.md`) | US3: the reader keeps names, counts and times. It copies no text. The report is local | Component names can reveal work. The report must not be posted without a read |
 | R10 | The paid cap is an assumption | Contract A-CAP: the runner enforces RUN_CAP. v0 finding F7: spike B overspent its cap | SC2 and SC3. The TLA+ model checks the ledger. Each paid run prints its worst case first | A-CAP is not proven. The first paid runs print their real spend |
-| R11 | The plan has dated numbers that go stale | An untagged count of files or sessions would go stale | A number stays only with a [param] or [check:name] tag. The plan gate (T89) fails on any other number | A [param] number is a decision, not a claim about the world |
+| R11 | The plan has dated numbers that go stale | An untagged count of files or sessions would go stale | A number stays only with a `[param]` or `[check:name]` tag. The plan gate (`scripts/gates/plan_checks.py`) fails on any other number | A `[param]` number is a decision, not a claim about the world |
 | R12 | The spike is biased: the planted defects fit the simulator | Defects are written by the plan author | A real defect found counts above a planted one. A one-fault defect does not count (`04-simulation-spike.md`) | Five defects are a small sample |
 | R13 | The loading model of Claude Code changes | The free report predicts loading from rules of a pinned version | The report prints the label "predicted, not verified; a paid probe confirms it". EX4 checks the prediction against stored probes | A new Claude Code version can break a prediction until EX4 runs again |
 | R14 | One model per plan, and drift over time | v0 finding U11: sonnet costs much more than haiku | The report states the model. No cross-model claim | A result holds for that model and that date |
@@ -24,7 +24,7 @@ The v0 risks stay valid. They are in `../06-risks.md`.
 ## What v1 does not claim
 - It does not claim that a component helps from free signals. The free report predicts and counts.
 - It does not claim that a rule is dead because an agent ignores it. The three-arm paid run measures that.
-- It does not prove the code. TLA+ and Lean check logic only (contract section 9).
+- It does not prove the code. TLA+ and Lean check logic only (contract section "Out of formal scope").
 - It does not cover Codex or another agent.
 
 ## Stop conditions

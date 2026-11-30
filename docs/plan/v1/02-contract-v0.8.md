@@ -7,13 +7,13 @@ Option A is a section marked "Proposed" in `../../contract.md`. Option B keeps t
 Each implementing task then adds its IDs to the contract. This plan chooses option B.
 
 Verified reasons, from `scripts/gates/trace_check.py` and `scripts/gates/docs_freshness.py`:
-1. `trace_check.py` reads only the table in section 8 of the contract. An ID outside the table has no gate. It is an unchecked claim.
+1. `trace_check.py` reads only the traceability table of the contract. An ID outside the table has no gate. It is an unchecked claim.
 2. An ID inside the table needs a BDD tag, a test, and a Lean or TLA+ item. Missing items fail the gate.
 3. The file `scripts/gates/trace_pending.json` can waive a missing item. Today it holds two entries, both renames. A waiver for every new ID is a standing exception. It weakens the gate.
-4. `docs_freshness.py` compares each stated contract version with the title of the contract. A bump to 0.8 before the code exists makes the plan docs wrong.
+4. `docs_freshness.py` compares each stated contract version with the title of the contract. A bump to v0.8 before the code exists makes the plan docs wrong.
 5. Option B keeps every gate green: this folder holds no table row that the trace gate reads.
 
-The cost of option B: the definitions sit in two places until each task lands. The plan gate of task T89 fails when an ID is in both places with different text.
+The cost of option B: the definitions sit in two places until each task lands. The plan gate (`scripts/gates/plan_checks.py`) fails when an ID is in both places with different text.
 Each implementing task moves its IDs from this file to the contract and deletes them here.
 
 Contract version 0.8 is the version where all IDs below are in the contract. The bump is the last task of the contract work (T96).
