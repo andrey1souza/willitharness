@@ -80,7 +80,9 @@ NOT_YET_PHRASES = (
     re.compile(r"\(future repo\)"),
 )
 COMMAND_STATEMENT = re.compile(r"`willitharness ([a-z][^`]*)`")
-COMMAND_WORDS = re.compile(r"^[a-z]+(?: check)?")
+COMMAND_WORDS = re.compile(r"^[a-z][a-z-]*(?: check)?")
+README_COMMANDS_HEADING = "## What works today"
+HEADING_START = "## "
 FLAG = re.compile(r"--[a-z][a-z-]*")
 MAKE_STATEMENT = re.compile(r"(?:`|^)make ([a-z][\w-]*)", re.MULTILINE)
 COMMAND_PATH = re.compile(r"\b(?:pytest|python3?|bash|sh) (?:-[\w]+ )*((?:tests|scripts|src|fixtures|formal|features)/[\w/.*-]+)")
@@ -262,6 +264,23 @@ def command_errors(path, text, facts):
     return errors
 
 
+def readme_table_commands(text):
+    assert isinstance(text, str), f"readme_table_commands needs text, got {type(text).__name__}. Fix: pass the file contents."
+    assert README_COMMANDS_HEADING in text, f"{README_FILE} has no {README_COMMANDS_HEADING!r} section. Rule: the README lists every command there. Fix: restore the section."
+    section = text.split(README_COMMANDS_HEADING, 1)[1].split("\n" + HEADING_START, 1)[0]
+    return {command_name(found.group(1)) for found in COMMAND_STATEMENT.finditer(section)}
+
+
+def readme_command_errors(path, text, facts):
+    assert isinstance(text, str), f"readme_command_errors needs text, got {type(text).__name__}. Fix: pass the file contents."
+    assert "commands" in facts, f"facts lack the commands, got {sorted(facts)}. Fix: pass read_facts output."
+    listed = readme_table_commands(text)
+    return [
+        f"{path} has no row for `willitharness {name}`, which USAGE in {CLI_FILE} lists. Rule: the table {README_COMMANDS_HEADING!r} holds every command. Fix: add the row."
+        for name in sorted(set(facts["commands"]) - listed)
+    ]
+
+
 def make_errors(path, text, facts):
     assert isinstance(text, str), f"make_errors needs text, got {type(text).__name__}. Fix: pass the file contents."
     assert "make_targets" in facts, f"facts lack the make targets, got {sorted(facts)}. Fix: pass read_facts output."
@@ -389,6 +408,7 @@ def docs_freshness_errors(root):
         errors += reference_errors(path, shown, root)
         if path == README_FILE:
             errors += readme_path_errors(path, shown, root)
+            errors += readme_command_errors(path, text, facts)
         errors += runtime_errors(path, shown, root)
         errors += planned_errors(path, text, facts)
     assert all(isinstance(error, str) for error in errors), f"errors must be text, got {errors!r}"
