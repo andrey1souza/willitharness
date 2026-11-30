@@ -86,21 +86,21 @@ The whole suite: **52 of 52 runs matched what they must say, in 318 s (the sum o
 
 Scenarios. Every one passed.
 
-| Scenario | Bounds | States generated | Distinct | Seconds |
-|---|---|---|---|---|
-| nominal | 1 task, reps 2, retries 1, `RunCap` 2, budget 12, `MinRuns` 2 | 107,014 | 31,286 | 6.2 |
-| budget_tight | same, budget 5 | 40,526 | 22,590 | 2.9 |
-| unusable (retry and timeout) | reps 1, retries 1, `RunCap` 1, budget 9, `MinRuns` 1 | 310,714 | 129,898 | 14.1 |
-| unknown_reach | nominal plus reachability Unknown | 357,904 | 104,095 | 18.6 |
-| abort | unusable bounds plus abort, checks T2a | 421,026 | 171,360 | 17.2 |
-| world_change | reps 1, retries 1, one world change, `MinRuns` 1 | 16,636 | 9,158 | 1.6 |
-| two_tasks | 2 tasks, reps 1, retries 0, `MinRuns` 1 | 1,040,634 | 175,826 | 140.7 |
-| resume | reps 1, retries 0, `RunCap` 2, budget 3, `MaxBudget` 6, one resume | 17,106 | 9,390 | 1.4 |
-| resume_big | nominal with budget 5, `MaxBudget` 12, two resumes | 425,570 | 211,406 | 21.5 |
-| resume_world | resume plus one world change | 55,184 | 28,154 | 2.5 |
-| resume_abort | unusable bounds with budget 3, `MaxBudget` 9, one resume, abort allowed, checks T2a | 1,430,650 | 709,684 | 55.8 |
+| Scenario | Config file |
+|---|---|
+| nominal | `nominal.cfg` |
+| budget_tight | `budget_tight.cfg` |
+| unusable (retry and timeout) | `unusable.cfg` |
+| unknown_reach | `unknown_reach.cfg` |
+| abort | `abort.cfg` |
+| world_change | `world_change.cfg` |
+| two_tasks | `two_tasks.cfg` |
+| resume | `resume.cfg` |
+| resume_big | `resume_big.cfg` |
+| resume_world | `resume_world.cfg` |
+| resume_abort | `resume_abort.cfg` |
 
-With abort allowed, TLC violates T2 as written (116,136 states, 3.6 s). The run
+Each config file holds the bounds of its scenario. With abort allowed, TLC violates T2 as written. The run
 `abort: T2 fails when abort is allowed` expects exactly that.
 
 Probes. All 23 were violated, so each state is reachable: BudgetStopped, Reported, an
@@ -117,25 +117,25 @@ Mutants. Each mutant is the spec with one tagged line replaced. The runner check
 exactly one line changes. Each mutant is checked against only the property it breaks,
 and TLC named exactly that property:
 
-| Mutant | One-line change | Result (states generated) |
+| Mutant | One-line change | Result |
 |---|---|---|
-| L1 | Start allowed before reachability is checked | violation of L1 (16) |
-| L1w | Start allowed while the world is not validated | violation of L1 (276) |
-| L2 | Budget check replaced by TRUE | violation of L2 (168) |
-| L3 | Recording a usable run can erase an unusable one | violation of L3 (578) |
-| L4 | In-flight runs no longer count toward `Reps` | violation of L4 (3,938) |
-| L5 | Noise assessed while still Running | violation of L5 (100) |
-| L6 | Report counts usable plus unusable runs | violation of L6 (31,400) |
-| L7 | Unknown arms no longer withheld | violation of L7 (339,159) |
-| L8 | Effect Reported without a noise check | violation of L8 (86,276) |
-| L9 | Attempt cap removed | violation of L9 (2,683) |
-| abort | Abort allowed after Analyzed | violation of AbortBeforeAnalyzed (16,368) |
-| W3 | A world change erases the reachability results | violation of W3 (20) |
-| RA | Resume allowed from Complete too | violation of L10 (25,338) |
-| RB | Resume accepts any budget, also a lower one | violation of L11 (263) |
-| RC | Resume keeps `endedBy` | violation of L12 (323) |
-| RD | Resume needs no validated world | violation of L10 (1,450) |
-| T | A timeout charges nothing | violation of TimeoutCharges (114) |
+| L1 | Start allowed before reachability is checked | violation of L1 |
+| L1w | Start allowed while the world is not validated | violation of L1 |
+| L2 | Budget check replaced by TRUE | violation of L2 |
+| L3 | Recording a usable run can erase an unusable one | violation of L3 |
+| L4 | In-flight runs no longer count toward `Reps` | violation of L4 |
+| L5 | Noise assessed while still Running | violation of L5 |
+| L6 | Report counts usable plus unusable runs | violation of L6 |
+| L7 | Unknown arms no longer withheld | violation of L7 |
+| L8 | Effect Reported without a noise check | violation of L8 |
+| L9 | Attempt cap removed | violation of L9 |
+| abort | Abort allowed after Analyzed | violation of AbortBeforeAnalyzed |
+| W3 | A world change erases the reachability results | violation of W3 |
+| RA | Resume allowed from Complete too | violation of L10 |
+| RB | Resume accepts any budget, also a lower one | violation of L11 |
+| RC | Resume keeps `endedBy` | violation of L12 |
+| RD | Resume needs no validated world | violation of L10 |
+| T | A timeout charges nothing | violation of TimeoutCharges |
 
 State counts for violating runs vary a little from run to run, because TLC stops at the
 first violation with 2 workers. Counts for passing runs do not vary.
@@ -167,13 +167,12 @@ its liveness check.
 
 `TraceWalk.tla` extends the model and prints one state line per step. `uv run python replay_traces.py` (or `make replay`, about 15 s, part of `make check`) takes seeded TLC walks of `resume_world`, `unusable` and `resume_abort`, applies each action to the real lifecycle and compares plan state, counters, money, budget and reachability after every step.
 It also tries every action the model forbids and requires the code to refuse it. A divergence prints seed, walk, step and both states. `make replay-fixtures` records the walks in `fixtures/traces/`, which the unit tests replay without Java; `repo_checks` fails when a fixture is older than the model.
-The replay does not cover per-run identity (the model has counters), the verdict steps (`AssessNoise`, `EmitEffect`, `Report` are no-ops for the code), more than one task, or the walk length beyond 18 states.
+The replay does not cover per-run identity (the model has counters), the verdict steps (`AssessNoise`, `EmitEffect`, `Report` are no-ops for the code), or more than one task.
 
 ## What is NOT proven
 
-- The model is bounded: 3 arms, 1 or 2 tasks, 1 or 2 reps, 0 or 1 retries, small costs,
-  at most one world change, at most two resumes. A pass is not a proof for other sizes. `MinRuns` is 1 or 2,
-  not 5.
+- The model is bounded. The config files hold the bounds. A pass is not a proof for other sizes.
+  `MinRuns` in the model is smaller than in the tool.
 - Agent behavior is not modelled. Neither are the Wilson and Newcombe numbers, the effect
   mapping E1, the guard rule G1, the probe rules P1 to P4, or the decision table. The
   Lean part and property tests cover those.
