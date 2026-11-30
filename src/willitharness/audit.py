@@ -6,6 +6,7 @@ from pathlib import Path
 
 from willitharness.flags import parse_action
 from willitharness.hook_code import guard_texts
+from willitharness.inventory import inventory_lines
 from willitharness.load_report import (
     AGENTS_FILES,
     RULE_PATHS_KEY,
@@ -23,7 +24,7 @@ from willitharness.rule_class import COMMAND, ENFORCED, FORBIDS, NOT_TESTABLE, C
 PREDICTION_LABEL = "predicted, not verified; a paid probe confirms it"
 SHORT_LIMIT = 60
 ELLIPSIS = "..."
-SECTION_HEADINGS = ("## What loads", "## Rules", "## Predictions", "## Proposed changes", "## Limits")
+SECTION_HEADINGS = ("## What loads", "## Components", "## Rules", "## Predictions", "## Proposed changes", "## Limits")
 IMPORT_TARGET = "CLAUDE.md"
 NEW_FILE_NAME = "/dev/null"
 LOADS = "yes"
@@ -216,6 +217,7 @@ def build_audit(root, ceiling=None):
     sections = [
         [f"# willitharness audit: {root.name}", "", "A free scan. It reads the folder and writes nothing."],
         ["## What loads", "", *[f"- {line}" for line in build_load_report(root, None, ceiling)]],
+        ["## Components", "", *inventory_lines(root, scan.above)],
         ["## Rules", "", *rule_table(audited)],
         ["## Predictions", "", *prediction_lines(root, ceiling, sources)],
         ["## Proposed changes", "", *proposal_lines(root, scan, audited)],

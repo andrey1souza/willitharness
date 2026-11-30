@@ -1,0 +1,5 @@
+---
+name: alpha
+description: First skill.
+---
+Do the first thing.

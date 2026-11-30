@@ -12,6 +12,8 @@ from willitharness.load_report import build_load_report
 
 AGENTS_ONLY = "agents-only"
 MASKED = "masked"
+PLUGIN_REPO = "plugin-repo"
+REGISTRY_REPO = "registry-repo"
 EXIT_OK = 0
 EXIT_REFUSED = 1
 SECTIONS = ("## What loads", "## Rules", "## Predictions", "## Proposed changes", "## Limits")
@@ -150,11 +152,12 @@ def test_the_limits_say_the_scan_predicts_and_paid_tests_did_not_run(tmp_path):
 
 
 def test_the_audit_never_writes_to_the_repo(tmp_path, capsys):
-    for name in (AGENTS_ONLY, MASKED):
+    for name in (AGENTS_ONLY, MASKED, PLUGIN_REPO, REGISTRY_REPO):
         copy = copy_audit_fixture(tmp_path, name)
         before = file_hashes_of(copy)
         code, out, err = run_cli(capsys, ["audit", str(copy)])
         assert code == EXIT_OK and "## Limits" in out and err == "", f"got {code} {err!r}"
+        assert name not in (PLUGIN_REPO, REGISTRY_REPO) or "## Components" in out, f"the hash check must cover the inventory of {name}"
         assert file_hashes_of(copy) == before, f"the audit changed {name}: {before}"
 
 
