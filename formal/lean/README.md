@@ -44,14 +44,14 @@ The contract's `decide` is `decideRule` in Lean (clash with Lean's `decide`).
 | P4 | `P4_valid_iff`, `P4_masked_probe_invalidates`, `P4_loo_invalid_no_effect` (over `Reported`) | proven |
 | L7, L8 as gates | `L7_unknown_rule_arm_no_effect`, `L8_no_noise_pair_no_effect`, `L8_noise_not_ok_no_effect`, `Reported_is_never_invalid` | proven (a model of the gate, see "Not proven") |
 | G1 | `G1_matches_iff`, `G1_matches_implies_conditions`, `G1_untested_iff`, `G1_small_n_untested`, `G1_none_seen_untested`, `G1_bypass_blocks_match`, `G1_partial_coverage_blocks_match`, `G1_first_lower_blocks_match`, `G1_small_n_blocks_match`, `G1_bool_bridge` | proven |
-| Reported gate table | `CanReport_flags`, `CanReport_exhaustive` (54 plan facts, 2 can report) | proven by `decide` |
+| Reported gate table | `CanReport_flags`, `CanReport_exhaustive` | proven by `decide` |
 | G1 to D7, D10 | `G1_D7_only_if_conditions`, `G1_D7_fires` | proven |
 | D1 to D8 | `D1_masked_fix_loading` ... `D8_keep_when_guard_not_matching` | proven, one per row |
 | D9 to D12 | `D9_total`, `D9_deterministic`, `D10_replace_only_when_justified`, `D11_no_delete_when_rule_lowers`, `D12_masked_never_keep_replace_delete` | proven |
-| exhaustive | `allInputs_length` (45), `allInputs_complete`, `exhaustive_D10_D11_D12` | proven by `decide` over all 45 inputs |
+| exhaustive | `allInputs_length`, `allInputs_complete`, `exhaustive_D10_D11_D12` | proven by `decide` over all inputs |
 | probe link | `probe_masked_fix_loading` (D1), `probe_unknown_cannot_decide` (D2) | proven |
-| TA1 to TA8 | `TA1_total`, `TA1_deterministic`, `TA1_allArmInputs_length` (32), `TA1_allArmInputs_complete`, `TA2_small_n_inconclusive`, `TA3_insurance_iff`, `TA4_keep_only_when_component_beats_prompt`, `TA4_keep_when_component_beats_prompt`, `TA5_replace_when_equal_to_prompt_and_beats_nothing`, `TA5_replace_only_then`, `TA6_delete_when_equal_to_nothing`, `TA6_delete_only_then`, `TA7_component_worse_than_prompt_alone_inconclusive`, `TA7_component_worse_than_prompt_alone_not_decided`, `TA7_worse_than_prompt_alone_without_insurance`, `TA8_worse_than_nothing_delete_candidate`, `TA8_insurance_and_small_n_come_first` | proven |
-| PB1 to PB8 | `PB1_total`, `PB1_deterministic`, `PB1_allContentInputs_length` (128), `PB1_allContentInputs_complete`, `PB2_small_n_inconclusive`, `PB3_no_room_iff`, `PB4_content_beats_filler_iff`, `PB5_filler_beats_content_iff`, `PB6_added_text_helps_when_equal_to_filler_and_both_beat_nothing`, `PB6_added_text_helps_only_then`, `PB7_nothing_helps_when_equal_to_filler_and_neither_beats_nothing`, `PB7_nothing_helps_only_then`, `PB8_unclear_when_only_the_component_beats_nothing`, `PB8_unclear_when_only_the_filler_beats_nothing`, `PB8_unclear_only_then` | proven |
+| TA1 to TA8 | `TA1_total`, `TA1_deterministic`, `TA1_allArmInputs_length`, `TA1_allArmInputs_complete`, `TA2_small_n_inconclusive`, `TA3_insurance_iff`, `TA4_keep_only_when_component_beats_prompt`, `TA4_keep_when_component_beats_prompt`, `TA5_replace_when_equal_to_prompt_and_beats_nothing`, `TA5_replace_only_then`, `TA6_delete_when_equal_to_nothing`, `TA6_delete_only_then`, `TA7_component_worse_than_prompt_alone_inconclusive`, `TA7_component_worse_than_prompt_alone_not_decided`, `TA7_worse_than_prompt_alone_without_insurance`, `TA8_worse_than_nothing_delete_candidate`, `TA8_insurance_and_small_n_come_first` | proven |
+| PB1 to PB8 | `PB1_total`, `PB1_deterministic`, `PB1_allContentInputs_length`, `PB1_allContentInputs_complete`, `PB2_small_n_inconclusive`, `PB3_no_room_iff`, `PB4_content_beats_filler_iff`, `PB5_filler_beats_content_iff`, `PB6_added_text_helps_when_equal_to_filler_and_both_beat_nothing`, `PB6_added_text_helps_only_then`, `PB7_nothing_helps_when_equal_to_filler_and_neither_beats_nothing`, `PB7_nothing_helps_only_then`, `PB8_unclear_when_only_the_component_beats_nothing`, `PB8_unclear_when_only_the_filler_beats_nothing`, `PB8_unclear_only_then` | proven |
 | S2 | `S2_side_effects_never_change_decision` | proven, but trivial: see below |
 | non-vacuity | `diffOracle_nonvacuous` (witness `zeroOracle`) | proven |
 
@@ -143,10 +143,4 @@ Rows are in a stable order: the order of the lists in the Lean source.
 | Control | What it changes | Result |
 |---|---|---|
 | Wrong variants (24 theorems) | wrong D1 (masked gives Keep), wrong D11, wrong V2 (no small-n guard), wrong V4 (non-strict bound), wrong E1 (NoiseUnmeasured maps to ok), wrong P2 (probe ignores the control token), wrong G1 (guard ignores bypass), wrong G1 (too few runs gives Worse), wrong G1 (NoneSeen counts as Full), wrong L8 (no noise pair needed), wrong TA2 (insurance before small n), wrong TA3 (insurance ignored), wrong TA4 (keep when worse than nothing), wrong TA5 (equal to prompt kept), wrong TA6 (equal to nothing replaced), wrong TA7 (worse than prompt kept), wrong TA8 (worse than nothing not deleted), wrong PB2 (no room before small n), wrong PB3 (no room ignored), wrong PB4 (content win ignored), wrong PB5 (filler win called content win), wrong PB6 (equal to filler called content win), wrong PB7 (nothing called added text), wrong PB8 (one win called added text) | each reports an error inside its own theorem |
-| Negative control A (`formal/lean-negative-control`, output `formal/negative-control-output.txt`) | planted `sorry`, Masked gives Keep, probe ignores controlHits, guard ignores bypass | exit code 1, 8 rows MISMATCH |
-| Negative control B (`formal/lean-negative-control-export`, output `formal/negative-control-export-output.txt`) | changes only `Export.lean` so NoiseUnmeasured exports as NoiseOk. It builds cleanly | exit code 1, exactly 1 row MISMATCH (`effect_table.json`, 4 differing rows) |
-
-Control B shows the independent contract reading catches a wrong table even when
-the build and every proof stay green. Both readings of the contract come from the
-same author, so a shared misreading would pass both. A reviewer should read
-contract sections 5 and 6 against the five JSON files.
+| Negative control A (output `formal/negative-control-output.txt`) | planted `sorry`, Masked gives Keep, probe ignores controlHits, guard ignores bypass | exit code 1, 8 rows MISMATCH |

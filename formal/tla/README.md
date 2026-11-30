@@ -12,9 +12,8 @@ verdict numbers or agent behavior.
 | `Probes.tla` | 23 probes. Each says "this never happens". TLC must violate each one. |
 | `nominal.cfg` `budget_tight.cfg` `unusable.cfg` `unknown_reach.cfg` `abort.cfg` `world_change.cfg` `two_tasks.cfg` `resume.cfg` `resume_big.cfg` `resume_world.cfg` `resume_abort.cfg` | One scenario each. |
 | `check_models.py` | Runs every scenario, probe and mutant. Compares each result with what it must say. |
-| `generated/` | Files the runner writes: the 17 mutant specs and every probe and mutant `.cfg`. Safe to delete. Not tracked by git; `repo_checks.py` fails if a file there is tracked. |
-| `contract-issues.md` | Status of the 12 earlier issues, 9 new gaps and the resume items. |
-| `last_run.txt` | Output of the last full run. |
+| `generated/` | Files the runner writes: the 17 mutant specs and every probe and mutant `.cfg`. Safe to delete. Ignored by git; `repo_checks.py` fails if a file there is tracked. |
+| `contract-issues.md` | Status of the earlier issues, the new gaps and the resume items. |
 
 ## What is modelled
 
@@ -154,7 +153,7 @@ Two things the suite caught while moving to v0.2:
 
 ```
 cd formal/tla
-uv run python check_models.py                 # all 52 runs, about 5.3 minutes
+uv run python check_models.py                 # all 52 runs
 uv run python check_models.py --only mutant   # one family
 uv run python check_models.py --list
 ```
@@ -188,7 +187,7 @@ The replay does not cover per-run identity (the model has counters), the verdict
 - A-FP (a resume keeps the plan identical except the budget) has no plan content in the model. The implementation fingerprint covers it. Run records carry no world hash, and the model does not show it.
 - The number of world changes is bounded by assumption. T2 needs that bound.
 - The model has no task ids and no plan rule. The L1 refusals for a task mismatch (T80) and a plan with no rule (T81) are not modelled.
-- The mutants prove that these checks can fail on these seventeen bugs. They do not prove
+- The mutants prove that these checks can fail on these 17 bugs. They do not prove
   the spec has no other bug.
 - A probe proves a state is reachable in its scenario. It does not prove a real run
   reaches it.

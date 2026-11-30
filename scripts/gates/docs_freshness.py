@@ -17,6 +17,7 @@ README_FILE = Path("README.md")
 RUNTIME_PATHS = (".willitharness",)
 RUNTIME_PATH_SOURCE = Path("src") / "willitharness" / "world.py"
 DOCS_DIRECTORY = Path("docs")
+FORMAL_DIRECTORY = Path("formal")
 PLAN_DIRECTORY = DOCS_DIRECTORY / "plan"
 HISTORICAL_DIRECTORY = DOCS_DIRECTORY / "research"
 HISTORICAL_FILES = (DOCS_DIRECTORY / "contract-v0.1.md",)
@@ -190,7 +191,7 @@ def read_facts(root):
 def checked_documents(root):
     assert root.is_dir(), f"{root} is not a directory. Fix: pass the repository root."
     assert HISTORICAL_REASON and SOURCE_REASON, "the exemptions must say why. Fix: restore the reasons."
-    paths = [README_FILE, *sorted(path.relative_to(root) for path in (root / DOCS_DIRECTORY).rglob("*.md"))]
+    paths = [README_FILE, *sorted(path.relative_to(root) for folder in (DOCS_DIRECTORY, FORMAL_DIRECTORY) for path in (root / folder).rglob("*.md"))]
     skipped = (*HISTORICAL_FILES, *SOURCE_FILES)
     return [
         path for path in paths
