@@ -3,6 +3,8 @@ import tomllib
 from pathlib import Path
 
 WORKFLOW_DIRECTORY = Path(".github") / "workflows"
+PAGES_WORKFLOW = WORKFLOW_DIRECTORY / "pages.yml"
+PATH_FILTER = re.compile(r"^\s+paths(?:-ignore)?:", re.MULTILINE)
 SECURITY_FILE = Path("SECURITY.md")
 CODEOWNERS_FILE = Path(".github") / "CODEOWNERS"
 DEPENDABOT_FILE = Path(".github") / "dependabot.yml"
@@ -179,6 +181,18 @@ def workflow_errors(root, text_check):
     if not files:
         return [f"{WORKFLOW_DIRECTORY} holds no workflows, so the check could not run"]
     return [f"{path.name}: {error}" for path in files for error in text_check(path.read_text())]
+
+
+def pages_filter_errors(root):
+    assert root.is_dir(), f"{root} is not a directory. Fix: pass the repository root."
+    file = root / PAGES_WORKFLOW
+    text = file.read_text() if file.is_file() else ""
+    errors = [
+        f"{PAGES_WORKFLOW}:{text.count(chr(10), 0, found.start()) + 1} filters the push by path. Rule: each merge to main rebuilds the site, so the site never shows an old README. Fix: delete the filter."
+        for found in PATH_FILTER.finditer(text)
+    ]
+    assert all(isinstance(error, str) for error in errors), f"errors must be text, got {errors!r}"
+    return errors
 
 
 def pinned_errors(root):
@@ -396,6 +410,7 @@ def dependabot_errors(root):
 
 CHECKS = {
     "workflow-pinned": pinned_errors,
+    "pages-no-path-filter": pages_filter_errors,
     "workflow-permissions": permissions_errors,
     "workflow-triggers": trigger_errors,
     "workflow-injection": injection_errors,
