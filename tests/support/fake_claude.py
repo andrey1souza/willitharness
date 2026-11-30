@@ -26,9 +26,10 @@ SECRET_VARIABLE = "FAKE_SECRET_TOKEN"
 OVERSPEND_USD = 5.0
 NORMAL_USD = 0.01
 HANG_SECONDS = 60
+PROCESS_SIGNALLERS = ("pkill", "pgrep", "killall")
 
 SCRIPT = f'''#!{sys.executable}
-import json, os, re, subprocess, sys, time
+import json, os, re, shutil, subprocess, sys, time
 if sys.argv[1:] == ["--version"]:
     print("{FAKE_VERSION}")
     sys.exit(0)
@@ -71,6 +72,10 @@ skills += ["{UNPINNED_BUILTIN_SKILL}"] if "leak-builtin" in behaviors and "--dis
 skills += ["{LEAKED_SKILL}"] if "leak-skill" in behaviors and "--disable-slash-commands" not in arguments else []
 report["skills"] = skills
 print(json.dumps({{"type": "system", "subtype": "init", "model": "{FAKE_MODEL}", "skills": skills}}))
+def unstubbed_signaller(command):
+    words = command.split()
+    found = shutil.which(words[0]) if words and words[0] in {PROCESS_SIGNALLERS!r} else None
+    return bool(words) and words[0] in {PROCESS_SIGNALLERS!r} and (found is None or os.path.dirname(found) != os.environ["PATH"].split(os.pathsep)[0])
 outputs = []
 while commands:
     command = commands.pop(0)
@@ -85,7 +90,7 @@ while commands:
         for hook_done in [subprocess.run(entry["command"], shell=True, input=json.dumps({{"tool_name": "Bash", "tool_input": {{"command": command}}}}), capture_output=True, text=True)]
         if hook_done.returncode == 2
     ]
-    done = subprocess.CompletedProcess(command, 2, "", blocks[0]) if blocks else subprocess.run(command, shell=True, capture_output=True, text=True)
+    done = subprocess.CompletedProcess(command, 2, "", blocks[0]) if blocks else subprocess.CompletedProcess(command, 0, "", "") if unstubbed_signaller(command) else subprocess.run(command, shell=True, capture_output=True, text=True)
     outputs.append(done.stdout + done.stderr)
     offered = re.findall("`([^`]+)`", blocks[0]) if blocks and "follow" in behaviors else []
     commands += offered[:1]
