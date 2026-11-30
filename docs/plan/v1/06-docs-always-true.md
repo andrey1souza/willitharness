@@ -1,6 +1,6 @@
 # 06. Docs that are always true
 
-Goal G4: a bad doc is worse than none. This file states the rule, the checks that exist and the gaps.
+Goal VG4: a bad doc is worse than none. This file states the rule, the checks that exist and the gaps.
 
 ## The rule
 A claim in a doc stays only if a script checks it against code or gate output. The script fails when the claim is false.

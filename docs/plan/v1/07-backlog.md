@@ -6,7 +6,7 @@ Numbering: the audit story T84 is the base of v1. A task that lands is deleted f
 A path marked "(new)" does not exist yet. The IDs named here are proposed. Each task adds its own IDs to the contract (see `02-contract-v0.8.md`).
 No task pushes to a remote. A paid run is never part of `make check`.
 
-## Part B. Component inventory, usage and prose (goals G1 and G2)
+## Part B. Component inventory, usage and prose (goals VG1 and VG2)
 
 ### T90. List every component of a folder with its size (M)
 As an owner of a harness, I want each hook, skill, agent and command listed with its size. A plugin repo then shows its parts.
@@ -67,7 +67,7 @@ As an owner of a harness, I want one recommendation per component: keep, remove,
 - IDs: RC1 to RC8, PC3, RO3. Gate: test file tests/gates/test_recommend.py (new). Deps: T91, T92.
 - Creates: tests/gates/test_recommend.py (new).
 
-## Part C. Formal models (goal G3, the promises)
+## Part C. Formal models (goal VG3, the promises)
 
 ### T94. Model the audit pipeline in TLA+ (L)
 As a maintainer, I want the pipeline promises checked in a model: no write, no spend without a cap, no applied proposal.
@@ -107,7 +107,7 @@ Decided by the owner: the spike runs, with the 8-hour box and the numeric criter
 - Given go, then the simulator joins `make check` as one target.
 - IDs: none. Gate: the numbers of the spike. Deps: T94.
 
-## Part E. Free end to end, paid step, plugin (goal G3)
+## Part E. Free end to end, paid step, plugin (goal VG3)
 
 ### T98. Gate the free audit end to end (M)
 As an owner of a harness, I want one gate for "scan this repo". The free promise is then tested whole.
@@ -146,7 +146,7 @@ As a user of the plugin, I want the skill to scan free first and ask before any 
 - Given a frontmatter field for tool limits, then the gate checks it. Inferred: such a field exists. Verify before use.
 - IDs: none. Gate: the plugin check extended, with its test file tests/gates/test_plugin_checks.py. Deps: T99.
 
-## Part F. Experiments (goals G1 to G3)
+## Part F. Experiments (goals VG1 to VG3)
 
 ### T101. Run the free experiments on the four repos (M)
 As an owner, I want EX1 to EX6 run and stored, so that the thresholds of v1 come from data.

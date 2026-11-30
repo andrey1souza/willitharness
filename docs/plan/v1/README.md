@@ -41,7 +41,7 @@ The paid spend is the sum of the worst cases in `05-experiments.md`. No paid run
 ## Who decides
 | Area | Decides |
 |---|---|
-| Goals G1 to G4 and the scope | The owner |
+| Goals VG1 to VG4 and the scope | The owner |
 | Spike go or no-go | The numbers in `04-simulation-spike.md`, then the owner |
 | Any paid run | The owner, one run at a time |
 | Any push or remote write | The owner. This plan never plans one |

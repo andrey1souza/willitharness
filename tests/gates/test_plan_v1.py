@@ -58,6 +58,16 @@ def test_an_id_with_different_text_in_the_contract_is_reported(tmp_path):
     assert len(errors) == 1 and errors[0].startswith(f"{CONTRACT_PLAN}:{PROPOSED_ROW}") and "P1" in errors[0], f"P1 must be named once, got {errors}"
 
 
+def test_an_id_row_in_a_table_with_any_header_is_compared(tmp_path):
+    changed = {
+        "docs/contract.md": GOOD_TREE["docs/contract.md"].replace("few runs", "many runs"),
+        CONTRACT_PLAN: GOOD_TREE[CONTRACT_PLAN].replace("| ID | Statement |", "| ID | Goal |"),
+    }
+    write_tree(tmp_path, {**GOOD_TREE, **changed})
+    errors = plan_checks.id_text_errors(tmp_path)
+    assert len(errors) == 1 and "P1" in errors[0], f"P1 must be named once, got {errors}"
+
+
 def test_an_id_that_only_the_plan_defines_passes(tmp_path):
     plan_tree_with(tmp_path, CONTRACT_PLAN, "| P1 |", "| P9 |")
     errors = plan_checks.id_text_errors(tmp_path)

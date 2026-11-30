@@ -15,7 +15,6 @@ THREE_ARM_PLAN = Path("fixtures") / "three-arm-pkill" / "plan" / "plan.json"
 DEFAULT_REPS = re.compile(r"^DEFAULT_PLAN_REPS = (\d+)", re.MULTILINE)
 PROBE_RUNS = re.compile(r"^PROBE_RUNS=(\d+)", re.MULTILINE)
 PROBE_CAP = re.compile(r'^PROBE_RUN_CAP_USD="([\d.]+)"', re.MULTILINE)
-PROPOSED_HEADER = "| ID | Statement |"
 ID_ROW = re.compile(r"^\| ([A-Z]{1,3}-?\d+[a-z]?) \| (.*)$")
 CONTRACT_BULLET = re.compile(r"^- ([A-Z]{1,3}-?\d+[a-z]?) (.*)$")
 CONTINUATION = re.compile(r"^\s+\S")
@@ -60,10 +59,8 @@ def new_path_errors(root):
 def table_ids(text):
     assert isinstance(text, str), f"table_ids needs text, got {type(text).__name__}. Fix: pass the file contents."
     found = []
-    inside = False
     for number, line in enumerate(text.splitlines(), start=1):
-        inside = line.startswith("|") and (inside or line.startswith(PROPOSED_HEADER))
-        row = ID_ROW.match(line) if inside else None
+        row = ID_ROW.match(line)
         if row:
             found.append((number, row.group(1), row.group(2).rstrip(" |")))
     assert all(len(item) == 3 for item in found), f"each ID row needs a line, an ID and a text, got {found!r}. Fix: correct the pattern."
