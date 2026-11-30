@@ -217,6 +217,13 @@ def test_code_of_a_hook_on_another_event_is_not_a_guard(tmp_path):
     assert len(blocks) == 1, f"got {blocks}"
 
 
+def test_hook_code_in_a_worktree_copy_is_not_the_repo_code(tmp_path):
+    copy = ".claude/worktrees/x/"
+    files = {**GUARD_FILES, f"{copy}plugin/hooks/hooks.json": json.dumps(PLUGIN_HOOKS), f"{copy}plugin/hooks/guard-bash.mjs": IMPORT_CORE, f"{copy}plugin/hooks/lib/guard-core.mjs": DENY_PKILL}
+    blocks, _ = guard_blocks_for(tmp_path, files)
+    assert len(blocks) == 1, f"the worktree copy denies pkill but the repo hook does not, got {blocks}"
+
+
 def test_a_hook_script_outside_the_repo_is_never_read(tmp_path):
     repo = tmp_path / "repo"
     write_tree(tmp_path, {"outside.mjs": DENY_PKILL})
