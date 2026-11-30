@@ -9,6 +9,7 @@ from fnmatch import fnmatch
 from pathlib import Path
 
 import docs_freshness
+import formal_checks
 import hook_checks
 import plugin_checks
 import leak_check
@@ -20,8 +21,7 @@ import trace_fixtures
 import workflow_checks
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-EXIT_PASSED = 0
-EXIT_FAILED = 1
+EXIT_PASSED, EXIT_FAILED = 0, 1
 MISTAKES_FILE = Path("docs") / "mistakes-to-rules.md"
 CAUGHT_SECTION = "## Mistakes caught by a rule"
 NEXT_SECTION = "## Mistakes with no rule yet"
@@ -443,6 +443,7 @@ CHECKS = {
     "pr-text-self-contained": pr_text_import_errors,
     "failure-messages": failure_message_errors,
     **workflow_checks.CHECKS,
+    **formal_checks.CHECKS,
     **hook_checks.CHECKS,
     **plugin_checks.CHECKS,
 }

@@ -1,7 +1,7 @@
-# willitharness: TLA+ model of the run lifecycle (contract v0.4)
+# willitharness: TLA+ model of the run lifecycle (contract v0.7)
 
 Status: spike. The model checks the lifecycle of section 7 of
-`docs/contract.md` (v0.4). It does not check the
+`docs/contract.md` (v0.7). It does not check the
 verdict numbers or agent behavior.
 
 ## Files
@@ -68,7 +68,7 @@ verdict numbers or agent behavior.
 | L10 | A resume happens only from BudgetStopped, with the world validated, a strictly higher budget, ending in Running with `endedBy` reset | action property |
 | L11 | The budget never decreases | action property |
 | L12 | A Running plan has `endedBy` = none | invariant |
-| AbortBeforeAnalyzed | A plan that was Analyzed is never Aborted (contract v0.3, section 7) | invariant |
+| AbortBeforeAnalyzed | A plan that was Analyzed is never Aborted (contract v0.7, section 7) | invariant |
 | W3 | A world change keeps reachability results, sends WorldValidated and ReachabilityChecked back to Drafted, and keeps Running in Running | action property |
 | TimeoutCharges | A timeout charges exactly `RunCap` and starts no run | action property |
 | V6 | An effect result needs NoiseOk | invariant |
@@ -187,6 +187,7 @@ The replay does not cover per-run identity (the model has counters), the verdict
   `RunCap` on a timeout and does not check that the real runner does.
 - A-FP (a resume keeps the plan identical except the budget) has no plan content in the model. The implementation fingerprint covers it. Run records carry no world hash, and the model does not show it.
 - The number of world changes is bounded by assumption. T2 needs that bound.
+- The model has no task ids and no plan rule. The L1 refusals for a task mismatch (T80) and a plan with no rule (T81) are not modelled.
 - The mutants prove that these checks can fail on these seventeen bugs. They do not prove
   the spec has no other bug.
 - A probe proves a state is reachable in its scenario. It does not prove a real run
