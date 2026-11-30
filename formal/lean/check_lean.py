@@ -22,7 +22,7 @@ PINNED_BINARY_SHA256 = {
 }
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 BUILD_TIMEOUT_SECONDS = 900
-CONTRACT_VERSION = "v0.3"
+CONTRACT_VERSION = "v0.7"
 ERROR_LINE = re.compile(r"^error: (?:\S*/)?WrongVariants\.lean:(\d+):\d+:", re.M)
 THEOREM_LINE = re.compile(r"^theorem (\S+)", re.M)
 WRONG_THEOREM_LINE = re.compile(r"^theorem (\w+)")
