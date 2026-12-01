@@ -31,7 +31,7 @@ The v0 risks stay valid. They are in `../06-risks.md`.
 | ID | Stop when | Then |
 |---|---|---|
 | STOP-V1 | EX1 shows the inventory misses a component kind in 2 or more of the 4 repos | Stop Part B. Revise the list of paths, then repeat EX1 [param] |
-| STOP-V2 | EX5 fails for both classes | Stop T92 and T93. Keep the inventory and usage only |
+| STOP-V2 | EX5 fails for both classes | Stop T93. Keep the inventory, usage and prose cost only |
 | STOP-V3 | The spike (T97) is no-go | Delete the simulator. Continue with the gates |
 | STOP-V4 | A paid run costs more than its worst case | Stop all paid work. Open a defect on the cap before any new run |
 

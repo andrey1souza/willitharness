@@ -160,6 +160,7 @@ def test_the_audit_never_writes_to_the_repo(tmp_path, capsys):
         assert code == EXIT_OK and "## Limits" in out and err == "", f"got {code} {err!r}"
         assert name not in (PLUGIN_REPO, REGISTRY_REPO) or "## Components" in out, f"the hash check must cover the inventory of {name}"
         assert "## Usage" in out and f"read: {transcript.parent.parent}" in out, f"the hash check must cover the usage reader for {name}"
+        assert "## Prose" in out, f"the hash check must cover the prose cost of {name}"
         assert file_hashes_of(copy) == before, f"the audit changed {name}: {before}"
         assert file_hashes_of(empty_home) == home_before, f"the audit changed the transcript folder: {home_before}"
 

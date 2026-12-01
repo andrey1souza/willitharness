@@ -8,17 +8,6 @@ No task pushes to a remote. A paid run is never part of `make check`.
 
 ## Part B. Component inventory, usage and prose (goals VG1 and VG2)
 
-### T92. Report prose cost and static redundancy (M)
-As an owner of a harness, I want the characters and duplicates of each component. I then see the prose.
-- Given a folder, then the report lists characters per component (PC1).
-- Given the same folder, then the list splits always-loaded from on-demand, with the share of each source (PC2).
-- Given a sentence that is equal after trimming and lower-casing in two components, then both are listed as duplicates (RD1).
-- Given a rule that names a script that exists, then it is listed as script-backed (RD1).
-- Given a script that does not exist, then the rule gets no such class.
-- Given the free report, then it never says a component is "the same as prompting" (RD2).
-- IDs: PC1, PC2, RD1, RD2. Gate: test file tests/gates/test_prose_cost.py (new). Deps: none.
-- Creates: tests/gates/test_prose_cost.py (new).
-
 ### T93. Give a recommendation and proposals for each component (M)
 As an owner of a harness, I want one recommendation per component: keep, remove, replace or shrink.
 - Given usage, backing, duplicate and evidence, then `recommend` follows the table of `03-formal-model.md`. It is total (RC1 to RC8).
@@ -29,7 +18,7 @@ As an owner of a harness, I want one recommendation per component: keep, remove,
 - Given a recommendation from free signals only, then the report marks it "free signal, not measured".
 - Given the CLI, then no command applies a proposal (RO3, K6).
 - Given a fixture repo, then a copy hashed before and after shows no change.
-- IDs: RC1 to RC8, PC3, RO3. Gate: test file tests/gates/test_recommend.py (new). Deps: T92.
+- IDs: RC1 to RC8, PC3, RO3. Gate: test file tests/gates/test_recommend.py (new). Deps: none.
 - Creates: tests/gates/test_recommend.py (new).
 
 ## Part C. Formal models (goal VG3, the promises)

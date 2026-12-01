@@ -26,7 +26,7 @@ The inventory separates repo files from user-level files in every number.
 | Goal | v1 does | Task group |
 |---|---|---|
 | VG1 | Lists every component with its size. Counts its use in Claude Code session transcripts. Finds unobserved and duplicate components. Runs the paid three-arm test only when the user opts in | T90 to T93, T99 |
-| VG2 | Reports prose cost per component. Proposes only deterministic cuts: delete a duplicate, point to a script | T92, T93 |
+| VG2 | Reports prose cost per component. Proposes only deterministic cuts: delete a duplicate, point to a script | T93 |
 | VG3 | One audit command, one plugin skill, a free report, a paid step with a required cap | T98 to T100 |
 | VG4 | Gates for headers, counts, file lists, command names, the Pages trigger, the v1 plan folder | The gates in `scripts/gates/formal_checks.py` and `scripts/gates/plan_checks.py` |
 
