@@ -4,7 +4,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from willitharness.inventory import SCRIPT_YES, build_inventory
-from willitharness.load_report import FENCES
+from willitharness.load_report import FENCES, inside
 from willitharness.prose_cost import PROSE_COMPONENT_KINDS, duplicates_of
 from willitharness.rule_class import BULLET, ENFORCED, existing_script, spans_of
 from willitharness.usage import CALL_CHANNELS, CHANNEL_SLASH, is_shipped, merged_stats
@@ -17,6 +17,7 @@ POLICY_LINE = "The recommendation follows a fixed table. The table is a policy. 
 SESSIONS_LINE = "Usage has no session minimum yet, so a component with no calls is Undecided and never Remove."
 TABLE_HEADER = ("| Kind | Component | Recommendation | Basis |", "|---|---|---|---|")
 POINTER = "See `{script}`."
+NO_NEWLINE_MARK = "\\ No newline at end of file\n"
 DELETE_REASON = "line {line}: the same sentence is in {first}. Delete this copy."
 POINTER_REASON = "line {line}: a script checks this rule. Point to `{script}` instead."
 KEEP_EVIDENCE = frozenset({ArmVerdict.KEEP_COMPONENT, ArmVerdict.INSURANCE_KEEP})
@@ -93,15 +94,17 @@ def line_key(line):
 def duplicate_lines(pieces):
     assert isinstance(pieces, list), f"duplicate_lines needs a list of pieces, got {pieces!r}."
     texts = {piece.path: piece.text for piece in pieces}
+    always = {piece.path: piece.always for piece in pieces}
     found = {}
     for sentence, paths in duplicates_of(pieces).items():
-        for path in paths[1:]:
+        keeper = min(paths, key=lambda path: (not always[path], path))
+        for path in (other for other in paths if other != keeper):
             fenced = False
             for number, line in enumerate(texts[path].splitlines(), start=1):
                 if line.strip().startswith(FENCES):
                     fenced = not fenced
                 elif not fenced and line_key(line) == sentence:
-                    found[(path, number)] = paths[0]
+                    found[(path, number)] = keeper
     assert all(path in texts for path, _ in found), f"duplicate_lines found a line in an unknown file: {found!r}"
     return found
 
@@ -156,7 +159,7 @@ def diff_of(path, text, changes):
             new.append(line)
         elif changes[number] is not None:
             new.append(changes[number] + line[len(line.rstrip("\r\n")) :])
-    diff = "".join(difflib.unified_diff(old, new, path, path))
+    diff = "".join(line if line.endswith("\n") else line + "\n" + NO_NEWLINE_MARK for line in difflib.unified_diff(old, new, path, path))
     assert diff.startswith("--- "), f"diff_of built {diff!r}. Rule: a unified diff starts with the old file name."
     return diff
 
@@ -173,7 +176,7 @@ def edit_blocks(root, audited, pieces):
         if number not in changes.get(path, {}):
             changes.setdefault(path, {})[number] = replacement
             reasons.setdefault(path, []).append((number, reason))
-    texts = {piece.path: piece.text for piece in pieces}
+    texts = {path: inside(root, path).read_text(encoding="utf-8", newline="") for path in changes}
     blocks = [
         [f"### Edit {path}", "", *[f"- {reason}" for _, reason in sorted(reasons[path])], "", "```diff", diff_of(path, texts[path], changes[path]).rstrip("\n"), "```"]
         for path in sorted(changes)

@@ -73,6 +73,25 @@ def test_a_line_in_a_fenced_block_is_never_deleted_as_a_duplicate(tmp_path):
     assert "- line 4:" in section and "- line 2:" not in section, f"the deleted line must be line 4, not the fenced line 2: {section!r}"
 
 
+def test_the_copy_in_the_file_that_loads_every_session_is_the_one_that_stays(tmp_path):
+    write_tree(tmp_path, {"CLAUDE.md": f"- {LONG_LINE}\n", ".claude/skills/x/SKILL.md": f"- {LONG_LINE}\n"})
+    section = proposed_section(tmp_path)
+    assert "### Edit .claude/skills/x/SKILL.md" in section and "### Edit CLAUDE.md" not in section, f"got {section!r}"
+
+
+def test_a_diff_keeps_the_line_endings_of_the_file(tmp_path):
+    write_tree(tmp_path, {".claude/rules/a.md": f"- {LONG_LINE}\n"})
+    (tmp_path / "CLAUDE.md").write_bytes(f"# Title\r\n- {LONG_LINE}\r\n".encode())
+    section = proposed_section(tmp_path)
+    assert f"-- {LONG_LINE}\r\n" in section, f"the carriage returns are gone: {section!r}"
+
+
+def test_a_diff_marks_a_last_line_with_no_final_newline(tmp_path):
+    write_tree(tmp_path, {".claude/rules/a.md": f"- {LONG_LINE}\n", "CLAUDE.md": f"# Title\n- {LONG_LINE}"})
+    section = proposed_section(tmp_path)
+    assert f"-- {LONG_LINE}\n\\ No newline at end of file\n" in section, f"got {section!r}"
+
+
 def test_a_script_backed_rule_is_replaced_by_a_pointer_to_its_script(tmp_path):
     write_tree(tmp_path, {"CLAUDE.md": f"- {SCRIPT_RULE}\n", "scripts/check.sh": SCRIPT_BODY})
     section = proposed_section(tmp_path)
