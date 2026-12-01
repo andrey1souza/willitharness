@@ -114,6 +114,13 @@ def test_a_paragraph_splits_at_sentence_end_and_a_bullet_is_its_own_sentence():
     assert prose_sentences_of(text) == expected, f"got {prose_sentences_of(text)}"
 
 
+def test_a_sentence_is_not_split_after_an_abbreviation():
+    for abbreviation in ("e.g.", "i.e.", "etc.", "vs."):
+        for follower in ("run", "Run"):
+            text = f"Use other tools, {abbreviation} {follower} the full linter before every commit please."
+            assert prose_sentences_of(text) == [text.lower()], f"split after {abbreviation} before {follower}: {prose_sentences_of(text)}"
+
+
 def test_a_rule_naming_a_script_that_exists_is_script_backed_and_a_missing_script_is_not(tmp_path):
     write_tree(tmp_path, {"CLAUDE.md": "- Run `scripts/check.sh` before every commit.\n- Run `scripts/gone.sh` before every release.\n", "scripts/check.sh": "echo ok\n"})
     section, _ = prose_of(tmp_path)

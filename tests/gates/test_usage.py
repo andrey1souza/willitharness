@@ -105,6 +105,17 @@ def test_a_component_with_no_calls_is_unobserved_and_never_unused(tmp_path):
     assert "unused" not in report.lower(), f"the report says unused while MIN_USAGE_SESSIONS has no value: {report}"
 
 
+def test_a_hook_matcher_that_is_not_a_regex_does_not_stop_the_audit(tmp_path):
+    repo = tmp_path / REPO_NAME
+    repo.mkdir()
+    hooks = {"hooks": {"PreToolUse": [{"matcher": matcher, "hooks": [{"type": "command", "command": "python3 guard.py"}]} for matcher in ("*", "Bash(")]}}
+    write_tree(repo, {".claude/hooks.json": json.dumps(hooks)})
+    repo = repo.resolve()
+    report = usage_of(tmp_path, repo, [(encoded_folder_name(repo), "s1", [hook_run_line("toolu_h1", "PreToolUse:Bash", 2)])])
+    assert row_of(report, "PreToolUse *")[NUMBERS][0] == "1", f"a matcher of * must match every tool: {row_of(report, 'PreToolUse *')}"
+    assert row_of(report, "PreToolUse Bash(")[NUMBERS][0] == "0", f"a matcher that is not a regex must match nothing: {row_of(report, 'PreToolUse Bash(')}"
+
+
 def test_a_git_hook_is_not_observable(tmp_path):
     repo = make_repo(tmp_path)
     report = usage_of(tmp_path, repo, [(encoded_folder_name(repo), "s1", [skill_call("toolu_1", "local", 2)])])

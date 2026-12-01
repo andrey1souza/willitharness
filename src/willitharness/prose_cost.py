@@ -16,7 +16,7 @@ PROSE_COMPONENT_KINDS = (KIND_SKILL, *(kind for kind, _ in PROSE_FOLDERS))
 ALWAYS_LABEL = "always loaded"
 ON_DEMAND_LABEL = "on demand"
 HEADING = re.compile(r"^\s*#{1,6}\s")
-SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+SENTENCE_END = re.compile(r"(?<!e\.g\.)(?<!i\.e\.)(?<!etc\.)(?<!vs\.)(?<=[.!?])\s+")
 
 NO_PROSE = "No prose found."
 SOURCE_LINE = "- {path}: {kind}, {loads}, {characters} characters, {share}"

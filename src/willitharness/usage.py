@@ -15,6 +15,7 @@ FOLDER_NAME_LEFTOVER = re.compile(r"[^A-Za-z0-9-]")
 PLUGIN_FOLDER_NAME = "plugin"
 PLUGIN_SEPARATOR = ":"
 HOOK_NAME_SEPARATOR = ":"
+MATCH_ALL_MATCHERS = ("", "*")
 CALL_TOOL_SKILL = "Skill"
 CALL_TOOLS_AGENT = frozenset({"Agent", "Task"})
 SKILL_ARGUMENT = "skill"
@@ -211,8 +212,19 @@ def hook_fits(component, seen):
     assert isinstance(component, str) and isinstance(seen, str), f"hook_fits needs two names, got {component!r} and {seen!r}."
     event, _, actual = seen.partition(HOOK_NAME_SEPARATOR)
     wanted, _, matcher = component.partition(" ")
-    fits = event == wanted and (not matcher or re.fullmatch(matcher, actual) is not None)
+    fits = event == wanted and matcher_fits(matcher, actual)
     assert fits in (True, False), f"hook_fits computed {fits!r} for {component!r} and {seen!r}"
+    return fits
+
+
+def matcher_fits(matcher, actual):
+    assert isinstance(matcher, str) and isinstance(actual, str), f"matcher_fits needs two names, got {matcher!r} and {actual!r}."
+    try:
+        fits = matcher in MATCH_ALL_MATCHERS or re.fullmatch(matcher, actual) is not None
+    except re.error:
+        fits = False
+    assert fits in (True, False), f"matcher_fits computed {fits!r} for {matcher!r} and {actual!r}"
+    assert fits or matcher not in MATCH_ALL_MATCHERS, f"matcher_fits refused the match-all matcher {matcher!r} for {actual!r}"
     return fits
 
 
