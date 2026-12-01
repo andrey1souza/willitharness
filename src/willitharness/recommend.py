@@ -164,6 +164,14 @@ def diff_of(path, text, changes):
     return diff
 
 
+def raw_text(root, path):
+    assert isinstance(root, Path) and root.is_dir(), f"raw_text needs the project folder, got {root!r}."
+    with inside(root, path).open(encoding="utf-8", newline="") as handle:
+        text = handle.read()
+    assert isinstance(text, str), f"raw_text returned {text!r} for {path}."
+    return text
+
+
 def edit_blocks(root, audited, pieces):
     assert isinstance(root, Path) and root.is_dir(), f"edit_blocks needs the project folder, got {root!r}."
     duplicated = duplicate_lines(pieces)
@@ -176,7 +184,7 @@ def edit_blocks(root, audited, pieces):
         if number not in changes.get(path, {}):
             changes.setdefault(path, {})[number] = replacement
             reasons.setdefault(path, []).append((number, reason))
-    texts = {path: inside(root, path).read_text(encoding="utf-8", newline="") for path in changes}
+    texts = {path: raw_text(root, path) for path in changes}
     blocks = [
         [f"### Edit {path}", "", *[f"- {reason}" for _, reason in sorted(reasons[path])], "", "```diff", diff_of(path, texts[path], changes[path]).rstrip("\n"), "```"]
         for path in sorted(changes)

@@ -15,7 +15,7 @@ MUTANTS = (
     ('line-breaks-break-phrases', SOURCE, 'normalized = " ".join(" ".join(body)', 'normalized = "\\n".join("\\n".join(body)'),
     ('length-limit-dropped', SOURCE, 'if len(body) > ISOLATION_MAX_LINES:', 'if False:'),
     ('length-limit-off-by-one', SOURCE, 'if len(body) > ISOLATION_MAX_LINES:', 'if len(body) >= ISOLATION_MAX_LINES:'),
-    ('limit-raised', SOURCE, 'ISOLATION_MAX_LINES = 6', 'ISOLATION_MAX_LINES = 60'),
+    ('limit-raised', SOURCE, 'DATA_MAX_LINES, ISOLATION_MAX_LINES = 6, 6', 'DATA_MAX_LINES, ISOLATION_MAX_LINES = 6, 60'),
     ('network-phrase-dropped', SOURCE, '    "effect runs use claude\'s own sandbox and have no network",\n', ''),
     ('linux-phrase-dropped', SOURCE, '    "the linux sandbox path is untested",\n', ''),
     ('claude-phrase-dropped', SOURCE, '    "the claude process itself is not confined",\n', ''),
