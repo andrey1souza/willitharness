@@ -20,7 +20,7 @@ It reads skills from `.claude/skills` only. It reads hooks from `.claude/setting
 Git hooks in `.githooks` are never read (Verified: no `.githooks` string in `load_report.py`).
 
 A second finding. `~/CLAUDE.md` is the only loaded file of both repos. It would count as the repo's own prose.
-Task T90 must separate repo files from user-level files in every number.
+The inventory separates repo files from user-level files in every number.
 
 ## What v1 does
 | Goal | v1 does | Task group |
@@ -64,7 +64,7 @@ Each criterion is a statement that a script can check.
 
 | Key | Statement | Checked by |
 |---|---|---|
-| K1 | On a fixture plugin repo, the inventory lists each hook, skill, agent and command. Each size equals the size from an independent count | Gate T90 |
+| K1 | On a fixture plugin repo, the inventory lists each hook, skill, agent and command. Each size equals the size from an independent count | Gate tests/gates/test_inventory.py |
 | K2 | On fixture transcripts, each usage count equals the count of an independent reader | Gate T91 |
 | K3 | The hash of every file and the file list of the audited folder stay equal through the audit | Gate T98 |
 | K4 | The free audit spawns no process and opens no network connection. A test that spawns a process fails the audit | Gate T98 |

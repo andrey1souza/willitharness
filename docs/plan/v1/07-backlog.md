@@ -8,21 +8,6 @@ No task pushes to a remote. A paid run is never part of `make check`.
 
 ## Part B. Component inventory, usage and prose (goals VG1 and VG2)
 
-### T90. List every component of a folder with its size (M)
-As an owner of a harness, I want each hook, skill, agent and command listed with its size. A plugin repo then shows its parts.
-- Given a fixture plugin repo, then the audit lists each component with kind, path and characters (IN1, IN2).
-- Given the fixture, then it holds a hooks file, two skills, an agent, a command and a git hook.
-- Given each size, then it equals the size from an independent count in the test (K1).
-- Given a hooks file in another layout, then it is listed as "unsupported format" with its size (IN3).
-- Given the overwatch registry as the fixture, then the unsupported-format case is covered.
-- Given a hook command that names a script inside the folder, then the size includes that script text (IN2).
-- Given any hook, then its code is never run (IN4).
-- Given a folder `.claude/worktrees` with copies, then they are skipped (IN1).
-- Given a user-level file such as `~/CLAUDE.md`, then its size is on a separate line and in no repo total.
-- Given a symlink to a file outside the folder, then the file is not read.
-- IDs: IN1, IN2, IN3, IN4. Gate: test file tests/gates/test_inventory.py (new). Deps: T84.
-- Creates: tests/gates/test_inventory.py (new).
-
 ### T91. Count component usage from session transcripts (M)
 As an owner of a harness, I want each component's calls counted in my sessions. Unused components are then findable.
 - Given fixture transcripts, then the report counts each Skill call, Agent call, hook run and slash command by name (US1).
@@ -40,7 +25,7 @@ As an owner of a harness, I want each component's calls counted in my sessions. 
 - Given no value for MIN_USAGE_SESSIONS yet, then the report never says "unused". EX2 sets the value.
 - Given each session, then the Claude Code `version` field is recorded, so a format change shows.
 - Given a git hook, then its usage is "not observable".
-- IDs: US1, US2, US3, US4. Gate: test file tests/gates/test_usage.py (new). Deps: T90.
+- IDs: US1, US2, US3, US4. Gate: test file tests/gates/test_usage.py (new). Deps: none.
 - Creates: tests/gates/test_usage.py (new).
 
 ### T92. Report prose cost and static redundancy (M)
@@ -51,7 +36,7 @@ As an owner of a harness, I want the characters and duplicates of each component
 - Given a rule that names a script that exists, then it is listed as script-backed (RD1).
 - Given a script that does not exist, then the rule gets no such class.
 - Given the free report, then it never says a component is "the same as prompting" (RD2).
-- IDs: PC1, PC2, RD1, RD2. Gate: test file tests/gates/test_prose_cost.py (new). Deps: T90.
+- IDs: PC1, PC2, RD1, RD2. Gate: test file tests/gates/test_prose_cost.py (new). Deps: none.
 - Creates: tests/gates/test_prose_cost.py (new).
 
 ### T93. Give a recommendation and proposals for each component (M)

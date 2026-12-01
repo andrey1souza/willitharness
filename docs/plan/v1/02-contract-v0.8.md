@@ -31,7 +31,7 @@ Contract version 0.8 is the version where all IDs below are in the contract. The
 ## Proposed IDs
 | ID | Statement |
 |---|---|
-| IN1 | The inventory lists every component under the audited folder from a fixed list of paths. It skips `.git`, `node_modules`, `.venv` and `.claude/worktrees` |
+| IN1 | The inventory lists every component under the audited folder from a fixed list of paths under `.`, `.claude` and `plugin`. It searches no folder recursively, so it never reads `.claude/worktrees` |
 | IN2 | The size of a component is the number of characters of its file text. A hook counts its command text plus the text of each script it names inside the folder |
 | IN3 | A hooks file that does not hold the Claude Code layout is listed as "unsupported format" with its size. It is never skipped without a line |
 | IN4 | The inventory runs no code of the audited folder. It reads text only |
