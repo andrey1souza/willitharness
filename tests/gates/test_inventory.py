@@ -20,7 +20,7 @@ PLUGIN_KINDS = ["hook", "hook", "skill", "skill", "agent", "command", "git hook"
 HOOKS_PATH = "plugin/hooks/hooks.json"
 GUARD_SCRIPT = "plugin/hooks/guard-bash.mjs"
 OUTSIDE_PATHS = ("notes/SKILL.md", "docs/skills/stray/SKILL.md")
-SECRET = "secret text of a file outside the folder " * 5
+OUTSIDE_TEXT = "text of a file outside the folder " * 5
 NOT_UTF8 = b"\xff\xfe"
 MARKER = "ran.txt"
 UNESCAPED_BAR = re.compile(r"(?<!\\)\|")
@@ -98,13 +98,13 @@ def test_a_hooks_file_that_cannot_be_read_says_not_readable_with_the_reason(tmp_
 
 def test_a_symlink_to_a_file_outside_the_folder_is_not_read(tmp_path):
     repo = tmp_path / "repo"
-    write_tree(tmp_path, {"outside.md": SECRET})
+    write_tree(tmp_path, {"outside.md": OUTSIDE_TEXT})
     write_tree(repo, {"plugin/agents/real.md": AGENT_TEXT})
     (repo / "plugin" / "agents" / "link.md").symlink_to(tmp_path / "outside.md")
     rows, section = components_of(audit_of(repo))
     link = next(row for row in rows if row[2] == "link.md")
     assert link[3] == "" and link[5] == "not readable (PathOutsideRoot)", f"got {link}"
-    assert str(len(SECRET)) not in section, f"the outside file of {len(SECRET)} characters was read: {section!r}"
+    assert str(len(OUTSIDE_TEXT)) not in section, f"the outside file of {len(OUTSIDE_TEXT)} characters was read: {section!r}"
 
 
 def test_a_copy_under_claude_worktrees_is_skipped(tmp_path):
