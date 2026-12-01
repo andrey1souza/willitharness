@@ -66,6 +66,13 @@ def test_a_duplicate_gets_a_diff_that_deletes_the_duplicate_line(tmp_path):
     assert f"-- {PLAIN_RULE}" not in section and "### Edit .claude/rules/b.md" not in section, f"got {section!r}"
 
 
+def test_a_line_in_a_fenced_block_is_never_deleted_as_a_duplicate(tmp_path):
+    write_tree(tmp_path, {".claude/rules/a.md": f"- {LONG_LINE}\n", "CLAUDE.md": f"```\n- {LONG_LINE}\n```\n- {LONG_LINE}\n"})
+    section = proposed_section(tmp_path)
+    assert section.count(f"-- {LONG_LINE}") == 1, f"got {section!r}"
+    assert "- line 4:" in section and "- line 2:" not in section, f"the deleted line must be line 4, not the fenced line 2: {section!r}"
+
+
 def test_a_script_backed_rule_is_replaced_by_a_pointer_to_its_script(tmp_path):
     write_tree(tmp_path, {"CLAUDE.md": f"- {SCRIPT_RULE}\n", "scripts/check.sh": SCRIPT_BODY})
     section = proposed_section(tmp_path)

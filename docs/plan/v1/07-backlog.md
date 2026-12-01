@@ -8,22 +8,11 @@ No task pushes to a remote. A paid run is never part of `make check`.
 
 ## Part B. Component inventory, usage and prose (goals VG1 and VG2)
 
-### T94. Model the audit pipeline in TLA+ (L)
-As a maintainer, I want the pipeline promises checked in a model: no write, no spend without a cap, no applied proposal.
+### T94. Give the pipeline explicit stages and replay the model walks (L)
+As a maintainer, I want the pipeline code to have the stages of the model, and the model walks replayed through it. The model and its TLC runs are on main.
 - Given the pipeline code, then it has explicit stages. Each refused action raises with a rule and a fix.
-- Given the model, then TLC checks the nine invariants of `03-formal-model.md` (RO1, RO3, SC1 to SC6).
-- Given each mutant of `03-formal-model.md`, then TLC reports the matching invariant.
-- Given each probe, then TLC violates it.
 - Given the replay, then walks run through the stage code. A seeded divergence exits 1.
 - IDs: RO1, RO3, SC1, SC2, SC3, SC4, SC5, SC6. Gate: `uv run python formal/tla/check_models.py` and `uv run python formal/tla/replay_traces.py`. Deps: none.
-
-### T95. Add the recommendation table in Lean (M)
-As a maintainer, I want the recommendation table proven total and deterministic, so that the code cannot drift.
-- Given the Lean definition, then it builds with no `sorry`. The axiom audit shows only standard axioms.
-- Given the exhaustive check, then it covers every input of the domain.
-- Given each wrong variant of `03-formal-model.md`, then the build fails.
-- Given the Python `recommend`, then it equals the table on every row.
-- IDs: RC1 to RC8. Gate: `python3 formal/lean/check_lean.py` and `uv run pytest tests/golden`. Deps: none.
 
 ### T96. Move the IDs into the contract and bump it to v0.8 (S)
 As a maintainer, I want each proposed ID in the contract once its code exists. The trace gate then covers it.
@@ -32,7 +21,7 @@ As a maintainer, I want each proposed ID in the contract once its code exists. T
 - Given the changes section of the contract, then it names each change and its cause.
 - Given a doc that still states v0.7, then the docs gate fails until it is corrected.
 - Given the moved definitions, then they are deleted from `02-contract-v0.8.md`.
-- IDs: all of Part B and Part C. Gate: `uv run python scripts/gates/trace_check.py` and `uv run python scripts/gates/repo_checks.py`. Deps: T94, T95.
+- IDs: all of Part B and Part C. Gate: `uv run python scripts/gates/trace_check.py` and `uv run python scripts/gates/repo_checks.py`. Deps: T94.
 
 ## Part D. Simulation spike (not a commitment)
 

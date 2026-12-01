@@ -8,12 +8,16 @@ from willitharness.decision import decide
 from willitharness.effect import map_effect
 from willitharness.guard import evaluate
 from willitharness.probe import classify
+from willitharness.recommend import Recommendation, Usage, recommend
 from willitharness.placebo import content_verdict_from
 from willitharness.three_arm import arm_verdict_from
 from willitharness.vocabulary import ArmVerdict, ContentVerdict, Coverage, Decision, EffectResult, GuardResult, NoiseStatus, Reach, Verdict
 
 GOLDEN_DIRECTORY = Path(__file__).resolve().parents[2] / "formal" / "lean"
 NO_GUARD_ARM = "NoGuardArm"
+NOT_TESTED = "NotTested"
+SCRIPT_BACKED = "ScriptBacked"
+DUPLICATE = "Duplicate"
 USAGE_EXIT_CODE = 2
 MISMATCH_EXIT_CODE = 1
 CONFORMS_EXIT_CODE = 0
@@ -26,6 +30,7 @@ FILE_BY_KIND = {
     "reported": "reported_table.json",
     "arms": "arms_table.json",
     "placebo": "placebo_table.json",
+    "recommendation": "recommendation_table.json",
 }
 
 
@@ -169,6 +174,25 @@ def placebo_mismatches(rows: list[dict], placebo_function: Callable = content_ve
     return found
 
 
+def recommendation_mismatches(rows: list[dict], recommend_function: Callable = recommend) -> list[str]:
+    assert rows, f"no recommendation rows to check, got {rows!r}"
+    assert all({"usage", "backing", "duplicate", "evidence", "recommendation", "freeSignal"} <= row.keys() for row in rows), (
+        f"recommendation rows are incomplete: {rows[:1]!r}"
+    )
+    found = []
+    for row in rows:
+        try:
+            evidence = None if row["evidence"] == NOT_TESTED else ArmVerdict(row["evidence"])
+            got = recommend_function(Usage(row["usage"]), row["backing"] == SCRIPT_BACKED, row["duplicate"] == DUPLICATE, evidence)
+            expected = (Recommendation(row["recommendation"]), row["freeSignal"])
+        except ValueError as error:
+            found.append(f"recommendation {row}: {error}")
+            continue
+        if (got.value, got.free_signal) != expected:
+            found.append(f"recommendation {row}: lean={expected} python={(got.value, got.free_signal)}")
+    return found
+
+
 MISMATCH_FUNCTION_BY_KIND = {
     "decision": decision_mismatches,
     "effect": effect_mismatches,
@@ -177,6 +201,7 @@ MISMATCH_FUNCTION_BY_KIND = {
     "reported": reported_mismatches,
     "arms": arms_mismatches,
     "placebo": placebo_mismatches,
+    "recommendation": recommendation_mismatches,
 }
 
 

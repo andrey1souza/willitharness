@@ -4,6 +4,7 @@ from enum import StrEnum
 from pathlib import Path
 
 from willitharness.inventory import SCRIPT_YES, build_inventory
+from willitharness.load_report import FENCES
 from willitharness.prose_cost import PROSE_COMPONENT_KINDS, duplicates_of
 from willitharness.rule_class import BULLET, ENFORCED, existing_script, spans_of
 from willitharness.usage import CALL_CHANNELS, CHANNEL_SLASH, is_shipped, merged_stats
@@ -95,8 +96,11 @@ def duplicate_lines(pieces):
     found = {}
     for sentence, paths in duplicates_of(pieces).items():
         for path in paths[1:]:
+            fenced = False
             for number, line in enumerate(texts[path].splitlines(), start=1):
-                if line_key(line) == sentence:
+                if line.strip().startswith(FENCES):
+                    fenced = not fenced
+                elif not fenced and line_key(line) == sentence:
                     found[(path, number)] = paths[0]
     assert all(path in texts for path, _ in found), f"duplicate_lines found a line in an unknown file: {found!r}"
     return found
