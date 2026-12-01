@@ -9,6 +9,9 @@ from willitharness.hook_code import guard_texts
 from willitharness.inventory import inventory_lines
 from willitharness.load_report import (
     AGENTS_FILES,
+    LOADS,
+    MASKED_LOADS,
+    ON_DEMAND,
     RULE_PATHS_KEY,
     RULES_FOLDER,
     build_load_report,
@@ -19,17 +22,16 @@ from willitharness.load_report import (
     shown_path,
     split_skill,
 )
+from willitharness.prose_cost import prose_lines
 from willitharness.rule_class import COMMAND, ENFORCED, FORBIDS, NOT_TESTABLE, Classification, Rule, classify_rule, extract_rules, spans_of
+from willitharness.usage import default_folders, usage_lines
 
 PREDICTION_LABEL = "predicted, not verified; a paid probe confirms it"
 SHORT_LIMIT = 60
 ELLIPSIS = "..."
-SECTION_HEADINGS = ("## What loads", "## Components", "## Rules", "## Predictions", "## Proposed changes", "## Limits")
+SECTION_HEADINGS = ("## What loads", "## Components", "## Usage", "## Rules", "## Predictions", "## Proposed changes", "## Prose", "## Limits")
 IMPORT_TARGET = "CLAUDE.md"
 NEW_FILE_NAME = "/dev/null"
-LOADS = "yes"
-ON_DEMAND = "on demand"
-MASKED_LOADS = "no (masked)"
 NONE_PROPOSED = "None. No change follows from the text of this folder alone."
 NOT_APPLIED = "Nothing below is applied. The audit writes nothing to the folder."
 
@@ -209,7 +211,7 @@ def proposal_lines(root, scan, audited):
     return result
 
 
-def build_audit(root, ceiling=None):
+def build_audit(root, ceiling=None, homes=None):
     assert isinstance(root, Path) and root.is_dir(), f"build_audit needs the project folder as a Path, got {root!r}. Fix: pass the folder."
     scan = instruction_scan(root, ceiling)
     sources = sources_of(root, scan)
@@ -218,10 +220,12 @@ def build_audit(root, ceiling=None):
         [f"# willitharness audit: {root.name}", "", "A free scan. It reads the folder and writes nothing."],
         ["## What loads", "", *[f"- {line}" for line in build_load_report(root, None, ceiling)]],
         ["## Components", "", *inventory_lines(root, scan.above)],
+        ["## Usage", "", *usage_lines(root, default_folders() if homes is None else homes)],
         ["## Rules", "", *rule_table(audited)],
         ["## Predictions", "", *prediction_lines(root, ceiling, sources)],
         ["## Proposed changes", "", *proposal_lines(root, scan, audited)],
-        ["## Limits", "", *[f"- {limit}" for limit in LIMITS]],
+        ["## Prose", "", *prose_lines(root, sources, audited, scan.above)],
+        ["## Limits", "",*[f"- {limit}" for limit in LIMITS]],
     ]
     report = "\n\n".join("\n".join(section) for section in sections) + "\n"
     assert all(heading in report for heading in SECTION_HEADINGS), f"the report lost a section of {SECTION_HEADINGS!r}: {report!r}"

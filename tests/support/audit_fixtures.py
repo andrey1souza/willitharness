@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 
 from files import copy_tree
@@ -10,6 +11,11 @@ def copy_audit_fixture(destination, name):
     copied = copy_tree(AUDIT_FIXTURES / name, destination / name)
     assert copied.is_dir(), f"copy_audit_fixture did not create {destination / name}"
     return copied
+
+
+def file_hashes_of(root):
+    files = sorted(path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file())
+    return files, {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in files}
 
 
 def text_of(folder, name):

@@ -26,7 +26,7 @@ The inventory separates repo files from user-level files in every number.
 | Goal | v1 does | Task group |
 |---|---|---|
 | VG1 | Lists every component with its size. Counts its use in Claude Code session transcripts. Finds unobserved and duplicate components. Runs the paid three-arm test only when the user opts in | T90 to T93, T99 |
-| VG2 | Reports prose cost per component. Proposes only deterministic cuts: delete a duplicate, point to a script | T92, T93 |
+| VG2 | Reports prose cost per component. Proposes only deterministic cuts: delete a duplicate, point to a script | T93 |
 | VG3 | One audit command, one plugin skill, a free report, a paid step with a required cap | T98 to T100 |
 | VG4 | Gates for headers, counts, file lists, command names, the Pages trigger, the v1 plan folder | The gates in `scripts/gates/formal_checks.py` and `scripts/gates/plan_checks.py` |
 
@@ -65,7 +65,7 @@ Each criterion is a statement that a script can check.
 | Key | Statement | Checked by |
 |---|---|---|
 | K1 | On a fixture plugin repo, the inventory lists each hook, skill, agent and command. Each size equals the size from an independent count | Gate tests/gates/test_inventory.py |
-| K2 | On fixture transcripts, each usage count equals the count of an independent reader | Gate T91 |
+| K2 | On fixture transcripts, each usage count equals the count of an independent reader | Gate: tests/gates/test_usage.py |
 | K3 | The hash of every file and the file list of the audited folder stay equal through the audit | Gate T98 |
 | K4 | The free audit spawns no process and opens no network connection. A test that spawns a process fails the audit | Gate T98 |
 | K5 | The paid step refuses to start with no cap, and refuses a cap below its worst case. Both refusals happen before any spend | Gate T99 |
