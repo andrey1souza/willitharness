@@ -8,26 +8,6 @@ No task pushes to a remote. A paid run is never part of `make check`.
 
 ## Part B. Component inventory, usage and prose (goals VG1 and VG2)
 
-### T91. Count component usage from session transcripts (M)
-As an owner of a harness, I want each component's calls counted in my sessions. Unused components are then findable.
-- Given fixture transcripts, then the report counts each Skill call, Agent call, hook run and slash command by name (US1).
-- Given each count, then the report adds the first time, the last time and the number of sessions (US1).
-- Given each count, then it equals the count of an independent reader in the test (K2).
-- Given a line that is not JSON, then it counts as one unreadable line and the audit goes on (US4).
-- Given a message that holds a planted secret string, then the report never holds the string (US3).
-- Given a skill that an installed plugin ships, then calls from sessions in every project folder count, because the plugin runs in other projects.
-- Given a skill that the audited repository defines for itself, then only calls from sessions in that repository count. This is Inferred and not tested. EX2 tests it.
-- Given every folder that holds transcripts, then the report reads each one and lists each folder it read and each it did not read, with the reason (US1). The Cursor folder `~/.cursor/projects` is listed as not read.
-- Given a call id that appears more than once, then the report counts it once (US1).
-- Given a skill run by a slash command and by a Skill call, then the report counts the two kinds apart (US1).
-- Given the oldest and the newest session time that were read, then the report shows both. "Unobserved" then names its window (US2).
-- Given a component with zero calls, then the report says "unobserved in N sessions" (US2).
-- Given no value for MIN_USAGE_SESSIONS yet, then the report never says "unused". EX2 sets the value.
-- Given each session, then the Claude Code `version` field is recorded, so a format change shows.
-- Given a git hook, then its usage is "not observable".
-- IDs: US1, US2, US3, US4. Gate: test file tests/gates/test_usage.py (new). Deps: none.
-- Creates: tests/gates/test_usage.py (new).
-
 ### T92. Report prose cost and static redundancy (M)
 As an owner of a harness, I want the characters and duplicates of each component. I then see the prose.
 - Given a folder, then the report lists characters per component (PC1).
@@ -49,7 +29,7 @@ As an owner of a harness, I want one recommendation per component: keep, remove,
 - Given a recommendation from free signals only, then the report marks it "free signal, not measured".
 - Given the CLI, then no command applies a proposal (RO3, K6).
 - Given a fixture repo, then a copy hashed before and after shows no change.
-- IDs: RC1 to RC8, PC3, RO3. Gate: test file tests/gates/test_recommend.py (new). Deps: T91, T92.
+- IDs: RC1 to RC8, PC3, RO3. Gate: test file tests/gates/test_recommend.py (new). Deps: T92.
 - Creates: tests/gates/test_recommend.py (new).
 
 ## Part C. Formal models (goal VG3, the promises)

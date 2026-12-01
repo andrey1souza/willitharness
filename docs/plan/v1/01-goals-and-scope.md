@@ -65,7 +65,7 @@ Each criterion is a statement that a script can check.
 | Key | Statement | Checked by |
 |---|---|---|
 | K1 | On a fixture plugin repo, the inventory lists each hook, skill, agent and command. Each size equals the size from an independent count | Gate tests/gates/test_inventory.py |
-| K2 | On fixture transcripts, each usage count equals the count of an independent reader | Gate T91 |
+| K2 | On fixture transcripts, each usage count equals the count of an independent reader | Gate: tests/gates/test_usage.py |
 | K3 | The hash of every file and the file list of the audited folder stay equal through the audit | Gate T98 |
 | K4 | The free audit spawns no process and opens no network connection. A test that spawns a process fails the audit | Gate T98 |
 | K5 | The paid step refuses to start with no cap, and refuses a cap below its worst case. Both refusals happen before any spend | Gate T99 |

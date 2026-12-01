@@ -1,14 +1,17 @@
-import hashlib
 import json
 import re
 
+import pytest
 from cli_runner import run_cli
-from audit_fixtures import append_line, copy_audit_fixture, text_of
+from audit_fixtures import append_line, copy_audit_fixture, file_hashes_of, text_of
 from files import write_tree
+from transcripts import write_session
 
 from willitharness.audit import PREDICTION_LABEL, build_audit
 from willitharness.guard import guard_rule_of
 from willitharness.load_report import build_load_report
+
+pytestmark = pytest.mark.usefixtures("empty_home")
 
 AGENTS_ONLY = "agents-only"
 MASKED = "masked"
@@ -36,11 +39,6 @@ EXPECTED_CLASSES = (
 PKILL_ALTERNATIVES = ["ps -axo pid,command", "kill PID"]
 PKILL_HOOK = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 guard.py pkill"}]}]}}
 UNIX_DIFF_NEW_FILE = "--- /dev/null\n+++ CLAUDE.md\n"
-
-
-def file_hashes_of(root):
-    files = sorted(path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file())
-    return files, {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in files}
 
 
 def write_extra_file(root):
@@ -152,13 +150,18 @@ def test_the_limits_say_the_scan_predicts_and_paid_tests_did_not_run(tmp_path):
 
 
 def test_the_audit_never_writes_to_the_repo(tmp_path, capsys):
+    empty_home = tmp_path / "home"
+    transcript = write_session(empty_home, "-some-project", "session", ['{"type":"user"}'])
     for name in (AGENTS_ONLY, MASKED, PLUGIN_REPO, REGISTRY_REPO):
         copy = copy_audit_fixture(tmp_path, name)
         before = file_hashes_of(copy)
+        home_before = file_hashes_of(empty_home)
         code, out, err = run_cli(capsys, ["audit", str(copy)])
         assert code == EXIT_OK and "## Limits" in out and err == "", f"got {code} {err!r}"
         assert name not in (PLUGIN_REPO, REGISTRY_REPO) or "## Components" in out, f"the hash check must cover the inventory of {name}"
+        assert "## Usage" in out and f"read: {transcript.parent.parent}" in out, f"the hash check must cover the usage reader for {name}"
         assert file_hashes_of(copy) == before, f"the audit changed {name}: {before}"
+        assert file_hashes_of(empty_home) == home_before, f"the audit changed the transcript folder: {home_before}"
 
 
 def test_the_hash_check_can_fail_when_a_helper_writes_a_file(tmp_path):

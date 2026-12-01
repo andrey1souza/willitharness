@@ -7,6 +7,15 @@ HIDE_GLOBAL_GIT_CONFIG = "GIT_CONFIG_GLOBAL"
 HIDE_SYSTEM_GIT_CONFIG = "GIT_CONFIG_NOSYSTEM"
 
 
+@pytest.fixture
+def empty_home(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    assert home.is_dir(), f"empty_home did not create {home}"
+    return home
+
+
 @pytest.fixture(autouse=True, scope="session")
 def no_inherited_git_environment():
     inherited = {name: os.environ[name] for name in git_variable_names(os.environ)}

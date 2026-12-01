@@ -3,10 +3,13 @@ import os
 import re
 from pathlib import Path
 
+import pytest
 from audit_fixtures import copy_audit_fixture
 from files import write_tree
 
 from willitharness.audit import build_audit
+
+pytestmark = pytest.mark.usefixtures("empty_home")
 
 PLUGIN_REPO = "plugin-repo"
 REGISTRY_REPO = "registry-repo"
@@ -30,7 +33,7 @@ USER_RULE = "- User rule.\n"
 
 
 def components_of(report):
-    section = report.split("## Components")[1].split("## Rules")[0]
+    section = report.split("## Components")[1].split("\n## ")[0]
     rows = [[cell.strip() for cell in UNESCAPED_BAR.split(line.strip("|"))] for line in section.splitlines() if line.startswith("| ") and "|---" not in line and " Kind " not in line]
     return rows, section
 

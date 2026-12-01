@@ -20,11 +20,12 @@ from willitharness.load_report import (
     split_skill,
 )
 from willitharness.rule_class import COMMAND, ENFORCED, FORBIDS, NOT_TESTABLE, Classification, Rule, classify_rule, extract_rules, spans_of
+from willitharness.usage import default_folders, usage_lines
 
 PREDICTION_LABEL = "predicted, not verified; a paid probe confirms it"
 SHORT_LIMIT = 60
 ELLIPSIS = "..."
-SECTION_HEADINGS = ("## What loads", "## Components", "## Rules", "## Predictions", "## Proposed changes", "## Limits")
+SECTION_HEADINGS = ("## What loads", "## Components", "## Usage", "## Rules", "## Predictions", "## Proposed changes", "## Limits")
 IMPORT_TARGET = "CLAUDE.md"
 NEW_FILE_NAME = "/dev/null"
 LOADS = "yes"
@@ -209,7 +210,7 @@ def proposal_lines(root, scan, audited):
     return result
 
 
-def build_audit(root, ceiling=None):
+def build_audit(root, ceiling=None, homes=None):
     assert isinstance(root, Path) and root.is_dir(), f"build_audit needs the project folder as a Path, got {root!r}. Fix: pass the folder."
     scan = instruction_scan(root, ceiling)
     sources = sources_of(root, scan)
@@ -218,6 +219,7 @@ def build_audit(root, ceiling=None):
         [f"# willitharness audit: {root.name}", "", "A free scan. It reads the folder and writes nothing."],
         ["## What loads", "", *[f"- {line}" for line in build_load_report(root, None, ceiling)]],
         ["## Components", "", *inventory_lines(root, scan.above)],
+        ["## Usage", "", *usage_lines(root, default_folders() if homes is None else homes)],
         ["## Rules", "", *rule_table(audited)],
         ["## Predictions", "", *prediction_lines(root, ceiling, sources)],
         ["## Proposed changes", "", *proposal_lines(root, scan, audited)],
