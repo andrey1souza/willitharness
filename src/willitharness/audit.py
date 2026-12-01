@@ -22,9 +22,10 @@ from willitharness.load_report import (
     shown_path,
     split_skill,
 )
-from willitharness.prose_cost import prose_lines
+from willitharness.prose_cost import pieces_of, prose_lines
+from willitharness.recommend import recommendation_blocks
 from willitharness.rule_class import COMMAND, ENFORCED, FORBIDS, NOT_TESTABLE, Classification, Rule, classify_rule, extract_rules, spans_of
-from willitharness.usage import default_folders, usage_lines
+from willitharness.usage import default_folders, read_folders, usage_lines
 
 PREDICTION_LABEL = "predicted, not verified; a paid probe confirms it"
 SHORT_LIMIT = 60
@@ -191,7 +192,7 @@ def guard_proposals(root, audited):
     return entries, notes
 
 
-def proposal_lines(root, scan, audited):
+def proposal_lines(root, scan, audited, extra_blocks):
     assert root.is_dir(), f"{root} is not a directory. Fix: pass the project folder."
     assert isinstance(scan, InstructionScan) and isinstance(audited, list), f"proposal_lines needs a scan and a list, got {scan!r} and {audited!r}. Fix: pass both."
     lines = [NOT_APPLIED, ""]
@@ -203,6 +204,7 @@ def proposal_lines(root, scan, audited):
     entries, notes = guard_proposals(root, audited)
     for rule, entry in entries:
         blocks.append([f"### Guard entry for {rule.source}:{rule.line}", "", "Text block in the format of `fixtures/guard/rules.json`. No guard that names this command was found.", "", "```json", json.dumps(entry, indent=2), "```"])
+    blocks += extra_blocks
     for block in blocks:
         lines += [*block, ""]
     lines += [f"- {note}" for note in notes]
@@ -216,14 +218,16 @@ def build_audit(root, ceiling=None, homes=None):
     scan = instruction_scan(root, ceiling)
     sources = sources_of(root, scan)
     audited = audited_rules(root, sources)
+    reading = read_folders(root, default_folders() if homes is None else homes)
+    extra_blocks = recommendation_blocks(root, audited, pieces_of(root, sources), reading)
     sections = [
         [f"# willitharness audit: {root.name}", "", "A free scan. It reads the folder and writes nothing."],
         ["## What loads", "", *[f"- {line}" for line in build_load_report(root, None, ceiling)]],
         ["## Components", "", *inventory_lines(root, scan.above)],
-        ["## Usage", "", *usage_lines(root, default_folders() if homes is None else homes)],
+        ["## Usage", "", *usage_lines(root, (), reading)],
         ["## Rules", "", *rule_table(audited)],
         ["## Predictions", "", *prediction_lines(root, ceiling, sources)],
-        ["## Proposed changes", "", *proposal_lines(root, scan, audited)],
+        ["## Proposed changes", "", *proposal_lines(root, scan, audited, extra_blocks)],
         ["## Prose", "", *prose_lines(root, sources, audited, scan.above)],
         ["## Limits", "",*[f"- {limit}" for limit in LIMITS]],
     ]

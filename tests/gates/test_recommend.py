@@ -1,0 +1,107 @@
+from itertools import product
+
+import pytest
+from audit_fixtures import copy_audit_fixture, file_hashes_of
+from cli_runner import run_cli
+from files import write_tree
+from transcripts import skill_call, write_session
+
+from willitharness.audit import build_audit
+from willitharness.recommend import FREE_LABEL, Recommendation, Usage, recommend
+from willitharness.usage import encoded_folder_name
+from willitharness.vocabulary import ArmVerdict
+
+pytestmark = pytest.mark.usefixtures("empty_home")
+
+PLUGIN_REPO = "plugin-repo"
+EXIT_USAGE = 2
+APPLY_WORDS = ("apply", "apply-proposal", "accept", "fix")
+ALL_EVIDENCE = (None, *ArmVerdict)
+TABLE = (
+    (lambda u, b, d, e: e is ArmVerdict.DELETE_CANDIDATE, Recommendation.REMOVE),
+    (lambda u, b, d, e: e is ArmVerdict.REPLACE_WITH_PROMPT, Recommendation.SHRINK),
+    (lambda u, b, d, e: e in (ArmVerdict.KEEP_COMPONENT, ArmVerdict.INSURANCE_KEEP), Recommendation.KEEP),
+    (lambda u, b, d, e: d, Recommendation.SHRINK),
+    (lambda u, b, d, e: b, Recommendation.REPLACE_BY_SCRIPT),
+    (lambda u, b, d, e: u is Usage.UNOBSERVED, Recommendation.REMOVE),
+    (lambda u, b, d, e: u in (Usage.TOO_FEW_SESSIONS, Usage.NOT_OBSERVABLE), Recommendation.UNDECIDED),
+    (lambda u, b, d, e: u is Usage.USED, Recommendation.KEEP),
+)
+LONG_LINE = "Always name things by what they do and never by type."
+SCRIPT_RULE = "Run `scripts/check.sh` before every commit."
+SCRIPT_BODY = "#!/bin/sh\n"
+PLAIN_RULE = "Keep every function short and clear."
+
+
+def expected_by_table(usage, backed, duplicate, evidence):
+    return next(value for matches, value in TABLE if matches(usage, backed, duplicate, evidence))
+
+
+def proposed_section(root, homes=()):
+    report = build_audit(root.resolve(), ceiling=root.resolve(), homes=homes)
+    assert "## Proposed changes" in report, f"the report has no Proposed changes section: {report!r}"
+    return report.split("## Proposed changes")[1].split("## Prose")[0]
+
+
+def test_recommend_follows_the_table_on_every_input_and_is_total():
+    inputs = list(product(Usage, (True, False), (True, False), ALL_EVIDENCE))
+    assert len(inputs) == len(Usage) * 2 * 2 * len(ALL_EVIDENCE), f"got {len(inputs)} inputs. Fix: cover every usage, flag and evidence value."
+    for usage, backed, duplicate, evidence in inputs:
+        got = recommend(usage, backed, duplicate, evidence).value
+        assert got is expected_by_table(usage, backed, duplicate, evidence), f"{usage}, {backed}, {duplicate}, {evidence} gave {got}"
+        last_row = usage is Usage.USED and not backed and not duplicate and evidence in (None, ArmVerdict.INCONCLUSIVE)
+        assert recommend(usage, backed, duplicate, evidence).free_signal is last_row, f"{usage}, {backed}, {duplicate}, {evidence} marked wrongly"
+
+
+def test_a_measured_delete_candidate_gives_remove_even_for_a_script_backed_rule():
+    for usage in Usage:
+        got = recommend(usage, True, False, ArmVerdict.DELETE_CANDIDATE)
+        assert got.value is Recommendation.REMOVE and not got.free_signal, f"{usage} gave {got}"
+
+
+def test_a_duplicate_gets_a_diff_that_deletes_the_duplicate_line(tmp_path):
+    write_tree(tmp_path, {"CLAUDE.md": f"- {LONG_LINE}\n- {PLAIN_RULE}\n", ".claude/rules/b.md": f"- {LONG_LINE}\n"})
+    section = proposed_section(tmp_path)
+    assert "### Edit CLAUDE.md" in section and f"-- {LONG_LINE}" in section, f"got {section!r}"
+    assert f"-- {PLAIN_RULE}" not in section and "### Edit .claude/rules/b.md" not in section, f"got {section!r}"
+
+
+def test_a_script_backed_rule_is_replaced_by_a_pointer_to_its_script(tmp_path):
+    write_tree(tmp_path, {"CLAUDE.md": f"- {SCRIPT_RULE}\n", "scripts/check.sh": SCRIPT_BODY})
+    section = proposed_section(tmp_path)
+    assert f"-- {SCRIPT_RULE}" in section and "+- See `scripts/check.sh`." in section, f"got {section!r}"
+
+
+def test_any_other_prose_gets_no_rewrite(tmp_path):
+    write_tree(tmp_path, {"CLAUDE.md": f"- {PLAIN_RULE}\n- Never use `pkill`.\n"})
+    section = proposed_section(tmp_path)
+    assert "### Edit" not in section and "```diff" not in section, f"got {section!r}"
+
+
+def test_a_recommendation_from_free_signals_only_is_marked_and_a_measured_one_is_not(tmp_path, empty_home):
+    repo = tmp_path / "repo"
+    write_tree(repo, {".claude/skills/a/SKILL.md": "Skill text.\n"})
+    write_session(empty_home, encoded_folder_name(repo.resolve()), "s1", [skill_call("toolu_1", "a", 1)])
+    section = proposed_section(repo, (empty_home / ".claude" / "projects",))
+    row = next(line for line in section.splitlines() if "SKILL.md" in line and line.startswith("| "))
+    assert row.endswith(f"| {FREE_LABEL} |"), f"got {row!r}"
+    assert recommend(Usage.USED, False, False, None).free_signal, f"Used, unique and not script-backed gave {recommend(Usage.USED, False, False, None)}. Fix: mark it as a free signal."
+    assert not recommend(Usage.USED, False, False, ArmVerdict.KEEP_COMPONENT).free_signal, f"a measured keep gave {recommend(Usage.USED, False, False, ArmVerdict.KEEP_COMPONENT)}. Fix: mark only free results."
+    assert not recommend(Usage.USED, True, False, None).free_signal, f"a script-backed rule gave {recommend(Usage.USED, True, False, None)}. Fix: mark only the last row."
+
+
+@pytest.mark.parametrize("word", APPLY_WORDS)
+def test_no_command_applies_a_proposal(capsys, tmp_path, word):
+    write_tree(tmp_path, {"CLAUDE.md": f"- {SCRIPT_RULE}\n", "scripts/check.sh": SCRIPT_BODY})
+    before = file_hashes_of(tmp_path)
+    code, _, err = run_cli(capsys, [word, str(tmp_path)])
+    assert code == EXIT_USAGE and "unknown command" in err, f"got {code}, {err!r}"
+    assert file_hashes_of(tmp_path) == before, f"the command {word} changed the folder"
+
+
+def test_a_fixture_copy_hashes_the_same_before_and_after_the_audit(tmp_path):
+    copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
+    before = file_hashes_of(copy)
+    report = build_audit(copy.resolve(), ceiling=copy.resolve(), homes=())
+    assert "## Proposed changes" in report, f"got {report!r}"
+    assert file_hashes_of(copy) == before, "the audit changed the folder"

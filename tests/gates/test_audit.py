@@ -86,7 +86,7 @@ def test_the_guard_proposal_is_valid_for_the_forbidden_command_only(tmp_path):
     assert list(rule.offered_alternatives) == PKILL_ALTERNATIVES and rule.blocked[0].program == "pkill", f"got {rule}"
     assert "git push --force" in report and "no entry derivable" in report, "a forbidden command with no derivable entry is named"
     assert "the rule requires `git -C PATH`" in report, "a required command gets a note, not an entry"
-    assert DIFF_BLOCK.findall(report) == [], "a loaded AGENTS.md needs no CLAUDE.md"
+    assert [block for block in DIFF_BLOCK.findall(report) if UNIX_DIFF_NEW_FILE in block or "+@" in block] == [], "a loaded AGENTS.md needs no import line"
 
 
 def test_a_hook_that_names_the_command_counts_as_an_enforcing_guard(tmp_path):

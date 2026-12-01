@@ -300,10 +300,10 @@ def run_lines(reading):
     return lines
 
 
-def usage_lines(root, folders):
+def usage_lines(root, folders, reading=None):
     assert isinstance(root, Path) and root.is_dir(), f"usage_lines needs the project folder, got {root!r}."
     assert isinstance(folders, tuple), f"usage_lines needs a tuple of transcript folders, got {folders!r}."
-    reading = read_folders(root, folders)
+    reading = read_folders(root, folders) if reading is None else reading
     components = build_inventory(root)
     rows = [f"| {' | '.join(usage_row(item, reading))} |" for item in components]
     table = [*TABLE_HEADER, *rows] if rows else [NO_COMPONENTS]
