@@ -40,7 +40,12 @@ VERDICT = ["InconclusiveSmallN", "FirstHigher", "FirstLower", "Inconclusive"]
 COMPLETED = ["NoGuardArm"] + VERDICT
 COVERAGE = ["Full", "Partial", "NoneSeen"]
 BOOLEANS = [False, True]
-EXPECTED_ROWS = {"decision": 45, "effect": 12, "probe": 140, "guard": 30, "reported": 54, "arms": 32, "placebo": 128}
+USAGE = ["Used", "Unobserved", "TooFewSessions", "NotObservable"]
+BACKING = ["ScriptBacked", "NoScript"]
+DUPLICATE = ["Duplicate", "Unique"]
+EVIDENCE = ["NotTested", "KeepComponent", "ReplaceWithPrompt", "DeleteCandidate", "Inconclusive", "InsuranceKeep"]
+NO_MEASUREMENT = ("NotTested", "Inconclusive")
+EXPECTED_ROWS = {"decision": 45, "effect": 12, "probe": 140, "guard": 30, "reported": 54, "arms": 32, "placebo": 128, "recommendation": 96}
 TABLE_KINDS = tuple(EXPECTED_ROWS)
 ARM_KEY_FIELDS = {
     "arms": ("promptVsComponent", "nothingVsComponent", "nothingClean"),
@@ -173,7 +178,33 @@ def contract_placebo(placebo_vs_component, nothing_vs_placebo, nothing_vs_compon
     return result
 
 
+def contract_recommend(usage, backing, duplicate, evidence):
+    assert usage in USAGE and backing in BACKING and duplicate in DUPLICATE and evidence in EVIDENCE, f"unknown value in ({usage}, {backing}, {duplicate}, {evidence}). Fix: use the contract's names."
+    free_signal = False
+    if evidence == "DeleteCandidate":
+        result = "Remove"
+    elif evidence == "ReplaceWithPrompt":
+        result = "Shrink"
+    elif evidence in ("KeepComponent", "InsuranceKeep"):
+        result = "Keep"
+    elif duplicate == "Duplicate":
+        result = "Shrink"
+    elif backing == "ScriptBacked":
+        result = "ReplaceByScript"
+    elif usage == "Unobserved":
+        result = "Remove"
+    elif usage in ("TooFewSessions", "NotObservable"):
+        result = "Undecided"
+    else:
+        result = "Keep"
+        free_signal = True
+    assert not free_signal or evidence in NO_MEASUREMENT, f"RC4 broken for ({usage}, {backing}, {duplicate}, {evidence}): a free signal beat a measurement"
+    return result, free_signal
+
+
 ROW_BUILDERS = {
+    "recommendation": lambda: {(u, b, d, e): contract_recommend(u, b, d, e)
+                               for u in USAGE for b in BACKING for d in DUPLICATE for e in EVIDENCE},
     "decision": lambda: {(r, e, g): contract_decision(r, e, g) for r in REACH for e in EFFECT for g in GUARD},
     "effect": lambda: {(n, v): contract_effect(n, v) for n in NOISE for v in VERDICT},
     "probe": lambda: {(runs, t, c): contract_probe(runs, t, c) for runs in range(MAX_PROBE_RUNS + 1)
@@ -205,6 +236,8 @@ def row_key_and_value(kind, row):
         return (row["runs"], row["targetHits"], row["controlHits"]), row["result"]
     if kind == "guard":
         return (row["completed"], row["coverage"], row["bypassRateZero"]), row["guard"]
+    if kind == "recommendation":
+        return (row["usage"], row["backing"], row["duplicate"], row["evidence"]), (row["recommendation"], row["freeSignal"])
     if kind in ARM_KEY_FIELDS:
         return tuple(row[field] for field in ARM_KEY_FIELDS[kind]), row["verdict"]
     return (row["hasNoisePair"], row["noise"], row["looProbe"], row["ruleReach"]), row["canReport"]
