@@ -8,6 +8,7 @@ from willitharness.paths import PathOutsideRoot, inside
 GUARD_EVENT = "PreToolUse"
 HOOK_FILE_NAME = "hooks.json"
 SKIPPED_FOLDERS = frozenset({".git", "node_modules", ".venv"})
+SKIPPED_PATHS = (Path(".claude") / "worktrees",)
 SCRIPT_TOKEN = re.compile(r"[^\s\"']+\.(?:sh|bash|py|js|mjs|cjs|ts|rb)\b")
 VARIABLE_PREFIX = re.compile(r"^\$\{?\w+\}?/")
 RELATIVE_IMPORT = re.compile(r"""(?:from|import|require\()\s*['"](\.{1,2}/[^'"]+)['"]""")
@@ -15,9 +16,16 @@ HOOKS_KEY = "hooks"
 COMMAND_KEY = "command"
 
 
+def skipped(relative):
+    assert isinstance(relative, Path) and not relative.is_absolute(), f"skipped needs a relative Path, got {relative!r}. Fix: pass the path inside the project."
+    result = bool(SKIPPED_FOLDERS.intersection(relative.parts)) or any(relative.is_relative_to(path) for path in SKIPPED_PATHS)
+    assert isinstance(result, bool), f"skipped returned {result!r}"
+    return result
+
+
 def hook_files(root):
     assert isinstance(root, Path) and root.is_dir(), f"hook_files needs the project folder, got {root!r}. Fix: pass the folder."
-    found = sorted(path for path in root.rglob(HOOK_FILE_NAME) if not SKIPPED_FOLDERS.intersection(path.relative_to(root).parts))
+    found = sorted(path for path in root.rglob(HOOK_FILE_NAME) if not skipped(path.relative_to(root)))
     assert all(path.is_file() for path in found), f"hook_files returned a non-file: {found!r}"
     return found
 

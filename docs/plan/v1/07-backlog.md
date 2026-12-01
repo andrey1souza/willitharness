@@ -2,78 +2,11 @@
 
 Tasks in dependency order. The format follows `../07-task-backlog.md`: a BDD story with Given and Then lines, the IDs it covers, a gate and its dependencies.
 Sizes: S under half a day, M about a day, L two or three days. A task is done when its gate passes with its bad input rejected.
-Numbering: the last ID on main is T84. The audit story T84 is the base of v1. v1 starts at T85.
-Order, decided by the owner: T85 to T89 first, then the features.
+Numbering: the audit story T84 is the base of v1. A task that lands is deleted from this file.
 A path marked "(new)" does not exist yet. The IDs named here are proposed. Each task adds its own IDs to the contract (see `02-contract-v0.8.md`).
 No task pushes to a remote. A paid run is never part of `make check`.
 
-## Part A. Stale docs first (goal G4)
-
-### T85. Fail the build when a formal doc names an old contract version (S)
-As a maintainer, I want each formal doc to state its contract version, so that no header lags.
-- Given the repo today, then the new check fails. The two formal READMEs and `check_lean.py` name older contract versions. The contract is v0.7.
-- Given the check, then it is written and seen failing before any fix.
-- Given a copy with a different contract title, then the check exits 1 and names each file that differs.
-- Given the headers fixed, then the check passes.
-- Given the fix, then `make formal` ran first. Its result is in the change text.
-- Given a Lean or TLA+ table that differs from the contract, then the task lists the difference. It does not bump the version.
-- IDs: none. Gate: test file tests/gates/test_formal_headers.py (new), plus a check in `scripts/gates/repo_checks.py`. Deps: none.
-- Creates: tests/gates/test_formal_headers.py (new).
-
-### T86. Check numbers and file lists of the formal docs (M)
-As a maintainer, I want each count and file name in the formal READMEs checked, so that none goes stale.
-- Given a README with a wrong theorem count, then the check exits 1.
-- Given a README row for a missing file, such as `last_run.txt` today, then the check exits 1.
-- Given such a row that says the file is generated and ignored by git, then the check passes.
-- Given a stated row count of a golden table that differs from its JSON file, then the check exits 1.
-- Given a stated probe count or mutant count that differs from the TLA+ files, then the check exits 1.
-- Given `checked_documents`, then it includes the Markdown files under `formal/`.
-- Given a claim that no script can check, then the task deletes the claim.
-- IDs: none. Gate: test file tests/gates/test_formal_numbers.py (new). Deps: T85.
-- Creates: tests/gates/test_formal_numbers.py (new).
-
-### T87. Keep hyphenated command names and check both ways (S)
-As a maintainer, I want a documented command checked by its full name, so that a typo cannot pass.
-- Given a doc that names the command build-plna, then the docs gate fails. Today it passes. The name is cut at the hyphen.
-- Given a `USAGE` command with no row in the README table "What works today", then the docs gate fails.
-- Given the README and `USAGE` in step, then the gate passes.
-- IDs: none. Gate: the existing test file tests/gates/test_docs_freshness.py gains two failing-first cases. Deps: none.
-
-### T88. Rebuild the Pages site on every merge to main (S)
-As a maintainer, I want the site rebuilt on each merge, so that it never shows an old README.
-Decided by the owner: the `paths` filter of the Pages workflow is removed. The plan change that records this decision also removes it.
-- Given the workflow, then it has no `paths` filter on push, so each merge rebuilds the site.
-- Given a copy of the workflow with a filter that omits README.md, then the check exits 1.
-- Given the change, then the task reports the seconds of one build. The cost is one Linux job per merge. The gain is a site that is never stale.
-- IDs: none. Gate: a check in `scripts/gates/repo_checks.py` and one test. Deps: none.
-
-### T89. Gate the v1 plan folder (S)
-As a maintainer, I want the v1 plan folder checked, so that the plan cannot go stale as tasks land.
-- Given a "(new)" path that exists while its task entry stands, then the gate exits 1.
-- Given an ID with different text in this plan and in the contract, then the gate exits 1.
-- Given a task entry with no gate line, then the gate exits 1.
-- Given a number in a v1 plan file, then it needs a tag. IDs, versions, dates, list markers and file names need none. Exit codes and the numbers 0 and 1 need none. [param] marks a plan decision. [check:name] marks a number that the gate computes from a file or a command output.
-- Given an untagged number, then the gate exits 1 and names the line. The gate extends `docs_freshness.py`, or is a new gate with a failing-first test.
-- Given a [check:name] tag with no registered check, then the gate exits 1.
-- IDs: none. Gate: test file tests/gates/test_plan_v1.py (new). Deps: T85.
-- Creates: tests/gates/test_plan_v1.py (new).
-
-## Part B. Component inventory, usage and prose (goals G1 and G2)
-
-### T90. List every component of a folder with its size (M)
-As an owner of a harness, I want each hook, skill, agent and command listed with its size. A plugin repo then shows its parts.
-- Given a fixture plugin repo, then the audit lists each component with kind, path and characters (IN1, IN2).
-- Given the fixture, then it holds a hooks file, two skills, an agent, a command and a git hook.
-- Given each size, then it equals the size from an independent count in the test (K1).
-- Given a hooks file in another layout, then it is listed as "unsupported format" with its size (IN3).
-- Given the overwatch registry as the fixture, then the unsupported-format case is covered.
-- Given a hook command that names a script inside the folder, then the size includes that script text (IN2).
-- Given any hook, then its code is never run (IN4).
-- Given a folder `.claude/worktrees` with copies, then they are skipped (IN1).
-- Given a user-level file such as `~/CLAUDE.md`, then its size is on a separate line and in no repo total.
-- Given a symlink to a file outside the folder, then the file is not read.
-- IDs: IN1, IN2, IN3, IN4. Gate: test file tests/gates/test_inventory.py (new). Deps: T84.
-- Creates: tests/gates/test_inventory.py (new).
+## Part B. Component inventory, usage and prose (goals VG1 and VG2)
 
 ### T91. Count component usage from session transcripts (M)
 As an owner of a harness, I want each component's calls counted in my sessions. Unused components are then findable.
@@ -92,7 +25,7 @@ As an owner of a harness, I want each component's calls counted in my sessions. 
 - Given no value for MIN_USAGE_SESSIONS yet, then the report never says "unused". EX2 sets the value.
 - Given each session, then the Claude Code `version` field is recorded, so a format change shows.
 - Given a git hook, then its usage is "not observable".
-- IDs: US1, US2, US3, US4. Gate: test file tests/gates/test_usage.py (new). Deps: T90.
+- IDs: US1, US2, US3, US4. Gate: test file tests/gates/test_usage.py (new). Deps: none.
 - Creates: tests/gates/test_usage.py (new).
 
 ### T92. Report prose cost and static redundancy (M)
@@ -103,7 +36,7 @@ As an owner of a harness, I want the characters and duplicates of each component
 - Given a rule that names a script that exists, then it is listed as script-backed (RD1).
 - Given a script that does not exist, then the rule gets no such class.
 - Given the free report, then it never says a component is "the same as prompting" (RD2).
-- IDs: PC1, PC2, RD1, RD2. Gate: test file tests/gates/test_prose_cost.py (new). Deps: T90.
+- IDs: PC1, PC2, RD1, RD2. Gate: test file tests/gates/test_prose_cost.py (new). Deps: none.
 - Creates: tests/gates/test_prose_cost.py (new).
 
 ### T93. Give a recommendation and proposals for each component (M)
@@ -119,7 +52,7 @@ As an owner of a harness, I want one recommendation per component: keep, remove,
 - IDs: RC1 to RC8, PC3, RO3. Gate: test file tests/gates/test_recommend.py (new). Deps: T91, T92.
 - Creates: tests/gates/test_recommend.py (new).
 
-## Part C. Formal models (goal G3, the promises)
+## Part C. Formal models (goal VG3, the promises)
 
 ### T94. Model the audit pipeline in TLA+ (L)
 As a maintainer, I want the pipeline promises checked in a model: no write, no spend without a cap, no applied proposal.
@@ -140,9 +73,9 @@ As a maintainer, I want the recommendation table proven total and deterministic,
 
 ### T96. Move the IDs into the contract and bump it to v0.8 (S)
 As a maintainer, I want each proposed ID in the contract once its code exists. The trace gate then covers it.
-- Given each ID of `02-contract-v0.8.md`, then it is in the section 8 table and the trace gate finds its places.
+- Given each ID of `02-contract-v0.8.md`, then it is in the traceability table and the trace gate finds its places.
 - Given the contract title, then it reads v0.8.
-- Given section 11, then it names each change and its cause.
+- Given the changes section of the contract, then it names each change and its cause.
 - Given a doc that still states v0.7, then the docs gate fails until it is corrected.
 - Given the moved definitions, then they are deleted from `02-contract-v0.8.md`.
 - IDs: all of Part B and Part C. Gate: `uv run python scripts/gates/trace_check.py` and `uv run python scripts/gates/repo_checks.py`. Deps: T93, T94, T95.
@@ -159,7 +92,7 @@ Decided by the owner: the spike runs, with the 8-hour box and the numeric criter
 - Given go, then the simulator joins `make check` as one target.
 - IDs: none. Gate: the numbers of the spike. Deps: T94.
 
-## Part E. Free end to end, paid step, plugin (goal G3)
+## Part E. Free end to end, paid step, plugin (goal VG3)
 
 ### T98. Gate the free audit end to end (M)
 As an owner of a harness, I want one gate for "scan this repo". The free promise is then tested whole.
@@ -198,7 +131,7 @@ As a user of the plugin, I want the skill to scan free first and ask before any 
 - Given a frontmatter field for tool limits, then the gate checks it. Inferred: such a field exists. Verify before use.
 - IDs: none. Gate: the plugin check extended, with its test file tests/gates/test_plugin_checks.py. Deps: T99.
 
-## Part F. Experiments (goals G1 to G3)
+## Part F. Experiments (goals VG1 to VG3)
 
 ### T101. Run the free experiments on the four repos (M)
 As an owner, I want EX1 to EX6 run and stored, so that the thresholds of v1 come from data.

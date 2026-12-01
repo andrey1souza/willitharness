@@ -24,7 +24,7 @@ Free experiments come first. Every paid run comes last, and the owner approves e
 | EX2 | At least one gated-delivery skill has zero calls in the local sessions | Free | The count of each skill equals the count of an independent reader on 3 sampled sessions. The distribution of sessions per skill is printed | The value of MIN_USAGE_SESSIONS (US2) [param] |
 | EX3 | Prose cost is dominated by a few components | Free | The report lists characters per component and the share of each source. The two user-level lines are apart | The size threshold for Shrink. Whether user-level files need their own section |
 | EX4 | The static mask prediction equals the probe result | Free, if the three results are stored | Prediction equals result in every case: gated-delivery masked, gated-delivery with `@AGENTS.md`, commonsense masked | Whether the free scan may print "masked" with the word "predicted" only. It must keep the label |
-| EX5 | The detectors for duplicate and script-backed rules are right | Free | The owner reads 10 flagged items of each class. Proposed bar: at least 9 of 10 are right in each class | Whether a class stays in the report or leaves it (risk R1 in `08-risks-and-limits.md`) [param] |
+| EX5 | The detectors for duplicate and script-backed rules are right | Free | The owner reads 10 flagged items of each class. Proposed bar: at least 9 of 10 are right in each class | Whether a class stays in the report or leaves it (risk VR1 in `08-risks-and-limits.md`) [param] |
 | EX6 | The audit of all four repos writes nothing and ends | Free | The hash of each repo tree is equal before and after. The seconds of each audit are printed | The time limit of the free audit. No limit is set before the first measure |
 
 Notes on the free experiments:

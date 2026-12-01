@@ -12,6 +12,8 @@ from willitharness.load_report import build_load_report
 
 AGENTS_ONLY = "agents-only"
 MASKED = "masked"
+PLUGIN_REPO = "plugin-repo"
+REGISTRY_REPO = "registry-repo"
 EXIT_OK = 0
 EXIT_REFUSED = 1
 SECTIONS = ("## What loads", "## Rules", "## Predictions", "## Proposed changes", "## Limits")
@@ -150,11 +152,12 @@ def test_the_limits_say_the_scan_predicts_and_paid_tests_did_not_run(tmp_path):
 
 
 def test_the_audit_never_writes_to_the_repo(tmp_path, capsys):
-    for name in (AGENTS_ONLY, MASKED):
+    for name in (AGENTS_ONLY, MASKED, PLUGIN_REPO, REGISTRY_REPO):
         copy = copy_audit_fixture(tmp_path, name)
         before = file_hashes_of(copy)
         code, out, err = run_cli(capsys, ["audit", str(copy)])
         assert code == EXIT_OK and "## Limits" in out and err == "", f"got {code} {err!r}"
+        assert name not in (PLUGIN_REPO, REGISTRY_REPO) or "## Components" in out, f"the hash check must cover the inventory of {name}"
         assert file_hashes_of(copy) == before, f"the audit changed {name}: {before}"
 
 
@@ -215,6 +218,13 @@ def test_code_of_a_hook_on_another_event_is_not_a_guard(tmp_path):
     other = {"hooks": {"PostToolUse": PLUGIN_HOOKS["hooks"]["PreToolUse"]}}
     blocks, _ = guard_blocks_for(tmp_path, {**GUARD_FILES, "plugin/hooks/hooks.json": json.dumps(other), "plugin/hooks/lib/guard-core.mjs": DENY_PKILL})
     assert len(blocks) == 1, f"got {blocks}"
+
+
+def test_hook_code_in_a_worktree_copy_is_not_the_repo_code(tmp_path):
+    copy = ".claude/worktrees/x/"
+    files = {**GUARD_FILES, f"{copy}plugin/hooks/hooks.json": json.dumps(PLUGIN_HOOKS), f"{copy}plugin/hooks/guard-bash.mjs": IMPORT_CORE, f"{copy}plugin/hooks/lib/guard-core.mjs": DENY_PKILL}
+    blocks, _ = guard_blocks_for(tmp_path, files)
+    assert len(blocks) == 1, f"the worktree copy denies pkill but the repo hook does not, got {blocks}"
 
 
 def test_a_hook_script_outside_the_repo_is_never_read(tmp_path):

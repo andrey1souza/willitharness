@@ -8,9 +8,9 @@ Source of truth: `../../contract.md` (v0.7). This plan proposes version 0.8 of t
 The proposal lives in `02-contract-v0.8.md`. It does not edit the contract.
 
 ## Base
-The free audit command is on main (backlog task T84, pull request 58).
+The free audit command is on main (backlog task T84).
 Verified: `ls src/willitharness/audit.py` finds the file on main.
-This plan builds on it. The owner decided the order: T85 to T89 first, then the features.
+This plan builds on it.
 
 ## Size
 This README keeps no count. A hand-kept count goes stale (rule of task T79).
@@ -33,7 +33,7 @@ The paid spend is the sum of the worst cases in `05-experiments.md`. No paid run
 - Each non-obvious claim carries a tag. Verified names the file or the command. Inferred means not checked.
 - A proposed ID is not in the contract yet. The implementing task adds it to the contract in the same change.
 - A path of a file that does not exist yet is written without code marks and ends with "(new)".
-- Task IDs continue the backlog of `../07-task-backlog.md`. The last ID on main is T84. v1 starts at T85.
+- Task IDs continue the backlog of `../07-task-backlog.md`. v1 builds on task T84.
 - A gate has a good input that must pass and a bad input that must be rejected. A gate with no bad input does not count.
 - Sizes: S under half a day, M about a day, L two or three days.
 - Costs: a paid worst case is arms x reps x tasks x run cap, plus probes. The formula is the one of `scripts/gates/three_arm_live.sh`.
@@ -41,12 +41,12 @@ The paid spend is the sum of the worst cases in `05-experiments.md`. No paid run
 ## Who decides
 | Area | Decides |
 |---|---|
-| Goals G1 to G4 and the scope | The owner |
+| Goals VG1 to VG4 and the scope | The owner |
 | Spike go or no-go | The numbers in `04-simulation-spike.md`, then the owner |
 | Any paid run | The owner, one run at a time |
 | Any push or remote write | The owner. This plan never plans one |
 
 ## Honest limits
-- A number stays only with a [param] tag (a plan decision) or a [check:name] tag (a gate computes it). Task T89 enforces that.
+- A number stays only with a `[param]` tag (a plan decision) or a `[check:name]` tag (a gate computes it). The plan gate `scripts/gates/plan_checks.py` enforces that.
 - The dossiers in the commonsense repository are evidence. A spike decides, not a dossier.
 - The paid steps are not run. Their costs are worst cases from a formula, not measurements.
