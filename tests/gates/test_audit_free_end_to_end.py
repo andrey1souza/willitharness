@@ -1,0 +1,110 @@
+import json
+import re
+
+import pytest
+from audit_fixtures import AUDIT_FIXTURES, copy_audit_fixture, file_hashes_of
+from cli_runner import run_cli
+from files import write_tree
+from spawn_trap import TrapFired, open_one_connection, spawn_one_process, traps_installed
+
+from willitharness.pipeline import Pipeline
+from willitharness.pipeline_rules import RO1, RULE_TEXT, PipelineRefused
+
+pytestmark = pytest.mark.usefixtures("empty_home")
+
+FIXTURE_NAMES = sorted(path.name for path in AUDIT_FIXTURES.iterdir() if path.is_dir())
+PLUGIN_REPO = "plugin-repo"
+PLUGIN_KINDS = {"hook", "skill", "agent", "command"}
+EXIT_OK = 0
+STORY_SECTIONS = ("## Components", "## Usage", "## Rules", "## Proposed changes", "## Prose")
+HELPER_FILE = "stray.txt"
+OUTPUT_FOLDER = "out"
+STATE_FILE = "state.json"
+COMPONENT_ROW = re.compile(r"^\| (hook|git hook|skill|agent|command) \|", re.MULTILINE)
+COMPONENT_SUMMARY = re.compile(r"^(\d+) components, ", re.MULTILINE)
+SETTINGS_FILE = ".claude/settings.json"
+SESSION_START_HOOK = {"hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "printf context"}]}]}}
+NO_CHANGE = {"added": [], "removed": [], "edited": []}
+
+
+def audit_by_cli(capsys, folder):
+    code, out, err = run_cli(capsys, ["audit", str(folder)])
+    assert code == EXIT_OK and err == "", f"the audit of {folder} exited {code} with {err!r}. Fix: the free audit must succeed on a fixture."
+    assert out.endswith("\n"), f"the report of {folder} must end with a newline, got {out[-20:]!r}"
+    return out
+
+
+def changes_between(before, after):
+    assert len(before) == 2 and len(after) == 2, f"changes_between needs two (files, hashes) pairs, got {before!r} and {after!r}. Fix: pass file_hashes_of results."
+    added = sorted(set(after[0]) - set(before[0]))
+    removed = sorted(set(before[0]) - set(after[0]))
+    edited = sorted(name for name in set(before[0]) & set(after[0]) if before[1][name] != after[1][name])
+    assert not (set(added) & set(removed)), f"a file is both added and removed: {added!r} {removed!r}"
+    return {"added": added, "removed": removed, "edited": edited}
+
+
+@pytest.mark.parametrize("name", FIXTURE_NAMES)
+def test_the_free_audit_keeps_the_files_and_the_hashes_of_a_fixture_repo(tmp_path, capsys, name):
+    copy = copy_audit_fixture(tmp_path, name)
+    before = file_hashes_of(copy)
+    audit_by_cli(capsys, copy)
+    changes = changes_between(before, file_hashes_of(copy))
+    assert changes == NO_CHANGE, f"the free audit changed {name}: {changes}. Rule: {RULE_TEXT[RO1]}."
+    assert before[0], f"the fixture {name} holds no file, so the check proves nothing. Fix: add files to fixtures/audit/{name}."
+
+
+def test_the_unchanged_check_fails_when_a_helper_writes_one_file(tmp_path):
+    copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
+    before = file_hashes_of(copy)
+    (copy / HELPER_FILE).write_text("written by a helper\n")
+    changes = changes_between(before, file_hashes_of(copy))
+    assert changes == {**NO_CHANGE, "added": [HELPER_FILE]}, f"the check missed the helper file, got {changes}"
+
+
+def test_the_free_audit_starts_no_process_and_opens_no_connection(tmp_path, capsys):
+    with traps_installed() as fired:
+        for name in FIXTURE_NAMES:
+            audit_by_cli(capsys, copy_audit_fixture(tmp_path, name))
+    assert fired == [], f"the free audit started a process or opened a connection: {fired}. Rule: RO2."
+
+
+@pytest.mark.parametrize("trapped_call", [spawn_one_process, open_one_connection])
+def test_the_trap_fires_on_a_spawned_process_and_on_an_opened_connection(trapped_call):
+    with traps_installed() as fired, pytest.raises(TrapFired):
+        trapped_call()
+    assert len(fired) == 1, f"the trap must fire once for {trapped_call.__name__}, got {fired}"
+
+
+def test_the_trap_fires_when_a_command_of_the_tool_runs_a_hook(tmp_path, capsys):
+    write_tree(tmp_path, {SETTINGS_FILE: json.dumps(SESSION_START_HOOK)})
+    with traps_installed() as fired, pytest.raises(TrapFired):
+        run_cli(capsys, ["load-report", str(tmp_path), "--run-hooks"])
+    assert len(fired) == 1, f"running a hook must fire the spawn trap once, got {fired}"
+
+
+def test_an_output_folder_inside_the_audited_folder_is_refused_with_the_rule_named(tmp_path):
+    copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
+    pipeline = Pipeline(copy)
+    with pytest.raises(PipelineRefused) as refused:
+        pipeline.guard_write(copy / OUTPUT_FOLDER / STATE_FILE)
+    assert refused.value.rule == RO1, f"the refusal names {refused.value.rule}, not {RO1}"
+    assert RULE_TEXT[RO1] in str(refused.value) and "Fix:" in str(refused.value), f"the refusal must hold the rule text and a fix, got {refused.value}"
+    outside = tmp_path / OUTPUT_FOLDER / STATE_FILE
+    assert pipeline.guard_write(outside) == outside.resolve(), f"a path outside {copy} must be allowed"
+
+
+@pytest.mark.parametrize("name", FIXTURE_NAMES)
+def test_the_report_holds_the_sections_of_the_audit_story_in_order(tmp_path, capsys, name):
+    report = audit_by_cli(capsys, copy_audit_fixture(tmp_path, name))
+    positions = [report.find(section) for section in STORY_SECTIONS]
+    assert -1 not in positions, f"the report of {name} lacks one of {STORY_SECTIONS}: positions {positions}"
+    assert positions == sorted(positions), f"the sections of {name} are out of order: {positions}"
+
+
+def test_a_plugin_repo_report_lists_its_components_and_not_zero(tmp_path, capsys):
+    report = audit_by_cli(capsys, copy_audit_fixture(tmp_path, PLUGIN_REPO))
+    components = report.split("## Components")[1].split("## Usage")[0]
+    rows = COMPONENT_ROW.findall(components)
+    summary = COMPONENT_SUMMARY.search(components)
+    assert summary and int(summary.group(1)) == len(rows) > 0, f"the plugin repo must list its components, got {components!r}"
+    assert PLUGIN_KINDS <= {kind.split()[-1] for kind in rows}, f"the plugin repo report lacks kinds of {PLUGIN_KINDS}, got {sorted(rows)}"
