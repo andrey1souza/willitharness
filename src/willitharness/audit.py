@@ -22,6 +22,7 @@ from willitharness.load_report import (
     shown_path,
     split_skill,
 )
+from willitharness.pipeline import Pipeline, Stage
 from willitharness.prose_cost import pieces_of, prose_lines
 from willitharness.recommend import recommendation_blocks
 from willitharness.rule_class import COMMAND, ENFORCED, FORBIDS, NOT_TESTABLE, Classification, Rule, classify_rule, extract_rules, spans_of
@@ -213,24 +214,61 @@ def proposal_lines(root, scan, audited, extra_blocks):
     return result
 
 
-def build_audit(root, ceiling=None, homes=None):
-    assert isinstance(root, Path) and root.is_dir(), f"build_audit needs the project folder as a Path, got {root!r}. Fix: pass the folder."
+@dataclass(frozen=True)
+class Scanned:
+    scan: InstructionScan
+    sources: list
+    reading: object
+
+
+@dataclass(frozen=True)
+class Classified:
+    audited: list
+    extra_blocks: list
+
+
+def scan_stage(root, ceiling, homes):
+    assert isinstance(root, Path) and root.is_dir(), f"scan_stage needs the project folder as a Path, got {root!r}. Fix: pass the folder."
     scan = instruction_scan(root, ceiling)
     sources = sources_of(root, scan)
-    audited = audited_rules(root, sources)
     reading = read_folders(root, default_folders() if homes is None else homes)
-    extra_blocks = recommendation_blocks(root, audited, pieces_of(root, sources), reading)
+    assert len(sources) >= len(scan.texts), f"scan_stage lost a loaded file: {sources!r}"
+    return Scanned(scan, sources, reading)
+
+
+def classify_stage(root, scanned):
+    assert isinstance(root, Path) and root.is_dir(), f"classify_stage needs the project folder as a Path, got {root!r}. Fix: pass the folder."
+    assert isinstance(scanned, Scanned), f"classify_stage needs the Scanned of scan_stage, got {scanned!r}. Fix: pass it."
+    audited = audited_rules(root, scanned.sources)
+    extra_blocks = recommendation_blocks(root, audited, pieces_of(root, scanned.sources), scanned.reading)
+    return Classified(audited, extra_blocks)
+
+
+def report_stage(root, ceiling, scanned, classified):
+    assert isinstance(root, Path) and root.is_dir(), f"report_stage needs the project folder as a Path, got {root!r}. Fix: pass the folder."
+    assert isinstance(scanned, Scanned) and isinstance(classified, Classified), f"report_stage needs a Scanned and a Classified, got {scanned!r} and {classified!r}. Fix: pass both."
+    scan, sources, audited = scanned.scan, scanned.sources, classified.audited
     sections = [
         [f"# willitharness audit: {root.name}", "", "A free scan. It reads the folder and writes nothing."],
         ["## What loads", "", *[f"- {line}" for line in build_load_report(root, None, ceiling)]],
         ["## Components", "", *inventory_lines(root, scan.above)],
-        ["## Usage", "", *usage_lines(root, (), reading)],
+        ["## Usage", "", *usage_lines(root, (), scanned.reading)],
         ["## Rules", "", *rule_table(audited)],
         ["## Predictions", "", *prediction_lines(root, ceiling, sources)],
-        ["## Proposed changes", "", *proposal_lines(root, scan, audited, extra_blocks)],
+        ["## Proposed changes", "", *proposal_lines(root, scan, audited, classified.extra_blocks)],
         ["## Prose", "", *prose_lines(root, sources, audited, scan.above)],
         ["## Limits", "",*[f"- {limit}" for limit in LIMITS]],
     ]
     report = "\n\n".join("\n".join(section) for section in sections) + "\n"
     assert all(heading in report for heading in SECTION_HEADINGS), f"the report lost a section of {SECTION_HEADINGS!r}: {report!r}"
+    return report
+
+
+def build_audit(root, ceiling=None, homes=None):
+    assert isinstance(root, Path) and root.is_dir(), f"build_audit needs the project folder as a Path, got {root!r}. Fix: pass the folder."
+    pipeline = Pipeline(root)
+    scanned = pipeline.scan(lambda: scan_stage(root, ceiling, homes))
+    classified = pipeline.classify(lambda: classify_stage(root, scanned))
+    report = pipeline.free_report(lambda: report_stage(root, ceiling, scanned, classified))
+    assert pipeline.stage is Stage.FREE_REPORTED, f"the free audit stopped at stage {pipeline.stage.value}. Rule: the free stages end at FreeReported."
     return report
