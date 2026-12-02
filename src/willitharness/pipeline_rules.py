@@ -9,6 +9,7 @@ ORDER = "ORDER"
 PLAN = "PLAN"
 LIMIT = "LIMIT"
 COST = "COST"
+OUTPUT = "OUTPUT"
 
 RULE_TEXT = {
     RO1: "the audit writes nothing to the audited folder",
@@ -22,6 +23,7 @@ RULE_TEXT = {
     PLAN: "a plan is proposed once and a run belongs to a proposed plan",
     LIMIT: "a plan starts at most its limit of runs",
     COST: "a run costs at most the run cap",
+    OUTPUT: "the audit writes its report only to a file the system lets it write",
 }
 
 AUDIT_OUTPUT_SENTENCE = "The audit writes nothing to DIR except the report file you name with `--output FILE`. It refuses a FILE inside DIR."

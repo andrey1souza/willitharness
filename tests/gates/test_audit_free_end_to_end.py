@@ -8,9 +8,10 @@ from cli_runner import run_cli
 from files import write_tree
 from spawn_trap import TrapFired, open_one_connection, spawn_one_process, traps_installed
 
+from willitharness.audit import audit_and_save
 from willitharness.cli import EXIT_DOMAIN_FAILURE
 from willitharness.pipeline import Pipeline
-from willitharness.pipeline_rules import RO1, RO4, RULE_TEXT, PipelineRefused
+from willitharness.pipeline_rules import OUTPUT, RO1, RO4, RULE_TEXT, PipelineRefused
 
 pytestmark = pytest.mark.usefixtures("empty_home")
 
@@ -25,6 +26,7 @@ STATE_FILE = "state.json"
 REPORT_FILE = "report.md"
 OUTPUT_OPTION = "--output"
 OTHER_CASE = "PLUGIN-REPO"
+PLAIN_FILE = "plain.txt"
 COMPONENT_ROW = re.compile(r"^\| (hook|git hook|skill|agent|command) \|", re.MULTILINE)
 COMPONENT_SUMMARY = re.compile(r"^(\d+) components, ", re.MULTILINE)
 SETTINGS_FILE = ".claude/settings.json"
@@ -146,6 +148,47 @@ def test_an_output_file_outside_the_audited_folder_gets_the_same_report_and_the_
     assert code == EXIT_OK and err == "", f"the audit with an output file outside {copy} exited {code} with {err!r}"
     assert out and output.read_text() == out, f"the output file must hold the printed report, got {output.read_text()!r}"
     assert changes_between(before, file_hashes_of(copy)) == NO_CHANGE, f"the audit with {OUTPUT_OPTION} changed {copy}"
+
+
+class ScanReached(Exception):
+    pass
+
+
+def reach_scan(_folder):
+    raise ScanReached
+
+
+def unwritable_output_audit(capsys, folder, output):
+    before = file_hashes_of(folder)
+    code, out, err = audit_to_file(capsys, folder, output)
+    assert code == EXIT_DOMAIN_FAILURE and out == "", f"an output path that cannot be written must be refused with no report, got {code} {out!r}"
+    assert err.startswith(f"{OUTPUT}: ") and RULE_TEXT[OUTPUT] in err and "Fix:" in err and "Traceback" not in err, f"the refusal must name {OUTPUT} with its rule and a fix, got {err!r}"
+    assert changes_between(before, file_hashes_of(folder)) == NO_CHANGE, f"the refused audit changed {folder}"
+    return err
+
+
+def test_an_output_path_that_is_a_directory_is_refused_with_a_rule_and_a_fix(tmp_path, capsys):
+    copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
+    (tmp_path / OUTPUT_FOLDER).mkdir()
+    refusal = unwritable_output_audit(capsys, copy, tmp_path / OUTPUT_FOLDER)
+    assert str(tmp_path / OUTPUT_FOLDER) in refusal, f"the refusal must name the path, got {refusal!r}"
+
+
+def test_an_output_path_under_a_regular_file_is_refused_with_a_rule_and_a_fix(tmp_path, capsys):
+    copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
+    (tmp_path / PLAIN_FILE).write_text("not a folder\n")
+    refusal = unwritable_output_audit(capsys, copy, tmp_path / PLAIN_FILE / REPORT_FILE)
+    assert (tmp_path / PLAIN_FILE).read_text() == "not a folder\n", f"the refused audit changed the plain file, got {refusal!r}"
+
+
+def test_the_inside_check_runs_before_the_scan(tmp_path):
+    copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
+    with pytest.raises(PipelineRefused) as refused:
+        audit_and_save(tmp_path, copy.name, str(copy / OUTPUT_FOLDER / REPORT_FILE), build=reach_scan)
+    assert refused.value.rule == RO4, f"the refusal must come before the scan and name {RO4}, got {refused.value.rule}"
+    with pytest.raises(ScanReached):
+        audit_and_save(tmp_path, copy.name, str(tmp_path / OUTPUT_FOLDER / REPORT_FILE), build=reach_scan)
+    assert not (tmp_path / OUTPUT_FOLDER).exists(), f"the scan failed, so no output may exist under {tmp_path}"
 
 
 @pytest.mark.parametrize("name", FIXTURE_NAMES)

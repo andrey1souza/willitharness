@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from willitharness import claude_agent, fakeagent
-from willitharness.audit import audit_and_save, audit_arguments
+from willitharness.audit import audit_and_save, audit_arguments, build_audit
 from willitharness.claude_agent import AgentUnavailable
 from willitharness.load_report import HOOK_TIMEOUT_SECONDS, LoadRefused, build_load_report, project_folder
 from willitharness.decide_plan import DecideRefused, decision_line, rule_decisions
@@ -370,7 +370,7 @@ def audit_command(argv):
     assert all(isinstance(item, str) for item in argv), f"every argument must be text, got {argv!r}"
     arguments = audit_arguments(argv)
     try:
-        text = audit_and_save(Path.cwd(), arguments.directory, arguments.output)
+        text = audit_and_save(Path.cwd(), arguments.directory, arguments.output, build_audit)
     except (LoadRefused, PipelineRefused) as refusal:
         print(refusal, file=sys.stderr)
         return EXIT_DOMAIN_FAILURE
