@@ -17,18 +17,6 @@ As a maintainer, I want each proposed ID in the contract once its code exists. T
 - Given the moved definitions, then they are deleted from `02-contract-v0.8.md`.
 - IDs: all of Part B and Part C. Gate: `uv run python scripts/gates/trace_check.py` and `uv run python scripts/gates/repo_checks.py`. Deps: none.
 
-## Part D. Simulation spike (not a commitment)
-
-### T97. Spike: a deterministic simulator of the audit pipeline (M, time-boxed)
-As an owner, I want to know if a simulator finds defects that the gates miss. I add it only if it pays.
-Decided by the owner: the spike runs, with the 8-hour box and the numeric criteria of `04-simulation-spike.md`. [param]
-- Given the method of `04-simulation-spike.md`, then the spike stops at 8 hours. [param]
-- Given 5 planted defects, then the result lists which the gates catch and which the simulator catches. [param]
-- Given the go criteria, then the result states go or no-go with the numbers.
-- Given no-go, then the simulator code is deleted and a dated note stays.
-- Given go, then the simulator joins `make check` as one target.
-- IDs: none. Gate: the numbers of the spike. Deps: none.
-
 ## Part E. Free end to end, paid step, plugin (goal VG3)
 
 ### T98. Gate the free audit end to end (M)
