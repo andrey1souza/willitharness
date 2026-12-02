@@ -22,6 +22,7 @@ A dated snapshot may stay in a plan or research file only with its date and its 
 | `README.md` | Paths, the `.willitharness` folder, the Data terms, the isolation limits | The tree, `world.py`, `repo_checks.py` | `readme_path_errors`, `runtime_errors`, two repo checks | Checked |
 | `README.md` | The offline quick start | The commands run in a copy | `tests/gates/test_readme_quick_start.py` | Checked |
 | `README.md` | The before and after numbers | `fixtures/results/g4_4.json` | `tests/gates/test_readme_before_after.py` | Checked |
+| `README.md` | The audit row: the report section names, the recommendation words, the usage privacy sentence and the policy sentence | `SECTION_HEADINGS` in `audit.py`, the `Recommendation` enum in `recommend.py`, `PRIVACY_RULE` in `usage.py`, `POLICY_LINE` in `recommend.py` | `audit_docs_errors` in `scripts/gates/audit_docs.py` | Checked |
 | `docs/contract.md` | The contract is the source | The traceability table against features, tests, Lean, TLA+ | `scripts/gates/trace_check.py` | Checked |
 | `docs/plan/*.md` | Counts, IDs, versions, planned markers | Backlog, features, contract | `docs_freshness.py`, `repo_checks.py` | Checked. No hand counts (task T79) |
 | `docs/plan/v1/*.md` | Same as `docs/plan/*.md` | Same | Same, plus `scripts/gates/plan_checks.py` | Checked |

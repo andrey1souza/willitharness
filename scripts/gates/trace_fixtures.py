@@ -7,14 +7,25 @@ from willitharness.paths import inside
 FIXTURE_DIRECTORY = "fixtures/traces"
 MODEL_DIRECTORY = "formal/tla"
 MODEL_FILES = ("WillItHarness.tla", "TraceWalk.tla")
+AUDIT_PREFIX = "audit_"
+AUDIT_FOLDER = "audit"
+AUDIT_MODEL_FILES = ("AuditPipeline.tla", "AuditWalk.tla")
 DIGEST_LENGTH = len(hashlib.sha256().hexdigest())
 HEADER_KEYS = ("scenario", "seed", "walks", "depth", "tlc_jar_sha256", "model_sha256", "constants")
+
+
+def model_names(scenario):
+    assert scenario, "model_names needs a scenario name. Fix: pass the name of a formal/tla cfg."
+    audit = scenario.startswith(AUDIT_PREFIX)
+    names = (*AUDIT_MODEL_FILES, f"{AUDIT_FOLDER}/{scenario[len(AUDIT_PREFIX):]}.cfg") if audit else (*MODEL_FILES, f"{scenario}.cfg")
+    assert names[-1].endswith(".cfg"), f"the model names {names} do not end with a cfg. Rule: a scenario is a cfg."
+    return names
 
 
 def model_digest(root, scenario):
     assert isinstance(root, Path), f"model_digest needs the repository root as a Path, got {root!r}. Fix: pass a Path."
     assert scenario, "model_digest needs a scenario name. Fix: pass the name of a formal/tla cfg."
-    names = (*MODEL_FILES, f"{scenario}.cfg")
+    names = model_names(scenario)
     digest = hashlib.sha256()
     for name in names:
         digest.update((inside(root, f"{MODEL_DIRECTORY}/{name}")).read_bytes())

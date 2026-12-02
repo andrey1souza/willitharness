@@ -9,6 +9,8 @@ from files import write_tree
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = REPO_ROOT / trace_fixtures.FIXTURE_DIRECTORY
+AUDIT_RECORDED = ("audit_cap_tight", "audit_denied", "audit_nominal", "audit_no_optin", "audit_timeout", "audit_two_plans")
+AUDIT_MODEL_TREE = {"formal/tla/AuditPipeline.tla": "a", "formal/tla/AuditWalk.tla": "b", "formal/tla/audit/demo.cfg": "c"}
 RECORDED = {"resume_world": (8, 136), "unusable": (8, 143), "resume_abort": (72, 436)}
 CONSTANTS = {"Reps": 1, "MaxRetries": 0, "RunCap": 2, "Budget": 3}
 DIGEST_OF_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
@@ -38,7 +40,7 @@ def running_rig(tmp_path):
 @pytest.mark.parametrize("name", sorted(RECORDED))
 def test_every_recorded_walk_replays_on_the_code_without_divergence(name):
     header, walks = recorded(name)
-    result = trace_replay.replay_walks(walks, header)
+    result = trace_replay.replay_walks(walks, header, trace_replay.replay_walk)
     assert result.divergence is None, trace_replay.describe(result.divergence)
     assert (result.walks, result.steps) == RECORDED[name], f"{name} replayed {result.walks} walks and {result.steps} states, expected {RECORDED[name]}"
     assert result.probes > result.steps, f"{name} ran {result.probes} refusal probes for {result.steps} states"
@@ -62,7 +64,7 @@ def test_a_wrong_model_cost_is_reported_with_the_walk_the_step_and_both_states()
     tampered = copy.deepcopy(walks)
     for state in tampered[0][RECORD_STEP:]:
         state["cells"]["LOO/t1"][3] = 1
-    result = trace_replay.replay_walks(tampered, header)
+    result = trace_replay.replay_walks(tampered, header, trace_replay.replay_walk)
     divergence = result.divergence
     assert divergence is not None, "a changed model cost must diverge from the code"
     assert (divergence.walk, divergence.step, divergence.action) == (0, RECORD_STEP, "Record"), f"expected walk 0 step {RECORD_STEP} Record, got {divergence}. Fix: the replay must stop at the first changed step."
@@ -93,6 +95,15 @@ def test_a_fixture_recorded_from_the_current_model_is_fresh(tmp_path):
     assert trace_fixtures.model_digest(tmp_path, "demo") == DIGEST_OF_ABC, "the digest covers the model, the walker and the cfg in that order"
 
 
+def test_the_audit_digest_covers_the_audit_model_the_audit_walker_and_the_audit_cfg(tmp_path):
+    write_tree(tmp_path, AUDIT_MODEL_TREE)
+    digest = trace_fixtures.model_digest(tmp_path, "audit_demo")
+    assert digest == DIGEST_OF_ABC, f"the audit digest of {tmp_path} is {digest}, expected {DIGEST_OF_ABC}. Fix: cover the model, the walker and the cfg of the audit folder in that order."
+    write_tree(tmp_path, {"formal/tla/AuditWalk.tla": "changed"})
+    changed = trace_fixtures.model_digest(tmp_path, "audit_demo")
+    assert changed != DIGEST_OF_ABC, f"a changed audit walker left the digest at {changed}. Fix: add the walker to the digest."
+
+
 def test_a_fixture_recorded_from_another_model_is_stale(tmp_path):
     write_tree(tmp_path, {**MODEL_FILES, "formal/tla/TraceWalk.tla": "changed"})
     write_tree(tmp_path, {"fixtures/traces/demo.json": json.dumps({"header": {**HEADER, "model_sha256": DIGEST_OF_ABC}, "walks": [[{}]]})})
@@ -104,4 +115,4 @@ def test_a_fixture_recorded_from_another_model_is_stale(tmp_path):
 def test_the_repository_fixtures_are_fresh():
     errors = trace_fixtures.stale_fixture_errors(REPO_ROOT)
     assert errors == [], f"the committed fixtures are stale: {errors}"
-    assert sorted(path.stem for path in FIXTURES.glob("*.json")) == sorted(RECORDED), f"unexpected fixtures in {FIXTURES}"
+    assert sorted(path.stem for path in FIXTURES.glob("*.json")) == sorted([*RECORDED, *AUDIT_RECORDED]), f"unexpected fixtures in {FIXTURES}"
