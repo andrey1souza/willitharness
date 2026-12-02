@@ -6,6 +6,7 @@ README_FILE = Path("README.md")
 AUDIT_SOURCE = Path("src") / "willitharness" / "audit.py"
 RECOMMEND_SOURCE = Path("src") / "willitharness" / "recommend.py"
 USAGE_SOURCE = Path("src") / "willitharness" / "usage.py"
+RULES_SOURCE = Path("src") / "willitharness" / "pipeline_rules.py"
 AUDIT_ROW_START = "| `willitharness audit DIR` |"
 SECTIONS_CLAIM = re.compile(r"sections: ([^.]*)\.")
 RECOMMENDATIONS_CLAIM = re.compile(r"one recommendation: ([^.]*)\.")
@@ -13,7 +14,7 @@ LIST_SEPARATOR = re.compile(r", | or | and ")
 HEADING_PREFIX = "## "
 SECTIONS_NAME = "SECTION_HEADINGS"
 RECOMMENDATION_CLASS = "Recommendation"
-QUOTED_CONSTANTS = ((USAGE_SOURCE, "PRIVACY_RULE"), (RECOMMEND_SOURCE, "POLICY_LINE"))
+QUOTED_CONSTANTS = ((USAGE_SOURCE, "PRIVACY_RULE"), (RECOMMEND_SOURCE, "POLICY_LINE"), (RULES_SOURCE, "AUDIT_OUTPUT_SENTENCE"))
 NAME_WORD_SEPARATOR = "_"
 
 

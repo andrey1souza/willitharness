@@ -1,3 +1,4 @@
+import argparse
 import difflib
 import json
 import re
@@ -15,6 +16,7 @@ from willitharness.load_report import (
     RULE_PATHS_KEY,
     RULES_FOLDER,
     build_load_report,
+    project_folder,
     InstructionScan,
     instruction_scan,
     masking_file,
@@ -23,6 +25,7 @@ from willitharness.load_report import (
     split_skill,
 )
 from willitharness.pipeline import Pipeline, Stage
+from willitharness.pipeline_rules import OUTPUT, RULE_TEXT, PipelineRefused
 from willitharness.prose_cost import pieces_of, prose_lines
 from willitharness.recommend import recommendation_blocks
 from willitharness.rule_class import COMMAND, ENFORCED, FORBIDS, NOT_TESTABLE, Classification, Rule, classify_rule, extract_rules, spans_of
@@ -272,3 +275,29 @@ def build_audit(root, ceiling=None, homes=None):
     report = pipeline.free_report(lambda: report_stage(root, ceiling, scanned, classified))
     assert pipeline.stage is Stage.FREE_REPORTED, f"the free audit stopped at stage {pipeline.stage.value}. Rule: the free stages end at FreeReported."
     return report
+
+
+def audit_arguments(argv):
+    assert isinstance(argv, list) and all(isinstance(item, str) for item in argv), f"audit_arguments needs a list of text, got {argv!r}. Fix: pass the arguments after audit."
+    parser = argparse.ArgumentParser(prog="willitharness audit")
+    parser.add_argument("directory")
+    parser.add_argument("--output")
+    arguments = parser.parse_args(argv)
+    assert arguments.directory, f"audit_arguments got no folder from {argv!r}. Fix: name the folder."
+    return arguments
+
+
+def audit_and_save(cwd, directory, output, build):
+    assert isinstance(cwd, Path), f"audit_and_save needs the working folder as a Path, got {cwd!r}. Fix: pass a Path."
+    assert callable(build), f"audit_and_save needs the audit as a function, got {build!r}. Fix: pass a function."
+    folder = project_folder(cwd, directory)
+    target = None if output is None else Pipeline(folder).guard_output(cwd / output)
+    text = build(folder)
+    if target is not None:
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text, encoding="utf-8")
+        except OSError as error:
+            raise PipelineRefused(f"the report cannot be written to {target}: {error.strerror or error}. Rule: {RULE_TEXT[OUTPUT]}. Fix: name a file in a folder you can write, outside the audited folder.", OUTPUT) from error
+        assert target.read_text(encoding="utf-8") == text, f"the file {target} does not hold the report. Rule: the file and the output are the same text."
+    return text

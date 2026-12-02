@@ -17,6 +17,8 @@ WORD = re.compile(r"[\w']+")
 FORBID_CUE = re.compile(r"\b(?:never|do not|don't|must not)\b")
 REQUIRE_CUE = re.compile(r"\b(?:always|use|run|prefer|push|call|execute|invoke)\b")
 SENTENCE_END = re.compile(r"[.;!?]\s")
+NEWLINE = "\n"
+KEPT_LINE = re.compile(r"[^\n]*\n|[^\n]+")
 WHOLE_COMMAND = re.compile(r"^`([^`]+)`[.:]?$")
 FORBID_USE = re.compile(r"\b(?:never|do not|don't|must not) (?:use|run|call)$")
 SPAN_EDGE = "`"
@@ -44,12 +46,20 @@ class Classification:
     command: str | None
 
 
+def text_lines(text):
+    assert isinstance(text, str), f"text_lines needs text, got {text!r}. Fix: pass the file text."
+    lines = text.split(NEWLINE)
+    kept = lines[:-1] if lines[-1] == "" else lines
+    assert all(NEWLINE not in line for line in kept), f"text_lines left a newline in a line: {kept!r}"
+    return kept
+
+
 def extract_rules(source, text):
     assert isinstance(text, str), f"extract_rules needs text, got {text!r}. Fix: pass the file text."
     rules = []
     fenced = False
     open_rule = False
-    for number, line in enumerate(text.splitlines(), start=1):
+    for number, line in enumerate(text_lines(text), start=1):
         bullet = BULLET.match(line)
         if line.lstrip().startswith(FENCES):
             fenced = not fenced

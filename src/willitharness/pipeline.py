@@ -2,9 +2,8 @@ import os
 from enum import Enum
 from pathlib import Path
 
-from willitharness.pipeline_rules import ORDER, RO1, RO3, RULE_TEXT, SC1, PipelineRefused
+from willitharness.pipeline_rules import ORDER, RO1, RO3, RO4, RULE_TEXT, SC1, PipelineRefused
 from willitharness.spend_gate import SpendGate
-
 
 def is_same_folder(candidate, root):
     assert isinstance(candidate, Path) and isinstance(root, Path), f"is_same_folder needs two Paths, got {candidate!r} and {root!r}. Fix: pass Paths."
@@ -86,12 +85,25 @@ class Pipeline:
         self.paid_report_made = True
         return combined
 
-    def guard_write(self, path):
-        assert isinstance(path, Path), f"guard_write needs a Path, got {path!r}. Fix: pass a Path."
+    def refuse_inside(self, path, rule):
+        assert isinstance(path, Path), f"refuse_inside needs a Path, got {path!r}. Fix: pass a Path."
+        assert rule in RULE_TEXT, f"{rule!r} is not a rule of {sorted(RULE_TEXT)}. Fix: pass one."
         resolved = (self.root / path).resolve()
         if any(is_same_folder(ancestor, self.root) for ancestor in (resolved, *resolved.parents)):
-            raise PipelineRefused(f"{path} is inside the audited folder {self.root}. Rule: {RULE_TEXT[RO1]}. Fix: write to an output folder outside the audited folder.", RO1)
+            raise PipelineRefused(f"{path} is inside the audited folder {self.root}. Rule: {RULE_TEXT[rule]}. Fix: write to an output folder outside the audited folder.", rule)
         assert not resolved.is_relative_to(self.root), f"{resolved} is inside {self.root} after the guard"
+        return resolved
+
+    def guard_write(self, path):
+        assert isinstance(path, Path), f"guard_write needs a Path, got {path!r}. Fix: pass a Path."
+        resolved = self.refuse_inside(path, RO1)
+        assert not resolved.is_relative_to(self.root), f"guard_write returned {resolved}, inside {self.root}"
+        return resolved
+
+    def guard_output(self, path):
+        assert isinstance(path, Path), f"guard_output needs a Path, got {path!r}. Fix: pass a Path."
+        resolved = self.refuse_inside(path, RO4)
+        assert not resolved.is_relative_to(self.root), f"guard_output returned {resolved}, inside {self.root}"
         return resolved
 
     def apply_proposal(self, plan_id):
