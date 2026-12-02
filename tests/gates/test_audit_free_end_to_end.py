@@ -1,5 +1,6 @@
 import json
 import re
+from pathlib import Path
 
 import pytest
 from audit_fixtures import AUDIT_FIXTURES, copy_audit_fixture, file_hashes_of
@@ -7,8 +8,9 @@ from cli_runner import run_cli
 from files import write_tree
 from spawn_trap import TrapFired, open_one_connection, spawn_one_process, traps_installed
 
+from willitharness.cli import EXIT_DOMAIN_FAILURE
 from willitharness.pipeline import Pipeline
-from willitharness.pipeline_rules import RO1, RULE_TEXT, PipelineRefused
+from willitharness.pipeline_rules import RO1, RO4, RULE_TEXT, PipelineRefused
 
 pytestmark = pytest.mark.usefixtures("empty_home")
 
@@ -20,6 +22,9 @@ STORY_SECTIONS = ("## Components", "## Usage", "## Rules", "## Proposed changes"
 HELPER_FILE = "stray.txt"
 OUTPUT_FOLDER = "out"
 STATE_FILE = "state.json"
+REPORT_FILE = "report.md"
+OUTPUT_OPTION = "--output"
+OTHER_CASE = "PLUGIN-REPO"
 COMPONENT_ROW = re.compile(r"^\| (hook|git hook|skill|agent|command) \|", re.MULTILINE)
 COMPONENT_SUMMARY = re.compile(r"^(\d+) components, ", re.MULTILINE)
 SETTINGS_FILE = ".claude/settings.json"
@@ -91,6 +96,56 @@ def test_an_output_folder_inside_the_audited_folder_is_refused_with_the_rule_nam
     assert RULE_TEXT[RO1] in str(refused.value) and "Fix:" in str(refused.value), f"the refusal must hold the rule text and a fix, got {refused.value}"
     outside = tmp_path / OUTPUT_FOLDER / STATE_FILE
     assert pipeline.guard_write(outside) == outside.resolve(), f"a path outside {copy} must be allowed"
+
+
+def audit_to_file(capsys, folder, output):
+    code, out, err = run_cli(capsys, ["audit", str(folder), OUTPUT_OPTION, str(output)])
+    assert code in (EXIT_OK, EXIT_DOMAIN_FAILURE), f"the audit of {folder} with an output file exited {code} with {err!r}. Rule: the exit code is 0 or 1."
+    return code, out, err
+
+
+def refused_output_audit(capsys, folder, output):
+    before = file_hashes_of(folder)
+    code, out, err = audit_to_file(capsys, folder, output)
+    assert code == EXIT_DOMAIN_FAILURE and out == "", f"an output file inside {folder} must be refused with no report, got {code} {out!r}"
+    assert err.startswith(f"{RO4}: ") and RULE_TEXT[RO4] in err and "Fix:" in err, f"the refusal must name {RO4} with its rule and a fix, got {err!r}"
+    assert changes_between(before, file_hashes_of(folder)) == NO_CHANGE, f"the refused audit changed {folder}"
+    assert not Path(output).exists(), f"the refused audit created {output}"
+    return err
+
+
+def test_an_output_file_inside_the_audited_folder_is_refused_at_the_cli_with_ro4(tmp_path, capsys):
+    copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
+    direct = refused_output_audit(capsys, copy, copy / OUTPUT_FOLDER / REPORT_FILE)
+    dotted = refused_output_audit(capsys, copy, copy / "plugin" / ".." / REPORT_FILE)
+    assert str(copy.resolve()) in direct and str(copy.resolve()) in dotted, f"each refusal must name the audited folder {copy.resolve()}, got {direct!r} and {dotted!r}"
+
+
+def test_an_output_file_reached_through_a_symlink_into_the_audited_folder_is_refused(tmp_path, capsys):
+    copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
+    (tmp_path / OUTPUT_FOLDER).symlink_to(copy, target_is_directory=True)
+    refusal = refused_output_audit(capsys, copy, tmp_path / OUTPUT_FOLDER / REPORT_FILE)
+    assert str(copy.resolve()) in refusal, f"the refusal must name the audited folder {copy.resolve()} behind the symlink, got {refusal!r}"
+
+
+def test_an_output_file_under_another_letter_case_follows_the_file_system(tmp_path, capsys):
+    copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
+    variant = tmp_path / OTHER_CASE
+    if variant.exists():
+        refused_output_audit(capsys, copy, variant / REPORT_FILE)
+    else:
+        code, _, err = audit_to_file(capsys, copy, variant / REPORT_FILE)
+        assert code == EXIT_OK and (variant / REPORT_FILE).is_file(), f"{variant} is another folder on a case-sensitive disk and must be allowed, got {code} {err!r}"
+
+
+def test_an_output_file_outside_the_audited_folder_gets_the_same_report_and_the_folder_stays_equal(tmp_path, capsys):
+    copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
+    before = file_hashes_of(copy)
+    output = tmp_path / OUTPUT_FOLDER / REPORT_FILE
+    code, out, err = audit_to_file(capsys, copy, output)
+    assert code == EXIT_OK and err == "", f"the audit with an output file outside {copy} exited {code} with {err!r}"
+    assert out and output.read_text() == out, f"the output file must hold the printed report, got {output.read_text()!r}"
+    assert changes_between(before, file_hashes_of(copy)) == NO_CHANGE, f"the audit with {OUTPUT_OPTION} changed {copy}"
 
 
 @pytest.mark.parametrize("name", FIXTURE_NAMES)
