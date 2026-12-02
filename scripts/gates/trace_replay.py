@@ -361,14 +361,15 @@ def replay_walk(walk, header, work):
     return steps, probes, None
 
 
-def replay_walks(walks, header):
+def replay_walks(walks, header, walker):
     assert walks, "replay_walks got no walks. Fix: load a fixture or run TLC."
+    assert callable(walker), f"replay_walks needs a walker function, got {walker!r}. Fix: pass replay_walk or audit_walk."
     assert header["scenario"], f"the header {header} names no scenario. Fix: regenerate the walks."
     steps = 0
     probes = 0
     with tempfile.TemporaryDirectory(prefix="replay-walks-") as directory:
         for number, walk in enumerate(walks):
-            walked, probed, divergence = replay_walk(walk, header, Path(directory) / f"walk-{number}")
+            walked, probed, divergence = walker(walk, header, Path(directory) / f"walk-{number}")
             steps += walked
             probes += probed
             if divergence:
