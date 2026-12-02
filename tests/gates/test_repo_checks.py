@@ -1,10 +1,12 @@
 import json
 
+import audit_docs
 import formal_checks
 import hook_checks
 import plan_checks
 import plugin_checks
 import repo_checks
+import tracked_paths
 import workflow_checks
 from files import write_tree
 
@@ -12,7 +14,7 @@ TABLE_HEAD = "# Mistakes\n\n## Mistakes caught by a rule\n\n| Mistake | Category
 TABLE_TAIL = "\n## Mistakes with no rule yet\n"
 GOOD_ROW = "| m | c | r | `tests/gates/test_x.py::test_x` |\n"
 TEST_FILE = "def test_x():\n    assert True\n"
-FILE_CHECKS = {name: check for name, check in repo_checks.CHECKS.items() if name not in ("mutant-tables", "mutant-platforms", "trace-pending", "paid-gate-target", "no-tracked-generated", "no-ignored-fixtures", "contract-sentences", "docs_freshness", "no-hand-counts", "readme-data-statement", "integrate-source-never-forces", "pr-text-self-contained", "failure-messages", "result-detector", *workflow_checks.CHECKS, *formal_checks.CHECKS, *hook_checks.CHECKS, *plan_checks.CHECKS, *plugin_checks.CHECKS)}
+FILE_CHECKS = {name: check for name, check in repo_checks.CHECKS.items() if name not in ("mutant-tables", "mutant-platforms", "trace-pending", "paid-gate-target", "no-tracked-generated", "no-ignored-fixtures", "contract-sentences", "docs_freshness", "no-hand-counts", "readme-data-statement", "integrate-source-never-forces", "pr-text-self-contained", "failure-messages", "result-detector", *workflow_checks.CHECKS, *formal_checks.CHECKS, *hook_checks.CHECKS, *plan_checks.CHECKS, *plugin_checks.CHECKS, *audit_docs.CHECKS, *tracked_paths.CHECKS)}
 GOOD_README = (
     "# t\n\n## Limits of isolation\n"
     "Effect runs use Claude's own sandbox and have no network. Guard runs use macOS `sandbox-exec` and their network is open. The Linux sandbox path is untested.\n"
@@ -176,15 +178,15 @@ def test_a_pending_entry_with_an_unknown_place_or_an_empty_reason_is_reported(tm
 
 
 def test_a_tracked_generated_file_is_reported():
-    errors = repo_checks.generated_errors_among(["formal/tla/generated/Mutant_L1.tla", "formal/tla/WillItHarness.tla"])
+    errors = tracked_paths.generated_errors_among(["formal/tla/generated/Mutant_L1.tla", "formal/tla/WillItHarness.tla"])
     assert len(errors) == 1, f"only the generated file must be reported, got {errors}"
     assert "formal/tla/generated/Mutant_L1.tla" in errors[0], f"the error must name the file, got {errors}"
 
 
 def test_files_outside_the_generated_folder_are_not_reported():
-    errors = repo_checks.generated_errors_among(["formal/tla/WillItHarness.tla", "formal/tla/generated_notes.md", "src/x.py"])
+    errors = tracked_paths.generated_errors_among(["formal/tla/WillItHarness.tla", "formal/tla/generated_notes.md", "src/x.py"])
     assert errors == [], f"only files under formal/tla/generated/ count, got {errors}"
-    assert repo_checks.generated_errors_among([]) == [], "an empty list has nothing to report"
+    assert tracked_paths.generated_errors_among([]) == [], "an empty list has nothing to report"
 
 
 MAKEFILE_GOOD = ".PHONY: check live pilot\n\ncheck: test zanity\n\nlive:\n\tuv run python scripts/gates/run_live.py\n\npilot:\n\tuv run python scripts/gates/pilot_live.py\n"

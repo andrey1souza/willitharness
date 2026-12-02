@@ -78,8 +78,7 @@ Each mutant breaks one rule. TLC must report the matching invariant. A mutant th
 ### Replay against the code
 The v0 replay (`formal/tla/replay_traces.py`) walks the model and applies each action to the real lifecycle code.
 `uv run python formal/tla/replay_traces.py` prints the walks, states and refusal probes it compared. The task gate reads that line.
-The same pattern needs a pipeline that has explicit stages in code. Task T94 first extracts that state machine from the audit command.
-If the extraction costs more than the box of task T94, the replay becomes its own task. Until then TLC alone checks the model.
+The pipeline has explicit stages in code (`src/willitharness/pipeline.py` and `spend_gate.py`). The same command replays the audit walks through them (`formal/tla/AuditWalk.tla`, `scripts/gates/audit_replay.py`). A seeded divergence exits 1.
 
 ### Tasks of the TLA+ part
 | Step | Output | Gate |

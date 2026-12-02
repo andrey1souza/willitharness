@@ -8,12 +8,13 @@ import tomllib
 from fnmatch import fnmatch
 from pathlib import Path
 
-import docs_freshness
+import audit_docs, docs_freshness
 import formal_checks
 import hook_checks
 import plan_checks
 import plugin_checks
 import python_floor
+import tracked_paths
 import leak_check
 import message_check
 import mutant_tables
@@ -36,7 +37,6 @@ ZANITY_CONFIG = Path("zanity.toml")
 PLAN_DIRECTORY = Path("docs") / "plan"
 RETIRED_COMMAND = "behave features/"
 PENDING_FILE = Path("scripts") / "gates" / "trace_pending.json"
-GENERATED_PATHS = (Path("formal") / "tla" / "generated", Path("site") / "data" / "gate_status.json")
 FIXTURE_FOLDERS = ("tests", "fixtures", "features")
 TOOL_CACHES = ("__pycache__", ".pytest_cache")
 MAKEFILE = Path("Makefile")
@@ -138,24 +138,6 @@ def gitignore_errors(root):
         for name in WATCHER_FILES
         if not any(fnmatch(name, pattern) for pattern in patterns)
     ]
-    assert all(isinstance(error, str) for error in errors), f"errors must be text, got {errors!r}"
-    return errors
-
-
-def generated_errors_among(names):
-    assert isinstance(names, list), f"names must be a list of tracked paths, got {type(names).__name__}. Fix: pass the git ls-files output split into lines."
-    assert all(isinstance(name, str) for name in names), f"every tracked path must be text, got {names!r}"
-    return [
-        f"{name} is generated and must not be tracked. Rule: counts are computed in the build, folders by check_models. Fix: git rm --cached it"
-        for name in names
-        if any(name == generated.as_posix() or name.startswith(f"{generated.as_posix()}/") for generated in GENERATED_PATHS)
-    ]
-
-
-def tracked_generated_errors(root):
-    assert root.is_dir(), f"{root} is not a directory. Fix: pass the repository root."
-    listed = subprocess.run(["git", "-C", str(root), "ls-files"], capture_output=True, text=True, check=True).stdout.splitlines()
-    errors = generated_errors_among(listed)
     assert all(isinstance(error, str) for error in errors), f"errors must be text, got {errors!r}"
     return errors
 
@@ -432,7 +414,6 @@ CHECKS = {
     "trace-pending": pending_errors,
     "paid-gate-target": paid_target_errors,
     "result-detector": result_detector_errors,
-    "no-tracked-generated": tracked_generated_errors,
     "no-ignored-fixtures": ignored_fixture_errors,
     "trace-fixtures": trace_fixtures.stale_fixture_errors,
     "contract-sentences": contract_sentence_errors,
@@ -445,7 +426,7 @@ CHECKS = {
     "failure-messages": failure_message_errors,
     **workflow_checks.CHECKS,
     **hook_checks.CHECKS,
-    **{name: check for module in (formal_checks, plan_checks, plugin_checks, python_floor) for name, check in module.CHECKS.items()},
+    **{name: check for module in (audit_docs, formal_checks, plan_checks, plugin_checks, python_floor, tracked_paths) for name, check in module.CHECKS.items()},
 }
 
 

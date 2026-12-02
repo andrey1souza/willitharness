@@ -8,12 +8,6 @@ No task pushes to a remote. A paid run is never part of `make check`.
 
 ## Part B. Component inventory, usage and prose (goals VG1 and VG2)
 
-### T94. Give the pipeline explicit stages and replay the model walks (L)
-As a maintainer, I want the pipeline code to have the stages of the model, and the model walks replayed through it. The model and its TLC runs are on main.
-- Given the pipeline code, then it has explicit stages. Each refused action raises with a rule and a fix.
-- Given the replay, then walks run through the stage code. A seeded divergence exits 1.
-- IDs: RO1, RO3, SC1, SC2, SC3, SC4, SC5, SC6. Gate: `uv run python formal/tla/check_models.py` and `uv run python formal/tla/replay_traces.py`. Deps: none.
-
 ### T96. Move the IDs into the contract and bump it to v0.8 (S)
 As a maintainer, I want each proposed ID in the contract once its code exists. The trace gate then covers it.
 - Given each ID of `02-contract-v0.8.md`, then it is in the traceability table and the trace gate finds its places.
@@ -21,7 +15,7 @@ As a maintainer, I want each proposed ID in the contract once its code exists. T
 - Given the changes section of the contract, then it names each change and its cause.
 - Given a doc that still states v0.7, then the docs gate fails until it is corrected.
 - Given the moved definitions, then they are deleted from `02-contract-v0.8.md`.
-- IDs: all of Part B and Part C. Gate: `uv run python scripts/gates/trace_check.py` and `uv run python scripts/gates/repo_checks.py`. Deps: T94.
+- IDs: all of Part B and Part C. Gate: `uv run python scripts/gates/trace_check.py` and `uv run python scripts/gates/repo_checks.py`. Deps: none.
 
 ## Part D. Simulation spike (not a commitment)
 
@@ -33,7 +27,7 @@ Decided by the owner: the spike runs, with the 8-hour box and the numeric criter
 - Given the go criteria, then the result states go or no-go with the numbers.
 - Given no-go, then the simulator code is deleted and a dated note stays.
 - Given go, then the simulator joins `make check` as one target.
-- IDs: none. Gate: the numbers of the spike. Deps: T94.
+- IDs: none. Gate: the numbers of the spike. Deps: none.
 
 ## Part E. Free end to end, paid step, plugin (goal VG3)
 
@@ -45,7 +39,7 @@ As an owner of a harness, I want one gate for "scan this repo". The free promise
 - Given an output folder inside the audited folder, then the audit refuses and names the rule (RO4).
 - Given the report, then it holds the sections of the audit story. It adds components, usage, prose cost and proposals.
 - Given a plugin repo, then the report no longer shows zero rules.
-- IDs: RO1, RO2, RO4. Gate: test file tests/gates/test_audit_free_end_to_end.py (new). Deps: T94.
+- IDs: RO1, RO2, RO4. Gate: test file tests/gates/test_audit_free_end_to_end.py (new). Deps: none.
 - Creates: tests/gates/test_audit_free_end_to_end.py (new).
 
 ### T99. Add the paid step with opt-in and a required cap (M)

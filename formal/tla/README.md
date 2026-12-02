@@ -13,6 +13,7 @@ verdict numbers or agent behavior.
 | `nominal.cfg` `budget_tight.cfg` `unusable.cfg` `unknown_reach.cfg` `abort.cfg` `world_change.cfg` `two_tasks.cfg` `resume.cfg` `resume_big.cfg` `resume_world.cfg` `resume_abort.cfg` | One scenario each. |
 | `AuditPipeline.tla` | The model of the audit pipeline. Operators `RO1`, `RO3` and `SC1` to `SC6` are the contract IDs. |
 | `AuditProbes.tla` | The probes of the audit model. TLC must violate each one. |
+| `AuditWalk.tla` | Extends `AuditPipeline.tla` and prints one state line per step, with the actions the model allows. The audit replay reads it. |
 | `audit/` | One `.cfg` per audit scenario. |
 | `check_models.py` | Runs every scenario, probe and mutant, for both models. Compares each result with what it must say. `--only audit` runs the audit model alone. |
 | `generated/` | Files the runner writes: the 17 mutant specs and every probe and mutant `.cfg`. Safe to delete. Ignored by git; `repo_checks.py` fails if a file there is tracked. |
@@ -168,9 +169,11 @@ its liveness check.
 
 ## Trace replay
 
-`TraceWalk.tla` extends the model and prints one state line per step. `uv run python replay_traces.py` (or `make replay`, about 15 s, part of `make check`) takes seeded TLC walks of `resume_world`, `unusable` and `resume_abort`, applies each action to the real lifecycle and compares plan state, counters, money, budget and reachability after every step.
+`TraceWalk.tla` extends the model and prints one state line per step. `uv run python replay_traces.py` (or `make replay`, about 25 s, part of `make check`) takes seeded TLC walks of `resume_world`, `unusable` and `resume_abort`, applies each action to the real lifecycle and compares plan state, counters, money, budget and reachability after every step.
 It also tries every action the model forbids and requires the code to refuse it. A divergence prints seed, walk, step and both states. `make replay-fixtures` records the walks in `fixtures/traces/`, which the unit tests replay without Java; `repo_checks` fails when a fixture is older than the model.
 The replay does not cover per-run identity (the model has counters), the verdict steps (`AssessNoise`, `EmitEffect`, `Report` are no-ops for the code), or more than one task.
+
+The same command replays the audit model. `AuditWalk.tla` walks the six scenarios of `audit/`. The replay applies each action to `src/willitharness/pipeline.py` and `spend_gate.py`, and compares stage, report, folder hash, plans, opt-in and money after every step. At every state it tries every action in the replay universe on a copy of the code. The code must accept what the model allows and refuse what the model forbids. The universe skips a timeout or a denial while a run is in flight, because the scenario decides those, and it skips an opt-in when `UserOptsIn` is false. The replay also requires the code to refuse a write inside the audited folder and the application of a proposal. The audit replay runs the real free stages once for each walk. It does not run a paid step, because none exists yet.
 
 ## What is NOT proven
 
