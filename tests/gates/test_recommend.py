@@ -7,7 +7,7 @@ from files import write_tree
 from transcripts import skill_call, write_session
 
 from willitharness.audit import build_audit
-from willitharness.recommend import FREE_LABEL, Recommendation, Usage, recommend
+from willitharness.recommend import FREE_LABEL, Recommendation, Usage, diff_of, recommend
 from willitharness.usage import encoded_folder_name
 from willitharness.vocabulary import ArmVerdict
 
@@ -92,8 +92,25 @@ def test_a_diff_marks_a_last_line_with_no_final_newline(tmp_path):
     assert f"-- {LONG_LINE}\n\\ No newline at end of file\n" in section, f"got {section!r}"
 
 
+def test_a_diff_splits_lines_on_newline_only():
+    diff = diff_of("SKILL.md", "a\x0cb\n- dup\n", {2: None})
+    assert diff == "--- SKILL.md\n+++ SKILL.md\n@@ -1,2 +1 @@\n a\x0cb\n-- dup\n", f"got {diff!r}"
+
+
+def test_a_line_before_a_deleted_rule_that_holds_a_form_feed_keeps_the_line_number(tmp_path):
+    write_tree(tmp_path, {"CLAUDE.md": f"- {LONG_LINE}\n", ".claude/skills/x/SKILL.md": f"form\x0cfeed\n- {LONG_LINE}\n"})
+    section = proposed_section(tmp_path)
+    assert "- line 2:" in section and "No newline at end of file" not in section, f"the rule is line 2 and the file ends with a newline: {section!r}"
+
+
 def test_a_script_backed_rule_is_replaced_by_a_pointer_to_its_script(tmp_path):
     write_tree(tmp_path, {"CLAUDE.md": f"- {SCRIPT_RULE}\n", "scripts/check.sh": SCRIPT_BODY})
+    section = proposed_section(tmp_path)
+    assert f"-- {SCRIPT_RULE}" in section and "+- See `scripts/check.sh`." in section, f"got {section!r}"
+
+
+def test_a_script_backed_rule_after_a_form_feed_line_is_replaced_on_its_own_line(tmp_path):
+    write_tree(tmp_path, {"CLAUDE.md": f"form\x0cfeed\n- {SCRIPT_RULE}\n", "scripts/check.sh": SCRIPT_BODY})
     section = proposed_section(tmp_path)
     assert f"-- {SCRIPT_RULE}" in section and "+- See `scripts/check.sh`." in section, f"got {section!r}"
 

@@ -6,7 +6,7 @@ from pathlib import Path
 from willitharness.inventory import SCRIPT_YES, build_inventory
 from willitharness.load_report import FENCES, inside
 from willitharness.prose_cost import PROSE_COMPONENT_KINDS, duplicates_of
-from willitharness.rule_class import BULLET, ENFORCED, existing_script, spans_of
+from willitharness.rule_class import BULLET, ENFORCED, KEPT_LINE, existing_script, spans_of, text_lines
 from willitharness.usage import CALL_CHANNELS, CHANNEL_SLASH, is_shipped, merged_stats
 from willitharness.vocabulary import ArmVerdict
 
@@ -100,7 +100,7 @@ def duplicate_lines(pieces):
         keeper = min(paths, key=lambda path: (not always[path], path))
         for path in (other for other in paths if other != keeper):
             fenced = False
-            for number, line in enumerate(texts[path].splitlines(), start=1):
+            for number, line in enumerate(text_lines(texts[path]), start=1):
                 if line.strip().startswith(FENCES):
                     fenced = not fenced
                 elif not fenced and line_key(line) == sentence:
@@ -131,7 +131,7 @@ def table_lines(rows):
 
 def pointer_edits(root, audited, pieces, duplicated):
     assert isinstance(root, Path) and root.is_dir(), f"pointer_edits needs the project folder, got {root!r}."
-    lines = {piece.path: piece.text.splitlines() for piece in pieces}
+    lines = {piece.path: text_lines(piece.text) for piece in pieces}
     found = {}
     for item in audited:
         rule = item.rule
@@ -152,7 +152,7 @@ def pointer_edits(root, audited, pieces, duplicated):
 
 def diff_of(path, text, changes):
     assert changes, f"diff_of needs a change for {path}. Fix: skip files with no change."
-    old = text.splitlines(keepends=True)
+    old = KEPT_LINE.findall(text)
     new = []
     for number, line in enumerate(old, start=1):
         if number not in changes:
