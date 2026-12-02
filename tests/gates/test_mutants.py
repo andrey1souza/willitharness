@@ -56,3 +56,20 @@ def test_off_darwin_a_portable_module_still_runs_and_kills(capsys):
     output = capsys.readouterr().out
     assert code == mutants.EXIT_ALL_KILLED, f"stats must still kill every mutant on linux, got {code}; output {output!r}"
     assert "mutants killed: %d/%d" % (STATS_MUTANT_COUNT, STATS_MUTANT_COUNT) in output, f"unexpected output {output!r}"
+
+
+def test_a_broken_baseline_prints_the_failing_output(tmp_path, capsys):
+    (tmp_path / "test_planted.py").write_text(FAILING_TEST)
+    mutants.main(["stats", "--tests", str(tmp_path)], sys.platform, mutants.run_module)
+    output = capsys.readouterr().out
+    assert "planted failure" in output, f"the baseline failure must show the pytest output, got {output!r}"
+
+
+def test_an_unexpected_exit_code_names_the_pytest_output(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "target.py").write_text("value = 1\n")
+    missing = tmp_path / "test_missing.py"
+    with pytest.raises(AssertionError, match="not found") as raised:
+        mutants.is_killed(source, [str(missing)], ("changed", "target.py", "1", "2"))
+    assert "pytest exited 4 on mutant changed" in str(raised.value), f"the message must keep the exit code, got {raised.value}"
