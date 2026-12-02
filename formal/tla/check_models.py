@@ -21,6 +21,9 @@ HERE = Path(__file__).resolve().parent
 GENERATED = HERE / "generated"
 SPEC_MODULE = "WillItHarness"
 PROBES_MODULE = "Probes"
+AUDIT_MODULE = "AuditPipeline"
+AUDIT_PROBES_MODULE = "AuditProbes"
+AUDIT_FOLDER = "audit"
 DEFAULT_JAR = Path.home() / ".cache/tlalings/tla2tools.jar"
 TLA_JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88"
 DEFAULT_JAVA = "/opt/homebrew/opt/openjdk/bin/java"
@@ -85,6 +88,31 @@ MUTANTS = (
     ("RD", "resume_world", "property", "    /\\ TRUE", "L10"),
     ("T", "unusable", "property", "    /\\ cost' = [cost EXCEPT ![c] = @]", "TimeoutCharges"),
 )
+
+AUDIT_SCENARIOS = ("nominal", "denied", "timeout", "cap_tight", "two_plans", "no_optin")
+
+AUDIT_PROBES = (
+    ("NeverFreeReported", "nominal"),
+    ("NeverRunStarts", "nominal"),
+    ("NeverPaidReport", "nominal"),
+    ("NeverRunTimesOut", "timeout"),
+    ("NeverRunDenied", "denied"),
+    ("NeverCapReachedExactly", "cap_tight"),
+    ("NeverTwoPlans", "two_plans"),
+)
+
+AUDIT_MUTANTS = (
+    ("A_RO1", "nominal", "invariant", "IntruderWrites == TRUE", "NoWrite"),
+    ("A_RO3", "nominal", "invariant", "IntruderApplies == TRUE", "NeverApplied"),
+    ("A_SC1", "nominal", "invariant", "MayStart(p) == p \\in planned", "NoSpendWithoutOptIn"),
+    ("A_SC2", "nominal", "invariant", "CapCoversPlan(cap) == TRUE", "CapCoversWorstCase"),
+    ("A_SC3", "cap_tight", "invariant", "Affordable == spent + RunCap <= optCap", "SpendWithinCap"),
+    ("A_SC4", "nominal", "property", "    /\\ freeReport' = Rewritten", "SC4"),
+    ("A_FreeNeedsRun", "nominal", "invariant", "FreeReportMayRun == paid > 0", "FreeNeverNeedsPaid"),
+    ("A_T", "timeout", "invariant", "    /\\ spent' = spent", "SpendWithinCap"),
+    ("A_SC6", "two_plans", "property", "OptInHeld(p) == optCap > 0", "SC6"),
+    ("A_SC5", "denied", "invariant", "    /\\ freeReport' = Rewritten", "DeniedStillReports"),
+)
 KINDS = ("invariant", "property")
 EXPECTED_VERDICTS = (PASS, VIOLATION, "error", "timeout")
 
@@ -109,9 +137,10 @@ class Result:
     tail: str
 
 
-def read_text(name):
+def read_text(name, folder=""):
     assert name and "/" not in name, f"read_text needs a plain file name in {HERE}, got {name!r}. Fix: pass the name only."
-    text = (HERE / name).read_text()
+    assert folder in ("", AUDIT_FOLDER), f"folder {folder!r} is not a model folder. Fix: use '' or {AUDIT_FOLDER!r}."
+    text = (HERE / folder / name).read_text()
     assert text.strip(), f"{name} is empty. Rule: every model file has content. Fix: restore the file."
     return text
 
@@ -129,27 +158,45 @@ def constants_block(cfg_text):
     return block
 
 
-def cfg_checking(scenario, kind, name):
+def cfg_checking(scenario, kind, name, folder=""):
     assert kind in KINDS, f"kind {kind!r} is not one of {KINDS}. Fix: use invariant or property."
     assert name, f"cfg_checking needs the name of what to check in {scenario}. Fix: pass the name."
     keyword = "INVARIANT" if kind == "invariant" else "PROPERTY"
-    text = constants_block(read_text(f"{scenario}.cfg")) + f"{keyword}\n    {name}\n"
+    text = constants_block(read_text(f"{scenario}.cfg", folder)) + f"{keyword}\n    {name}\n"
     assert text.rstrip().endswith(name), f"the cfg for {scenario} does not end with {name}: {text[-60:]!r}"
     return text
 
 
-def mutate(source, mutant_id, new_line):
+def mutate(source, mutant_id, new_line, spec_module):
     marker = f"(* MUT:{mutant_id} *)"
     lines = source.splitlines(keepends=True)
     hits = [index for index, line in enumerate(lines) if marker in line]
     assert len(hits) == 1, f"marker {marker} appears on {len(hits)} lines"
     lines[hits[0]] = new_line + "\n"
     mutated = "".join(lines)
-    header = f"---- MODULE {SPEC_MODULE} ----"
+    header = f"---- MODULE {spec_module} ----"
     assert mutated.count(header) == 1, "module header not found exactly once"
     mutated = mutated.replace(header, f"---- MODULE Mutant_{mutant_id} ----")
     assert mutated != source, f"mutant {mutant_id} changed nothing"
     return mutated
+
+
+def audit_runs():
+    spec_text = read_text(f"{AUDIT_MODULE}.tla")
+    assert f"---- MODULE {AUDIT_MODULE} ----" in spec_text, f"{AUDIT_MODULE}.tla has no module header. Fix: restore the header."
+    runs = [Run(f"audit scenario {name}", AUDIT_MODULE, spec_text, read_text(f"{name}.cfg", AUDIT_FOLDER), PASS)
+            for name in AUDIT_SCENARIOS]
+    probes_text = read_text(f"{AUDIT_PROBES_MODULE}.tla")
+    for name, scenario in AUDIT_PROBES:
+        runs.append(Run(f"audit probe {name} in {scenario}", AUDIT_PROBES_MODULE, probes_text,
+                        cfg_checking(scenario, "invariant", name, AUDIT_FOLDER), VIOLATION, name))
+    for mutant_id, scenario, kind, new_line, broken in AUDIT_MUTANTS:
+        module = f"Mutant_{mutant_id}"
+        runs.append(Run(f"audit mutant {mutant_id} in {scenario}", module,
+                        mutate(spec_text, mutant_id, new_line, AUDIT_MODULE),
+                        cfg_checking(scenario, kind, broken, AUDIT_FOLDER), VIOLATION, broken))
+    assert len(runs) == len(AUDIT_SCENARIOS) + len(AUDIT_PROBES) + len(AUDIT_MUTANTS), f"audit run count is {len(runs)}"
+    return runs
 
 
 def build_runs():
@@ -163,11 +210,13 @@ def build_runs():
                         cfg_checking(scenario, "invariant", name), VIOLATION, name))
     for mutant_id, scenario, kind, new_line, broken in MUTANTS:
         module = f"Mutant_{mutant_id}"
-        runs.append(Run(f"mutant {mutant_id} in {scenario}", module, mutate(spec_text, mutant_id, new_line),
+        runs.append(Run(f"mutant {mutant_id} in {scenario}", module, mutate(spec_text, mutant_id, new_line, SPEC_MODULE),
                         cfg_checking(scenario, kind, broken), VIOLATION, broken))
+    runs += audit_runs()
     names = [run.name for run in runs]
     assert len(set(names)) == len(names), f"run names must be distinct, got duplicates in {names}"
-    assert len(runs) == len(SCENARIOS) + 1 + len(PROBES) + len(MUTANTS), f"unexpected run count {len(runs)}"
+    expected = len(SCENARIOS) + 1 + len(PROBES) + len(MUTANTS) + len(AUDIT_SCENARIOS) + len(AUDIT_PROBES) + len(AUDIT_MUTANTS)
+    assert len(runs) == expected, f"unexpected run count {len(runs)}, expected {expected}"
     return runs
 
 
@@ -190,7 +239,7 @@ def parse_output(output):
 def keep_generated(run):
     assert run.cfg_text.strip(), f"run {run.name} has an empty cfg. Fix: build the cfg before keeping it."
     assert run.expected in (PASS, VIOLATION), f"run {run.name} expects {run.expected!r}. Fix: use pass or violation."
-    if run.expected == PASS and run.module == SPEC_MODULE:
+    if run.expected == PASS and run.module in (SPEC_MODULE, AUDIT_MODULE):
         return
     GENERATED.mkdir(exist_ok=True)
     slug = re.sub(r"[^A-Za-z0-9]+", "_", run.name).strip("_")
@@ -206,6 +255,7 @@ def execute(run, jar, java):
     with tempfile.TemporaryDirectory(prefix="willitharness-tlc-") as directory:
         work = Path(directory)
         (work / f"{SPEC_MODULE}.tla").write_text(read_text(f"{SPEC_MODULE}.tla"))
+        (work / f"{AUDIT_MODULE}.tla").write_text(read_text(f"{AUDIT_MODULE}.tla"))
         (work / f"{run.module}.tla").write_text(run.module_text)
         (work / "run.cfg").write_text(run.cfg_text)
         command = [java, "-XX:+UseParallelGC", TLC_HEAP, "-cp", str(jar), "tlc2.TLC", "-workers", TLC_WORKERS,

@@ -41,7 +41,7 @@ The free stages end at FreeReport. The paid stages need an explicit OptIn.
 | NeverApplied | `applied` is empty in every state | RO3 | invariant |
 | NoSpendWithoutOptIn | spent above 0 or reserved above 0 implies a cap above 0 from an opt-in | SC1 | invariant |
 | CapCoversWorstCase | An opt-in exists only when its cap is at least the worst case | SC2 | invariant |
-| SpendWithinCap | spent + reserved is at most the cap | SC3 | invariant |
+| SpendWithinCap | `paid` + reserved is at most the cap. `paid` is money that really left. `spent` is what the tool recorded | SC3 | invariant |
 | FreeReportStable | After ProduceFreeReport, `freeReport` never changes | SC4 | action property |
 | FreeNeverNeedsPaid | ProduceFreeReport is enabled with no opt-in and no run | SC4 | invariant over the enabled actions |
 | DeniedStillReports | A denied or timed-out run still allows ProduceFreeReport | SC5 | property |

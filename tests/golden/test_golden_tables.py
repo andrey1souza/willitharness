@@ -10,6 +10,7 @@ from willitharness.conformance import (
     main,
     placebo_mismatches,
     probe_mismatches,
+    recommendation_mismatches,
     reported_mismatches,
 )
 from willitharness.analysis import PlanFacts, can_report
@@ -19,12 +20,13 @@ from willitharness.guard import evaluate
 from willitharness.placebo import content_verdict_from
 from willitharness.three_arm import arm_verdict_from
 from willitharness.probe import classify
+from willitharness.recommend import Recommendation, Result, recommend
 from willitharness.vocabulary import ArmVerdict, ContentVerdict, Decision, EffectResult, NoiseStatus, Reach
 
-ROW_COUNT_BY_KIND = {"decision": 45, "effect": 12, "probe": 140, "guard": 30, "reported": 54, "arms": 32, "placebo": 128}
+ROW_COUNT_BY_KIND = {"decision": 45, "effect": 12, "probe": 140, "guard": 30, "reported": 54, "arms": 32, "placebo": 128, "recommendation": 96}
 USAGE_EXIT_CODE = 2
 SUCCESS_EXIT_CODE = 0
-TABLE_FILE_NAMES = ["arms_table.json", "decision_table.json", "effect_table.json", "guard_table.json", "placebo_table.json", "probe_table.json", "reported_table.json"]
+TABLE_FILE_NAMES = ["arms_table.json", "decision_table.json", "effect_table.json", "guard_table.json", "placebo_table.json", "probe_table.json", "recommendation_table.json", "reported_table.json"]
 
 
 def wrong_decide_masked_keeps(reach, effect, guard):
@@ -54,6 +56,12 @@ def wrong_arms_insurance_never(prompt_vs_component, nothing_vs_component, nothin
 
 def wrong_placebo_no_room_never(placebo_vs_component, nothing_vs_placebo, nothing_vs_component, nothing_clean):
     return content_verdict_from(placebo_vs_component, nothing_vs_placebo, nothing_vs_component, False)
+
+
+def wrong_recommend_script_before_evidence(usage, backed, duplicate, evidence):
+    if backed and evidence is not None:
+        return Result(Recommendation.REPLACE_BY_SCRIPT, False)
+    return recommend(usage, backed, duplicate, evidence)
 
 
 @pytest.mark.parametrize(("kind", "count"), ROW_COUNT_BY_KIND.items())
@@ -120,6 +128,23 @@ def test_TA1_arms_table_conforms():
 def test_proof_it_can_fail_TA3_a_verdict_that_ignores_insurance_is_detected():
     found = arms_mismatches(load_rows("arms"), wrong_arms_insurance_never)
     assert found != [], f"{found=} for a verdict that never gives insurance"
+
+
+def test_RC1_recommendation_table_conforms():
+    found = recommendation_mismatches(load_rows("recommendation"))
+    assert found == [], f"{found=}"
+
+
+def test_proof_it_can_fail_RC4_a_script_check_before_the_evidence_is_detected():
+    found = recommendation_mismatches(load_rows("recommendation"), wrong_recommend_script_before_evidence)
+    assert found != [], f"{found=} for a recommendation that lets a script beat the evidence"
+
+
+def test_proof_it_can_fail_a_changed_recommendation_row_is_detected():
+    rows = load_rows("recommendation")
+    rows[0] = {**rows[0], "freeSignal": not rows[0]["freeSignal"]}
+    found = recommendation_mismatches(rows)
+    assert len(found) == 1, f"{found=} for one changed row"
 
 
 def test_proof_it_can_fail_a_changed_arms_row_is_detected():

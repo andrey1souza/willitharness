@@ -55,6 +55,11 @@ def placeboRow (p n c : Verdict) (clean : Bool) : String :=
     "\", \"nothingClean\": " ++ boolName clean ++ ", \"verdict\": \"" ++
     (contentVerdict p n c clean).name ++ "\"}"
 
+def recommendRow (u : Usage) (b : Backing) (d : Duplication) (e : Evidence) : String :=
+  "  {\"usage\": \"" ++ u.name ++ "\", \"backing\": \"" ++ b.name ++ "\", \"duplicate\": \"" ++
+    d.name ++ "\", \"evidence\": \"" ++ e.name ++ "\", \"recommendation\": \"" ++
+    (recommend u b d e).name ++ "\", \"freeSignal\": " ++ boolName (freeSignal u b d e) ++ "}"
+
 def maxProbeRuns : Nat := 6
 
 def decisionTable : String :=
@@ -82,6 +87,9 @@ def armsTable : String :=
 def placeboTable : String :=
   jsonList (allContentInputs.map fun (p, n, c, clean) => placeboRow p n c clean)
 
+def recommendationTable : String :=
+  jsonList (allRecommendInputs.map fun (u, b, d, e) => recommendRow u b d e)
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["decision"] => IO.println decisionTable; return 0
@@ -91,6 +99,7 @@ def main (args : List String) : IO UInt32 := do
   | ["reported"] => IO.println reportedTable; return 0
   | ["arms"] => IO.println armsTable; return 0
   | ["placebo"] => IO.println placeboTable; return 0
+  | ["recommendation"] => IO.println recommendationTable; return 0
   | _ =>
-    IO.eprintln "usage: export_table decision|effect|probe|guard|reported|arms|placebo"
+    IO.eprintln "usage: export_table decision|effect|probe|guard|reported|arms|placebo|recommendation"
     return 2
