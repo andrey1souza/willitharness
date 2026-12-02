@@ -15,7 +15,7 @@ MUTANTS = (
     ('pipeline-stage-order-ignored', PIPELINE, '        if self.stage is not source:', '        if False:'),
     ('pipeline-plan-before-the-free-report', GATE, '        if not self.report_ready:', '        if False:'),
     ('gate-opt-in-accepts-an-infinite-cap', GATE, '        if not cap.is_finite():', '        if False:'),
-    ('pipeline-write-guard-compares-names-only', PIPELINE, '        same = candidate.exists() and os.path.samefile(candidate, root)', '        same = candidate == root'),
+    ('pipeline-write-guard-matches-no-folder', PIPELINE, '        same = candidate.exists() and os.path.samefile(candidate, root)', '        same = False'),
     ('pipeline-write-inside-the-folder-allowed', PIPELINE, '        if any(is_same_folder(ancestor, self.root) for ancestor in (resolved, *resolved.parents)):', '        if False:'),
     ('pipeline-proposal-applied', PIPELINE, '        raise PipelineRefused(f"proposal {plan_id} cannot be applied. Rule: {RULE_TEXT[RO3]}. Fix: apply a proposal by hand from the report.", RO3)', '        return None'),
     ('pipeline-paid-report-needs-no-finished-run', PIPELINE, '        if gate.in_flight or not any(gate.started.values()) or self.paid_report_made:', '        if False:'),
