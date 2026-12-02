@@ -24,6 +24,7 @@ GOLDEN_RELATIVE = Path("formal") / "lean"
 SUPPORT_DIRECTORY = Path("tests") / "support"
 MAX_DEFAULT_JOBS = 8
 SINGLE_JOB = 1
+OUTPUT_TAIL_LINES = 40
 
 
 def mutated_text(text, old, new):
@@ -55,7 +56,15 @@ def run_tests(source_root, tests):
         sys.executable, "-m", "pytest", *tests, "-x", "-q", "-p", "no:cacheprovider",
         "-o", "pythonpath=" + paths.replace(os.pathsep, " "),
     ]
-    return subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True).returncode
+    return subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True)
+
+
+def output_tail(result):
+    assert isinstance(result, subprocess.CompletedProcess), f"output_tail needs a finished process, got {result!r}. Fix: pass the result of run_tests."
+    lines = (result.stdout + result.stderr).splitlines()
+    tail = "\n".join(lines[-OUTPUT_TAIL_LINES:])
+    assert len(tail.splitlines()) <= OUTPUT_TAIL_LINES, f"output_tail returned more than {OUTPUT_TAIL_LINES} lines: {tail!r}"
+    return tail
 
 
 def is_killed(source_root, tests, mutant):
@@ -64,10 +73,11 @@ def is_killed(source_root, tests, mutant):
     assert target.is_file(), f"mutant {name} names {relative_path}, which is not in the copy. Fix: correct the path in the table."
     assert old != new, f"mutant {name} replaces the text with itself. Rule: a mutant changes behaviour. Fix: correct the table."
     target.write_text(mutated_text(target.read_text(), old, new))
-    code = run_tests(source_root, tests)
+    result = run_tests(source_root, tests)
+    code = result.returncode
     assert code in (PYTEST_PASSED, PYTEST_TESTS_FAILED, PYTEST_NO_TESTS), (
         f"pytest exited {code} on mutant {name}. Rule: only a test failure kills a mutant; any other code means the mutant "
-        "broke the import or the run. Fix: change the mutant so the code still imports."
+        f"broke the import or the run. Fix: change the mutant so the code still imports. Last pytest output:\n{output_tail(result)}"
     )
     return code == PYTEST_TESTS_FAILED
 
@@ -120,8 +130,9 @@ def run_module(module, tests_override, jobs=SINGLE_JOB):
     with tempfile.TemporaryDirectory(prefix="mutants-baseline-") as directory:
         baseline = Path(directory)
         copy_sources(baseline)
-        baseline_code = run_tests(baseline, tests)
-    if baseline_code == PYTEST_TESTS_FAILED:
+        baseline_result = run_tests(baseline, tests)
+    if baseline_result.returncode == PYTEST_TESTS_FAILED:
+        print(output_tail(baseline_result))
         print("baseline: the tests fail on unmutated code. Rule: a mutant is killed only by a test that passes without it. Fix: make the tests pass first.")
         return EXIT_BASELINE_BROKEN
     killed = run_mutants(mutants, jobs, partial(mutant_survives, tests), ThreadPoolExecutor)

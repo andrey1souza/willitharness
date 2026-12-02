@@ -17,30 +17,7 @@ As a maintainer, I want each proposed ID in the contract once its code exists. T
 - Given the moved definitions, then they are deleted from `02-contract-v0.8.md`.
 - IDs: all of Part B and Part C. Gate: `uv run python scripts/gates/trace_check.py` and `uv run python scripts/gates/repo_checks.py`. Deps: none.
 
-## Part D. Simulation spike (not a commitment)
-
-### T97. Spike: a deterministic simulator of the audit pipeline (M, time-boxed)
-As an owner, I want to know if a simulator finds defects that the gates miss. I add it only if it pays.
-Decided by the owner: the spike runs, with the 8-hour box and the numeric criteria of `04-simulation-spike.md`. [param]
-- Given the method of `04-simulation-spike.md`, then the spike stops at 8 hours. [param]
-- Given 5 planted defects, then the result lists which the gates catch and which the simulator catches. [param]
-- Given the go criteria, then the result states go or no-go with the numbers.
-- Given no-go, then the simulator code is deleted and a dated note stays.
-- Given go, then the simulator joins `make check` as one target.
-- IDs: none. Gate: the numbers of the spike. Deps: none.
-
 ## Part E. Free end to end, paid step, plugin (goal VG3)
-
-### T98. Gate the free audit end to end (M)
-As an owner of a harness, I want one gate for "scan this repo". The free promise is then tested whole.
-- Given a copy of each fixture repo, then the file hashes and the file list stay equal (RO1, K3).
-- Given a helper that writes one file, then the same check fails.
-- Given the free audit, then a trap on any spawned process or network call never fires (RO2, K4).
-- Given an output folder inside the audited folder, then the audit refuses and names the rule (RO4).
-- Given the report, then it holds the sections of the audit story. It adds components, usage, prose cost and proposals.
-- Given a plugin repo, then the report no longer shows zero rules.
-- IDs: RO1, RO2, RO4. Gate: test file tests/gates/test_audit_free_end_to_end.py (new). Deps: none.
-- Creates: tests/gates/test_audit_free_end_to_end.py (new).
 
 ### T99. Add the paid step with opt-in and a required cap (M)
 As an owner of a harness, I want a second command that spends only with my cap. The free scan can never spend.
@@ -54,7 +31,7 @@ As an owner of a harness, I want a second command that spends only with my cap. 
 - Given a second plan in the same audit, then it needs its own opt-in (SC6).
 - Given the paid result, then the free report text is byte-equal to before. The paid section is appended (SC4).
 - Given the run state, then it is written outside the audited folder (RO4).
-- IDs: SC1 to SC6, RO4. Gate: test file tests/gates/test_audit_paid_step.py (new), with the fake agent. Deps: T98.
+- IDs: SC1 to SC6, RO4. Gate: test file tests/gates/test_audit_paid_step.py (new), with the fake agent. Deps: none.
 - Creates: tests/gates/test_audit_paid_step.py (new).
 
 ### T100. Harden the plugin skill (M)
@@ -77,7 +54,7 @@ As an owner, I want EX1 to EX6 run and stored, so that the thresholds of v1 come
 - Given EX3, then the Shrink threshold gets a value, or the task states that there is none.
 - Given EX4, then the three mask results are stored as fixtures.
 - Given a failed pass criterion, then the plan changes as `05-experiments.md` says.
-- IDs: none. Gate: the stored files and a test that reads them (new). Deps: T98.
+- IDs: none. Gate: the stored files and a test that reads them (new). Deps: none.
 
 ### T102. Paid experiments PX1 to PX4, last (S each)
 As an owner, I want each paid run approved one at a time, so that no spend surprises me.
