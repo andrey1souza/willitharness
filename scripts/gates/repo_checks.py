@@ -8,11 +8,12 @@ import tomllib
 from fnmatch import fnmatch
 from pathlib import Path
 
-import docs_freshness
+import audit_docs, docs_freshness
 import formal_checks
 import hook_checks
 import plan_checks
 import plugin_checks
+import python_floor
 import leak_check
 import message_check
 import mutant_tables
@@ -23,6 +24,7 @@ import workflow_checks
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EXIT_PASSED, EXIT_FAILED = 0, 1
+DATA_MAX_LINES, ISOLATION_MAX_LINES = 6, 6
 MISTAKES_FILE = Path("docs") / "mistakes-to-rules.md"
 CAUGHT_SECTION = "## Mistakes caught by a rule"
 NEXT_SECTION = "## Mistakes with no rule yet"
@@ -40,7 +42,6 @@ TOOL_CACHES = ("__pycache__", ".pytest_cache")
 MAKEFILE = Path("Makefile")
 SOURCE_FOLDER = "src"
 DATA_HEADING = "## Data"
-DATA_MAX_LINES = 6
 DATA_TERMS = ("run records", "transcripts", "calls logs", "reachability", "state", "approvals", "task text", "redacted", "ignores", "rm -r .willitharness", ".willitharness/<plan>")
 LIVE_RESULT = Path("fixtures") / "results" / "g4_4.json"
 PAID_TARGET = "pilot"
@@ -48,7 +49,6 @@ UNPAID_TARGETS = ("check", "live")
 PAID_REFERENCE = re.compile(r"\bpilot")
 README_FILE = Path("README.md")
 ISOLATION_HEADING = "## Limits of isolation"
-ISOLATION_MAX_LINES = 6
 ISOLATION_PHRASES = (
     "effect runs use claude's own sandbox and have no network",
     "guard runs use macos sandbox-exec and their network is open",
@@ -445,7 +445,7 @@ CHECKS = {
     "failure-messages": failure_message_errors,
     **workflow_checks.CHECKS,
     **hook_checks.CHECKS,
-    **{name: check for module in (formal_checks, plan_checks, plugin_checks) for name, check in module.CHECKS.items()},
+    **{name: check for module in (audit_docs, formal_checks, plan_checks, plugin_checks, python_floor) for name, check in module.CHECKS.items()},
 }
 
 
