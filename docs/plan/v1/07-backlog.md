@@ -8,37 +8,11 @@ No task pushes to a remote. A paid run is never part of `make check`.
 
 ## Part B. Component inventory, usage and prose (goals VG1 and VG2)
 
-### T93. Give a recommendation and proposals for each component (M)
-As an owner of a harness, I want one recommendation per component: keep, remove, replace or shrink.
-- Given usage, backing, duplicate and evidence, then `recommend` follows the table of `03-formal-model.md`. It is total (RC1 to RC8).
-- Given a measured DeleteCandidate and a script-backed rule, then the value is Remove (RC2, RC4).
-- Given a duplicate, then the proposal is a diff that deletes the duplicate line (PC3).
-- Given a script-backed rule, then the proposal replaces it with a pointer to the script (PC3).
-- Given any other prose, then the report proposes no rewrite.
-- Given a recommendation from free signals only, then the report marks it "free signal, not measured".
-- Given the CLI, then no command applies a proposal (RO3, K6).
-- Given a fixture repo, then a copy hashed before and after shows no change.
-- IDs: RC1 to RC8, PC3, RO3. Gate: test file tests/gates/test_recommend.py (new). Deps: none.
-- Creates: tests/gates/test_recommend.py (new).
-
-## Part C. Formal models (goal VG3, the promises)
-
-### T94. Model the audit pipeline in TLA+ (L)
-As a maintainer, I want the pipeline promises checked in a model: no write, no spend without a cap, no applied proposal.
+### T94. Give the pipeline explicit stages and replay the model walks (L)
+As a maintainer, I want the pipeline code to have the stages of the model, and the model walks replayed through it. The model and its TLC runs are on main.
 - Given the pipeline code, then it has explicit stages. Each refused action raises with a rule and a fix.
-- Given the model, then TLC checks the nine invariants of `03-formal-model.md` (RO1, RO3, SC1 to SC6).
-- Given each mutant of `03-formal-model.md`, then TLC reports the matching invariant.
-- Given each probe, then TLC violates it.
 - Given the replay, then walks run through the stage code. A seeded divergence exits 1.
-- IDs: RO1, RO3, SC1, SC2, SC3, SC4, SC5, SC6. Gate: `uv run python formal/tla/check_models.py` and `uv run python formal/tla/replay_traces.py`. Deps: T93.
-
-### T95. Add the recommendation table in Lean (M)
-As a maintainer, I want the recommendation table proven total and deterministic, so that the code cannot drift.
-- Given the Lean definition, then it builds with no `sorry`. The axiom audit shows only standard axioms.
-- Given the exhaustive check, then it covers every input of the domain.
-- Given each wrong variant of `03-formal-model.md`, then the build fails.
-- Given the Python `recommend`, then it equals the table on every row.
-- IDs: RC1 to RC8. Gate: `python3 formal/lean/check_lean.py` and `uv run pytest tests/golden`. Deps: T93.
+- IDs: RO1, RO3, SC1, SC2, SC3, SC4, SC5, SC6. Gate: `uv run python formal/tla/check_models.py` and `uv run python formal/tla/replay_traces.py`. Deps: none.
 
 ### T96. Move the IDs into the contract and bump it to v0.8 (S)
 As a maintainer, I want each proposed ID in the contract once its code exists. The trace gate then covers it.
@@ -47,7 +21,7 @@ As a maintainer, I want each proposed ID in the contract once its code exists. T
 - Given the changes section of the contract, then it names each change and its cause.
 - Given a doc that still states v0.7, then the docs gate fails until it is corrected.
 - Given the moved definitions, then they are deleted from `02-contract-v0.8.md`.
-- IDs: all of Part B and Part C. Gate: `uv run python scripts/gates/trace_check.py` and `uv run python scripts/gates/repo_checks.py`. Deps: T93, T94, T95.
+- IDs: all of Part B and Part C. Gate: `uv run python scripts/gates/trace_check.py` and `uv run python scripts/gates/repo_checks.py`. Deps: T94.
 
 ## Part D. Simulation spike (not a commitment)
 
@@ -71,7 +45,7 @@ As an owner of a harness, I want one gate for "scan this repo". The free promise
 - Given an output folder inside the audited folder, then the audit refuses and names the rule (RO4).
 - Given the report, then it holds the sections of the audit story. It adds components, usage, prose cost and proposals.
 - Given a plugin repo, then the report no longer shows zero rules.
-- IDs: RO1, RO2, RO4. Gate: test file tests/gates/test_audit_free_end_to_end.py (new). Deps: T93, T94.
+- IDs: RO1, RO2, RO4. Gate: test file tests/gates/test_audit_free_end_to_end.py (new). Deps: T94.
 - Creates: tests/gates/test_audit_free_end_to_end.py (new).
 
 ### T99. Add the paid step with opt-in and a required cap (M)

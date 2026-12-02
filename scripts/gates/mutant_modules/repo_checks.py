@@ -28,7 +28,7 @@ MUTANTS = (
     ('data-delete-command-not-required', SOURCE, '"ignores", "rm -r .willitharness", ".willitharness/<plan>")', '"ignores", ".willitharness/<plan>")'),
     ('data-plan-delete-not-required', SOURCE, '"rm -r .willitharness", ".willitharness/<plan>")', '"rm -r .willitharness")'),
     ('data-length-unchecked', SOURCE, 'if len(lines) > DATA_MAX_LINES:', 'if False:'),
-    ('data-limit-off-by-one', SOURCE, 'DATA_MAX_LINES = 6', 'DATA_MAX_LINES = 7'),
+    ('data-limit-off-by-one', SOURCE, 'DATA_MAX_LINES, ISOLATION_MAX_LINES = 6, 6', 'DATA_MAX_LINES, ISOLATION_MAX_LINES = 7, 6'),
     ('data-gitignore-unchecked', SOURCE, '    if not any(fnmatch(f"{store}/", pattern) for pattern in patterns):', '    if False:'),
     ('data-check-not-registered', SOURCE, '    "readme-data-statement": data_statement_errors,\n', ''),
     ('result-detector-not-compared', SOURCE, 'errors = [] if recorded == used else', 'errors = [] if True else'),

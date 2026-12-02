@@ -213,4 +213,50 @@ theorem wrong_PB8_one_win_called_added_text :
     wrongContentOneWinCalledAddedText .inconclusive .firstHigher .inconclusive false = .unclear := by
   decide
 
+def wrongRecommendScriptFirst : Usage → Backing → Duplication → Evidence → Recommendation
+  | _, .scriptBacked, _, _ => .replaceByScript
+  | u, b, d, e => recommend u b d e
+
+theorem wrong_RC4_free_signal_overrides_keep :
+    wrongRecommendScriptFirst .used .scriptBacked .unique .keepComponent = .keep := by
+  decide
+
+def wrongRecommendFewSessionsRemove : Usage → Backing → Duplication → Evidence → Recommendation
+  | .tooFewSessions, .noScript, .unique, .notTested => .remove
+  | u, b, d, e => recommend u b d e
+
+theorem wrong_RC7_few_sessions_remove :
+    wrongRecommendFewSessionsRemove .tooFewSessions .noScript .unique .notTested = .undecided := by
+  decide
+
+def wrongRecommendDuplicateFirst : Usage → Backing → Duplication → Evidence → Recommendation
+  | _, _, .duplicate, _ => .shrink
+  | u, b, d, e => recommend u b d e
+
+theorem wrong_RC5_duplicate_before_evidence :
+    wrongRecommendDuplicateFirst .used .noScript .duplicate .deleteCandidate = .remove := by
+  decide
+
+def wrongRecommendInputsDropFirst : List (Usage × Backing × Duplication × Evidence) :=
+  allRecommendInputs.tail
+
+theorem wrong_RC1_not_total (u : Usage) (b : Backing) (d : Duplication) (e : Evidence) :
+    (u, b, d, e) ∈ wrongRecommendInputsDropFirst := by
+  cases u <;> cases b <;> cases d <;> cases e <;> decide
+
+def wrongRecommendInputsTwoRows : List (Usage × Backing × Duplication × Evidence) :=
+  allRecommendInputs ++ [(.used, .scriptBacked, .duplicate, .notTested)]
+
+theorem wrong_RC1_not_deterministic : wrongRecommendInputsTwoRows.Nodup := by
+  decide
+
+def wrongRecommendUsedBeforeScript : Usage → Backing → Duplication → Evidence → Recommendation
+  | .used, _, .unique, .notTested => .keep
+  | .used, _, .unique, .inconclusive => .keep
+  | u, b, d, e => recommend u b d e
+
+theorem wrong_RC6_used_keep_before_script :
+    wrongRecommendUsedBeforeScript .used .scriptBacked .unique .notTested = .replaceByScript := by
+  decide
+
 end Wrong
