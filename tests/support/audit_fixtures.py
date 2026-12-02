@@ -13,9 +13,13 @@ def copy_audit_fixture(destination, name):
     return copied
 
 
+FOLDER_MARK = "/"
+
+
 def file_hashes_of(root):
-    files = sorted(path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file())
-    return files, {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in files}
+    files = sorted(path.relative_to(root).as_posix() + (FOLDER_MARK if path.is_dir() else "") for path in root.rglob("*"))
+    assert all(name.endswith(FOLDER_MARK) or (root / name).is_file() for name in files), f"an entry of {root} is neither a file nor a folder"
+    return files, {name: hashlib.sha256(b"" if name.endswith(FOLDER_MARK) else (root / name).read_bytes()).hexdigest() for name in files}
 
 
 def text_of(folder, name):

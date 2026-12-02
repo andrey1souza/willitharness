@@ -2,6 +2,7 @@
 
 This is a spike. It is not a commitment. It has a time box, a question and numbers that end it.
 Task T97 runs it. The owner decided that the spike runs, with the time box and the go and no-go numbers below. A no-go deletes the spike code and keeps one dated note.
+The spike ran on 2026-12-02. The result is no-go. See `09-simulation-spike-result-2026-12-02.md`.
 
 ## What exists today
 | Item | What it does | Evidence |
