@@ -9,13 +9,16 @@ README = "README.md"
 AUDIT = "src/willitharness/audit.py"
 RECOMMEND = "src/willitharness/recommend.py"
 USAGE = "src/willitharness/usage.py"
+RULES = "src/willitharness/pipeline_rules.py"
 PRIVACY = "The reader keeps names, counts, times and versions. It keeps no message text."
+OUTPUT = "The audit writes nothing to DIR except the report file you name with `--output FILE`. It refuses a FILE inside DIR."
 POLICY = "The recommendation follows a fixed table. The table is a policy. It is not a measurement."
 AUDIT_SOURCE = 'SECTION_HEADINGS = ("## What loads", "## Usage", "## Limits")\n'
 RECOMMEND_SOURCE = f'POLICY_LINE = "{POLICY}"\n\n\nclass Recommendation(StrEnum):\n    KEEP = "Keep"\n    REPLACE_BY_SCRIPT = "ReplaceByScript"\n    SHRINK = "Shrink"\n'
 USAGE_SOURCE = f'PRIVACY_RULE = "{PRIVACY}"\n'
-GOOD_ROW = f"| `willitharness audit DIR` | A report with these sections: What loads, Usage and Limits. {PRIVACY} Each component gets one recommendation: keep, replace by script or shrink. {POLICY} | works |\n"
-GOOD_FILES = {README: "# tool\n\n| Command | What | Status |\n|---|---|---|\n" + GOOD_ROW, AUDIT: AUDIT_SOURCE, RECOMMEND: RECOMMEND_SOURCE, USAGE: USAGE_SOURCE}
+RULES_SOURCE = f'AUDIT_OUTPUT_SENTENCE = "{OUTPUT}"\n'
+GOOD_ROW = f"| `willitharness audit DIR` | A report with these sections: What loads, Usage and Limits. {PRIVACY} Each component gets one recommendation: keep, replace by script or shrink. {POLICY} {OUTPUT} | works |\n"
+GOOD_FILES = {README: "# tool\n\n| Command | What | Status |\n|---|---|---|\n" + GOOD_ROW, AUDIT: AUDIT_SOURCE, RECOMMEND: RECOMMEND_SOURCE, USAGE: USAGE_SOURCE, RULES: RULES_SOURCE}
 
 
 def audit_docs_errors_for(tmp_path, overrides):
@@ -85,3 +88,13 @@ def test_a_row_without_the_section_list_is_reported(tmp_path):
 def test_a_readme_without_the_audit_row_is_reported(tmp_path):
     errors = audit_docs_errors_for(tmp_path, {README: "# tool\n"})
     assert len(errors) == 1 and "has no row" in errors[0], f"got {errors}"
+
+
+def test_a_readme_that_drops_the_output_sentence_is_reported(tmp_path):
+    errors = audit_docs_errors_for(tmp_path, row_with(OUTPUT, "The audit writes nothing to DIR."))
+    assert len(errors) == 1 and "pipeline_rules.py:AUDIT_OUTPUT_SENTENCE" in errors[0], f"got {errors}"
+
+
+def test_a_changed_output_sentence_in_the_source_is_reported(tmp_path):
+    errors = audit_docs_errors_for(tmp_path, {RULES: RULES_SOURCE.replace("refuses", "accepts")})
+    assert len(errors) == 1 and "pipeline_rules.py:AUDIT_OUTPUT_SENTENCE" in errors[0], f"got {errors}"

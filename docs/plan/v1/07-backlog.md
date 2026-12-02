@@ -31,17 +31,6 @@ Decided by the owner: the spike runs, with the 8-hour box and the numeric criter
 
 ## Part E. Free end to end, paid step, plugin (goal VG3)
 
-### T98. Gate the free audit end to end (M)
-As an owner of a harness, I want one gate for "scan this repo". The free promise is then tested whole.
-- Given a copy of each fixture repo, then the file hashes and the file list stay equal (RO1, K3).
-- Given a helper that writes one file, then the same check fails.
-- Given the free audit, then a trap on any spawned process or network call never fires (RO2, K4).
-- Given an output folder inside the audited folder, then the audit refuses and names the rule (RO4).
-- Given the report, then it holds the sections of the audit story. It adds components, usage, prose cost and proposals.
-- Given a plugin repo, then the report no longer shows zero rules.
-- IDs: RO1, RO2, RO4. Gate: test file tests/gates/test_audit_free_end_to_end.py (new). Deps: none.
-- Creates: tests/gates/test_audit_free_end_to_end.py (new).
-
 ### T99. Add the paid step with opt-in and a required cap (M)
 As an owner of a harness, I want a second command that spends only with my cap. The free scan can never spend.
 - Given the paid step, then it is its own command and not a flag of the free audit (SC1). The free audit has no path to it. The task sets the name.
@@ -54,7 +43,7 @@ As an owner of a harness, I want a second command that spends only with my cap. 
 - Given a second plan in the same audit, then it needs its own opt-in (SC6).
 - Given the paid result, then the free report text is byte-equal to before. The paid section is appended (SC4).
 - Given the run state, then it is written outside the audited folder (RO4).
-- IDs: SC1 to SC6, RO4. Gate: test file tests/gates/test_audit_paid_step.py (new), with the fake agent. Deps: T98.
+- IDs: SC1 to SC6, RO4. Gate: test file tests/gates/test_audit_paid_step.py (new), with the fake agent. Deps: none.
 - Creates: tests/gates/test_audit_paid_step.py (new).
 
 ### T100. Harden the plugin skill (M)
@@ -77,7 +66,7 @@ As an owner, I want EX1 to EX6 run and stored, so that the thresholds of v1 come
 - Given EX3, then the Shrink threshold gets a value, or the task states that there is none.
 - Given EX4, then the three mask results are stored as fixtures.
 - Given a failed pass criterion, then the plan changes as `05-experiments.md` says.
-- IDs: none. Gate: the stored files and a test that reads them (new). Deps: T98.
+- IDs: none. Gate: the stored files and a test that reads them (new). Deps: none.
 
 ### T102. Paid experiments PX1 to PX4, last (S each)
 As an owner, I want each paid run approved one at a time, so that no spend surprises me.

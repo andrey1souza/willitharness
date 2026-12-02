@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 
 from willitharness import claude_agent, fakeagent
-from willitharness.audit import build_audit
+from willitharness.audit import audit_and_save, audit_arguments, build_audit
 from willitharness.claude_agent import AgentUnavailable
 from willitharness.load_report import HOOK_TIMEOUT_SECONDS, LoadRefused, build_load_report, project_folder
 from willitharness.decide_plan import DecideRefused, decision_line, rule_decisions
@@ -32,6 +32,7 @@ from willitharness.lifecycle import (
 from willitharness.outcomes import AnalysisError
 from willitharness.plan import PlanError, read_plan
 from willitharness.paths import PathOutsideRoot, inside
+from willitharness.pipeline_rules import PipelineRefused
 from willitharness.three_arm_report import is_three_arm, three_arm_decision_lines
 from willitharness.plan_builder import BuildOptions, BuildRefused, build_component_plan, hook_component, read_detector_file, read_task_file, skill_component
 from willitharness.report import ReportRefused, build_report, report_location
@@ -48,7 +49,7 @@ EXIT_BUDGET_STOPPED = 4
 USAGE = (
     "usage: willitharness plan check <plan.json> | willitharness world check <world-dir> "
     "| willitharness probe --agent fake|claude --directory D --runs N --target-token T --control-token C [--boundary B --seed S] [--model M] [--plan P --arm A] "
-    "| willitharness run <plan.json> --agent fake|claude [--timeout-seconds S] [--model M] | willitharness abort <plan.json> | willitharness analyze <plan.json> | willitharness decide <plan.json> | willitharness report <plan-dir or plan.json> | willitharness load-report [project-dir] [--run-hooks] | willitharness audit DIR | willitharness build-plan --skill NAME or --hook EVENT --run-hook --detector FILE --task-file FILE --out DIR --budget-usd B --run-cap-usd R [--project DIR --name N --placebo]"
+    "| willitharness run <plan.json> --agent fake|claude [--timeout-seconds S] [--model M] | willitharness abort <plan.json> | willitharness analyze <plan.json> | willitharness decide <plan.json> | willitharness report <plan-dir or plan.json> | willitharness load-report [project-dir] [--run-hooks] | willitharness audit DIR [--output FILE] | willitharness build-plan --skill NAME or --hook EVENT --run-hook --detector FILE --task-file FILE --out DIR --budget-usd B --run-cap-usd R [--project DIR --name N --placebo]"
 )
 EXIT_CODES = (EXIT_OK, EXIT_DOMAIN_FAILURE, EXIT_USAGE, EXIT_AGENT_MISSING, EXIT_BUDGET_STOPPED)
 FAKE_RUN_COST_USD = 0.01
@@ -367,12 +368,10 @@ def load_report_command(argv):
 def audit_command(argv):
     assert isinstance(argv, list), f"audit_command needs a list of arguments, got {argv!r}. Fix: pass the arguments after audit."
     assert all(isinstance(item, str) for item in argv), f"every argument must be text, got {argv!r}"
-    parser = argparse.ArgumentParser(prog="willitharness audit")
-    parser.add_argument("directory")
-    arguments = parser.parse_args(argv)
+    arguments = audit_arguments(argv)
     try:
-        text = build_audit(project_folder(Path.cwd(), arguments.directory))
-    except LoadRefused as refusal:
+        text = audit_and_save(Path.cwd(), arguments.directory, arguments.output, build_audit)
+    except (LoadRefused, PipelineRefused) as refusal:
         print(refusal, file=sys.stderr)
         return EXIT_DOMAIN_FAILURE
     sys.stdout.write(text)
