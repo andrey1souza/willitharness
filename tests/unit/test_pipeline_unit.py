@@ -1,4 +1,5 @@
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from willitharness.pipeline import Pipeline, Stage
@@ -210,6 +211,34 @@ def test_a_write_inside_the_audited_folder_is_refused_and_one_outside_is_allowed
         assert refused.rule == RO1 and "Fix:" in str(refused), f"{inside} must be refused under RO1 with a fix, got {refused}"
     outside = tmp_path / "out" / "state.json"
     assert pipeline.guard_write(outside) == outside.resolve(), "a path outside the audited folder must be allowed"
+
+
+def test_a_write_to_the_audited_folder_under_another_letter_case_follows_the_file_system(tmp_path):
+    audited = tmp_path / "audited"
+    audited.mkdir()
+    pipeline = Pipeline(audited)
+    variant = tmp_path / "AUDITED"
+    same_folder = variant.exists()
+    for path in (variant / "note.md", Path("..") / "AUDITED" / "note.md"):
+        if same_folder:
+            assert refusal_raised(lambda: pipeline.guard_write(path)).rule == RO1, f"{path} is the audited folder under another case and must be refused under RO1"
+        else:
+            assert pipeline.guard_write(path), f"{path} is another folder on a case-sensitive file system and must be allowed"
+
+
+def test_a_plan_proposed_straight_on_the_gate_before_the_free_report_is_refused(tmp_path):
+    pipeline = Pipeline(tmp_path, LIMITS)
+    for call in (lambda: pipeline.spend().plan(FIRST_PLAN), lambda: pipeline.gate.plan(FIRST_PLAN)):
+        assert refusal_raised(call).rule == ORDER, "the gate must refuse a plan before the free report"
+    assert pipeline.gate.planned == set(), "a refused plan must not be kept"
+
+
+@pytest.mark.parametrize("cap", [Decimal("Infinity"), Decimal("NaN")])
+def test_an_opt_in_with_a_cap_that_is_not_finite_is_refused(tmp_path, cap):
+    pipeline = reported(tmp_path)
+    pipeline.plan(FIRST_PLAN)
+    assert refusal_raised(lambda: pipeline.gate.opt_in(FIRST_PLAN, cap)).rule == SC2, f"the cap {cap} must be refused under SC2"
+    assert pipeline.gate.opt_plan == 0, "a refused opt-in must not be kept"
 
 
 def test_applying_a_proposal_is_always_refused(tmp_path):

@@ -21,10 +21,12 @@ class SpendLimits:
 
 
 class SpendGate:
-    def __init__(self, limits):
+    def __init__(self, limits, report_ready=True):
         assert isinstance(limits, SpendLimits), f"SpendGate needs SpendLimits, got {limits!r}. Fix: pass the limits of the plan."
+        assert report_ready in (True, False), f"report_ready is {report_ready!r}, not a boolean. Fix: pass True or False."
         assert limits.starts_per_plan >= limits.plan_runs, f"starts per plan {limits.starts_per_plan} is below plan runs {limits.plan_runs}. Rule: a plan can start all its runs. Fix: raise the start limit."
         self.limits = limits
+        self.report_ready = report_ready
         self.planned = set()
         self.opt_plan = NO_PLAN
         self.opt_cap = ZERO
@@ -37,6 +39,8 @@ class SpendGate:
 
     def plan(self, plan_id):
         assert isinstance(plan_id, int) and plan_id > NO_PLAN, f"a plan id is a whole number above {NO_PLAN}, got {plan_id!r}. Fix: pass the id."
+        if not self.report_ready:
+            raise PipelineRefused(f"plan {plan_id} is proposed before the free report. Rule: {RULE_TEXT[ORDER]}. Fix: propose a plan after the free report.", ORDER)
         if plan_id in self.planned:
             raise PipelineRefused(f"plan {plan_id} is already proposed. Rule: {RULE_TEXT[PLAN]}. Fix: propose each plan once.", PLAN)
         self.planned.add(plan_id)
@@ -46,6 +50,8 @@ class SpendGate:
         assert isinstance(cap, Decimal), f"a cap is a Decimal, got {cap!r}. Fix: pass the user's cap as a Decimal."
         if plan_id not in self.planned:
             raise PipelineRefused(f"plan {plan_id} is not proposed. Rule: {RULE_TEXT[PLAN]}. Fix: propose the plan before the opt-in.", PLAN)
+        if not cap.is_finite():
+            raise PipelineRefused(f"the cap {cap} is not a finite amount. Rule: {RULE_TEXT[SC2]}. Fix: give a finite cap of the worst case or more.", SC2)
         if self.opt_plan != NO_PLAN or self.in_flight or self.started.get(plan_id, 0):
             raise PipelineRefused(f"an opt-in for plan {self.opt_plan} is held or plan {plan_id} already ran. Rule: {RULE_TEXT[SC6]}. Fix: close the plan, then give a new opt-in for a plan that did not run.", SC6)
         worst = self.limits.worst_case()

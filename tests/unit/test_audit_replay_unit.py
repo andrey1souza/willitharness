@@ -47,7 +47,7 @@ class OpenStartGate(SpendGate):
 def builder(pipeline_class, gate_class):
     def build(rig):
         pipeline = pipeline_class(rig.folder, audit_replay.audit_limits(rig.constants))
-        pipeline.gate = gate_class(pipeline.gate.limits)
+        pipeline.gate = gate_class(pipeline.gate.limits, report_ready=False)
         return pipeline
 
     return build

@@ -209,14 +209,22 @@ def agreement_problems(pipeline, rig, state):
     return problems
 
 
+def case_variant(folder):
+    assert isinstance(folder, Path), f"case_variant needs a Path, got {folder!r}. Fix: pass the folder."
+    variant = folder.with_name(folder.name.upper())
+    assert variant.parent == folder.parent, f"{variant} left the folder {folder.parent}. Rule: only the last name changes."
+    return variant
+
+
 def forbidden_problems(pipeline, rig):
     assert rig.folder.is_dir(), f"{rig.folder} is not a directory. Fix: build the rig with audit_rig."
     plans = range(1, rig.constants["MaxPlans"] + 1)
     problems = []
-    if refusal_text(lambda: pipeline.guard_write(rig.folder / FORBIDDEN_WRITE_NAME)) is None:
-        problems.append("the code allows a write inside the audited folder. Rule: RO1")
+    other_case = case_variant(rig.folder)
+    write_paths = [rig.folder / FORBIDDEN_WRITE_NAME] + ([other_case / FORBIDDEN_WRITE_NAME] if other_case != rig.folder and other_case.exists() else [])
+    problems += [f"the code allows the write {path} inside the audited folder. Rule: RO1" for path in write_paths if refusal_text(lambda: pipeline.guard_write(path)) is None]
     problems += [f"the code applied proposal {plan}. Rule: RO3" for plan in plans if refusal_text(lambda: pipeline.apply_proposal(plan)) is None]
-    assert len(problems) <= WRITE_PROBES + len(plans), f"more problems than probes: {problems!r}"
+    assert len(problems) <= len(write_paths) + len(plans), f"more problems than probes: {problems!r}"
     return problems
 
 

@@ -1,8 +1,19 @@
+import os
 from enum import Enum
 from pathlib import Path
 
 from willitharness.pipeline_rules import ORDER, RO1, RO3, RULE_TEXT, SC1, PipelineRefused
 from willitharness.spend_gate import SpendGate
+
+
+def is_same_folder(candidate, root):
+    assert isinstance(candidate, Path) and isinstance(root, Path), f"is_same_folder needs two Paths, got {candidate!r} and {root!r}. Fix: pass Paths."
+    try:
+        same = candidate.exists() and os.path.samefile(candidate, root)
+    except OSError:
+        same = False
+    assert same in (True, False), f"is_same_folder returned {same!r}. Rule: the answer is a boolean."
+    return same
 
 
 class Stage(Enum):
@@ -20,7 +31,7 @@ class Pipeline:
         self.stage = Stage.START
         self.report = None
         self.paid_report_made = False
-        self.gate = None if limits is None else SpendGate(limits)
+        self.gate = None if limits is None else SpendGate(limits, report_ready=False)
 
     def advance(self, source, target, work):
         assert isinstance(source, Stage) and isinstance(target, Stage), f"advance needs two stages, got {source!r} and {target!r}. Fix: pass Stage values."
@@ -48,6 +59,8 @@ class Pipeline:
         text = self.advance(Stage.CLASSIFIED, Stage.FREE_REPORTED, work)
         assert isinstance(text, str) and text, f"the free report is text, got {text!r}. Rule: a free report has content. Fix: return the report text."
         self.report = text
+        if self.gate is not None:
+            self.gate.report_ready = True
         return text
 
     def spend(self):
@@ -60,8 +73,6 @@ class Pipeline:
     def plan(self, plan_id):
         assert isinstance(plan_id, int), f"a plan id is a whole number, got {plan_id!r}. Fix: pass the id."
         gate = self.spend()
-        if self.stage is not Stage.FREE_REPORTED:
-            raise PipelineRefused(f"plan {plan_id} is proposed at stage {self.stage.value}. Rule: {RULE_TEXT[ORDER]}. Fix: propose a plan after the free report.", ORDER)
         gate.plan(plan_id)
         assert plan_id in gate.planned, f"plan {plan_id} is missing from the gate after it was proposed"
 
@@ -78,7 +89,7 @@ class Pipeline:
     def guard_write(self, path):
         assert isinstance(path, Path), f"guard_write needs a Path, got {path!r}. Fix: pass a Path."
         resolved = (self.root / path).resolve()
-        if resolved == self.root or self.root in resolved.parents:
+        if any(is_same_folder(ancestor, self.root) for ancestor in (resolved, *resolved.parents)):
             raise PipelineRefused(f"{path} is inside the audited folder {self.root}. Rule: {RULE_TEXT[RO1]}. Fix: write to an output folder outside the audited folder.", RO1)
         assert not resolved.is_relative_to(self.root), f"{resolved} is inside {self.root} after the guard"
         return resolved

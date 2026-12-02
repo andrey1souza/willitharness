@@ -13,8 +13,10 @@ FIXTURES = 'scripts/gates/trace_fixtures.py'
 
 MUTANTS = (
     ('pipeline-stage-order-ignored', PIPELINE, '        if self.stage is not source:', '        if False:'),
-    ('pipeline-plan-before-the-free-report', PIPELINE, '        if self.stage is not Stage.FREE_REPORTED:', '        if False:'),
-    ('pipeline-write-inside-the-folder-allowed', PIPELINE, '        if resolved == self.root or self.root in resolved.parents:', '        if False:'),
+    ('pipeline-plan-before-the-free-report', GATE, '        if not self.report_ready:', '        if False:'),
+    ('gate-opt-in-accepts-an-infinite-cap', GATE, '        if not cap.is_finite():', '        if False:'),
+    ('pipeline-write-guard-compares-names-only', PIPELINE, '        same = candidate.exists() and os.path.samefile(candidate, root)', '        same = candidate == root'),
+    ('pipeline-write-inside-the-folder-allowed', PIPELINE, '        if any(is_same_folder(ancestor, self.root) for ancestor in (resolved, *resolved.parents)):', '        if False:'),
     ('pipeline-proposal-applied', PIPELINE, '        raise PipelineRefused(f"proposal {plan_id} cannot be applied. Rule: {RULE_TEXT[RO3]}. Fix: apply a proposal by hand from the report.", RO3)', '        return None'),
     ('pipeline-paid-report-needs-no-finished-run', PIPELINE, '        if gate.in_flight or not any(gate.started.values()) or self.paid_report_made:', '        if False:'),
     ('pipeline-paid-report-goes-before-the-free-report', PIPELINE, '        combined = self.report + section', '        combined = section + self.report'),
@@ -37,7 +39,7 @@ MUTANTS = (
     ('audit-replay-never-compares-states', REPLAY, '    return observed, probed, reason or ("" if observed == audit_expected(state) else "the code state differs from the model state")', '    return observed, probed, reason'),
     ('audit-replay-skips-an-allowed-action-check', REPLAY, '        if allowed and refusal:', '        if False:'),
     ('audit-replay-skips-a-forbidden-action-check', REPLAY, '        elif not allowed and refusal is None and not scenario_only:', '        elif False:'),
-    ('audit-replay-skips-the-write-probe', REPLAY, '    if refusal_text(lambda: pipeline.guard_write(rig.folder / FORBIDDEN_WRITE_NAME)) is None:', '    if False:'),
+    ('audit-replay-skips-the-write-probe', REPLAY, '    problems += [f"the code allows the write {path} inside the audited folder. Rule: RO1" for path in write_paths if refusal_text(lambda: pipeline.guard_write(path)) is None]', '    problems += [f"the code allows the write {path} inside the audited folder. Rule: RO1" for path in write_paths if False]'),
     ('audit-replay-skips-the-apply-probe', REPLAY, 'for plan in plans if refusal_text(lambda: pipeline.apply_proposal(plan)) is None]', 'for plan in plans if False]'),
     ('audit-replay-forgets-the-untaken-actions', REPLAY, '    missing = [name for name in AUDIT_CODE_ACTIONS if name not in taken]', '    missing = []'),
     ('audit-replay-skips-the-folder-hash', REPLAY, '        "filesIntact": folder_digest(rig.folder) == rig.digest,', '        "filesIntact": True,'),
