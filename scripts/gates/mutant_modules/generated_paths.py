@@ -1,4 +1,4 @@
-SOURCE = 'scripts/gates/repo_checks.py'
+SOURCE = 'scripts/gates/tracked_paths.py'
 
 TESTS = (
     'tests/gates/test_generated_paths.py',
