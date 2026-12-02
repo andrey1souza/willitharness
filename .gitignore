@@ -12,3 +12,4 @@ dist/
 .testmondata*
 formal/tla/generated/
 !tests/golden/demo-plan/.willitharness/
+.omc/
