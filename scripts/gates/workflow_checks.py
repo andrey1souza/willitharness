@@ -43,6 +43,7 @@ JOB_NAMES = {
     "oldest-python-linux": "Tests on the oldest Python the project supports (Linux)",
     "latest-python-linux": "Tests, mutation, traceability and repo checks, latest Python (Linux, advisory, not required)",
     "latest-python-macos": "Tests, mutation, traceability and repo checks, latest Python (macOS, advisory, not required)",
+    "rerun": "Rerun a CI run whose job never got a runner (Linux)",
     "build": "Build the site (Linux)",
     "deploy": "Publish the site to GitHub Pages",
 }
