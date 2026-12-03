@@ -3,19 +3,8 @@
 Tasks in dependency order. The format follows `../07-task-backlog.md`: a BDD story with Given and Then lines, the IDs it covers, a gate and its dependencies.
 Sizes: S under half a day, M about a day, L two or three days. A task is done when its gate passes with its bad input rejected.
 Numbering: the audit story T84 is the base of v1. A task that lands is deleted from this file.
-A path marked "(new)" does not exist yet. The IDs named here are proposed. Each task adds its own IDs to the contract (see `02-contract-v0.8.md`).
+A path marked "(new)" does not exist yet. The IDs of task T99 are proposed. The task adds them to the contract (see `02-contract-v0.8.md`).
 No task pushes to a remote. A paid run is never part of `make check`.
-
-## Part B. Component inventory, usage and prose (goals VG1 and VG2)
-
-### T96. Move the IDs into the contract and bump it to v0.8 (S)
-As a maintainer, I want each proposed ID in the contract once its code exists. The trace gate then covers it.
-- Given each ID of `02-contract-v0.8.md`, then it is in the traceability table and the trace gate finds its places.
-- Given the contract title, then it reads v0.8.
-- Given the changes section of the contract, then it names each change and its cause.
-- Given a doc that still states v0.7, then the docs gate fails until it is corrected.
-- Given the moved definitions, then they are deleted from `02-contract-v0.8.md`.
-- IDs: all of Part B and Part C. Gate: `uv run python scripts/gates/trace_check.py` and `uv run python scripts/gates/repo_checks.py`. Deps: none.
 
 ## Part E. Free end to end, paid step, plugin (goal VG3)
 

@@ -52,7 +52,7 @@ def row_of(report, name):
     return [cell.strip() for cell in rows[0].strip("|").split("|")]
 
 
-def test_counts_by_kind_with_first_last_and_sessions(tmp_path):
+def test_US1_counts_by_kind_with_first_last_and_sessions(tmp_path):
     repo = make_repo(tmp_path)
     own = encoded_folder_name(repo)
     report = usage_of(tmp_path, repo, [
@@ -75,7 +75,7 @@ def test_a_tool_listing_line_is_not_a_call(tmp_path):
     assert row_of(report, "local")[CALLS] == ["1"], f"a listing counted as a call: {row_of(report, 'local')}"
 
 
-def test_a_line_that_is_not_json_is_one_unreadable_line_and_the_run_goes_on(tmp_path):
+def test_US4_a_line_that_is_not_json_is_one_unreadable_line_and_the_run_goes_on(tmp_path):
     repo = make_repo(tmp_path)
     report = usage_of(tmp_path, repo, [(encoded_folder_name(repo), "s1", ["not json {", skill_call("toolu_1", "local", 2), "[1, 2]"])])
     assert row_of(report, "local")[CALLS] == ["1"], f"the run stopped at the bad line: {report}"
@@ -88,7 +88,7 @@ def test_a_call_id_that_repeats_counts_once(tmp_path):
     assert row_of(report, "local")[CALLS] == ["1"], f"a repeated id counted twice: {row_of(report, 'local')}"
 
 
-def test_the_report_never_holds_message_text(tmp_path):
+def test_US3_the_report_never_holds_message_text(tmp_path):
     repo = make_repo(tmp_path)
     own = encoded_folder_name(repo)
     report = usage_of(tmp_path, repo, [(own, "s1", [skill_call("toolu_1", "local", 2), slash_line("ship", 3), hook_run_line("toolu_h", "PreToolUse:Bash", 4), listing_line(5), "broken " + SECRET])])
@@ -97,7 +97,7 @@ def test_the_report_never_holds_message_text(tmp_path):
     assert SECRET not in audit, f"the audit holds planted message text: {audit}"
 
 
-def test_a_component_with_no_calls_is_unobserved_and_never_unused(tmp_path):
+def test_US2_a_component_with_no_calls_is_unobserved_and_never_unused(tmp_path):
     repo = make_repo(tmp_path)
     own = encoded_folder_name(repo)
     report = usage_of(tmp_path, repo, [(own, "s1", [skill_call("toolu_1", "local", 2)]), (own, "s2", [skill_call("toolu_2", "local", 4)])])
@@ -122,7 +122,7 @@ def test_a_git_hook_is_not_observable(tmp_path):
     assert row_of(report, "pre-commit")[-1] == "not observable", f"got {row_of(report, 'pre-commit')}"
 
 
-def test_a_plugin_skill_counts_in_every_folder_and_a_repo_skill_only_in_its_own(tmp_path):
+def test_US1_a_plugin_skill_counts_in_every_folder_and_a_repo_skill_only_in_its_own(tmp_path):
     repo = make_repo(tmp_path)
     report = usage_of(tmp_path, repo, [
         (encoded_folder_name(repo), "s1", [skill_call("toolu_1", "local", 2), skill_call("toolu_2", "plug:alpha", 2)]),

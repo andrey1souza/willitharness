@@ -51,7 +51,7 @@ def changes_between(before, after):
 
 
 @pytest.mark.parametrize("name", FIXTURE_NAMES)
-def test_the_free_audit_keeps_the_files_and_the_hashes_of_a_fixture_repo(tmp_path, capsys, name):
+def test_RO1_the_free_audit_keeps_the_files_and_the_hashes_of_a_fixture_repo(tmp_path, capsys, name):
     copy = copy_audit_fixture(tmp_path, name)
     before = file_hashes_of(copy)
     audit_by_cli(capsys, copy)
@@ -68,7 +68,7 @@ def test_the_unchanged_check_fails_when_a_helper_writes_one_file(tmp_path):
     assert changes == {**NO_CHANGE, "added": [HELPER_FILE]}, f"the check missed the helper file, got {changes}"
 
 
-def test_the_free_audit_starts_no_process_and_opens_no_connection(tmp_path, capsys):
+def test_RO2_the_free_audit_starts_no_process_and_opens_no_connection(tmp_path, capsys):
     with traps_installed() as fired:
         for name in FIXTURE_NAMES:
             audit_by_cli(capsys, copy_audit_fixture(tmp_path, name))
@@ -116,7 +116,7 @@ def refused_output_audit(capsys, folder, output):
     return err
 
 
-def test_an_output_file_inside_the_audited_folder_is_refused_at_the_cli_with_ro4(tmp_path, capsys):
+def test_RO4_an_output_file_inside_the_audited_folder_is_refused_at_the_cli_with_ro4(tmp_path, capsys):
     copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
     direct = refused_output_audit(capsys, copy, copy / OUTPUT_FOLDER / REPORT_FILE)
     dotted = refused_output_audit(capsys, copy, copy / "plugin" / ".." / REPORT_FILE)

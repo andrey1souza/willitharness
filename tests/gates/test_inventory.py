@@ -50,7 +50,7 @@ def size_of(folder, name):
     return len((folder / name).read_text())
 
 
-def test_the_plugin_fixture_lists_each_component_with_the_size_of_an_independent_count(tmp_path):
+def test_IN2_the_plugin_fixture_lists_each_component_with_the_size_of_an_independent_count(tmp_path):
     copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
     rows, _ = components_of(audit_of(copy))
     for kind, names in PLUGIN_FILES.items():
@@ -60,14 +60,14 @@ def test_the_plugin_fixture_lists_each_component_with_the_size_of_an_independent
     assert sorted(row[0] for row in rows) == sorted(PLUGIN_KINDS), f"wrong kinds in {rows}"
 
 
-def test_a_file_that_looks_like_a_skill_outside_a_skills_folder_is_not_counted(tmp_path):
+def test_IN1_a_file_that_looks_like_a_skill_outside_a_skills_folder_is_not_counted(tmp_path):
     copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
     rows, _ = components_of(audit_of(copy))
     assert all((copy / name).is_file() for name in OUTSIDE_PATHS), f"the fixture must hold the look-alike files {OUTSIDE_PATHS}"
     assert not [row for row in rows if row[1] in OUTSIDE_PATHS], f"a look-alike of {OUTSIDE_PATHS} was counted: {rows}"
 
 
-def test_a_hook_size_is_its_command_plus_the_script_it_names_inside_the_folder(tmp_path):
+def test_IN2_a_hook_size_is_its_command_plus_the_script_it_names_inside_the_folder(tmp_path):
     copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
     rows, _ = components_of(audit_of(copy))
     events = json.loads((copy / HOOKS_PATH).read_text())["hooks"]
@@ -86,7 +86,7 @@ def test_a_skill_that_names_a_script_that_exists_is_script_backed_and_one_that_d
     assert backed[".githooks/pre-commit"] == "yes", f"a git hook is a script, got {backed}"
 
 
-def test_a_hooks_file_in_another_layout_is_listed_as_unsupported_format_with_its_size(tmp_path):
+def test_IN3_a_hooks_file_in_another_layout_is_listed_as_unsupported_format_with_its_size(tmp_path):
     copy = copy_audit_fixture(tmp_path, REGISTRY_REPO)
     rows, _ = components_of(audit_of(copy))
     assert rows == [["hook", "hooks/hooks.json", "hooks.json", str(size_of(copy, "hooks/hooks.json")), "no", "unsupported format"]], f"got {rows}"
@@ -110,7 +110,7 @@ def test_a_symlink_to_a_file_outside_the_folder_is_not_read(tmp_path):
     assert str(len(OUTSIDE_TEXT)) not in section, f"the outside file of {len(OUTSIDE_TEXT)} characters was read: {section!r}"
 
 
-def test_a_copy_under_claude_worktrees_is_skipped(tmp_path):
+def test_IN1_a_copy_under_claude_worktrees_is_skipped(tmp_path):
     copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
     write_tree(copy, {".claude/worktrees/agent-1/plugin/agents/copy.md": "A copy.\n", ".claude/worktrees/agent-1/hooks/hooks.json": "{}"})
     rows, _ = components_of(audit_of(copy))
@@ -132,7 +132,7 @@ def test_a_folder_with_no_component_says_so(tmp_path):
     assert "No components found." in section, f"got {section!r}"
 
 
-def test_no_hook_or_script_code_is_run(tmp_path):
+def test_IN4_no_hook_or_script_code_is_run(tmp_path):
     copy = copy_audit_fixture(tmp_path, PLUGIN_REPO)
     (copy / GUARD_SCRIPT).write_text(f"require('fs').writeFileSync('{copy / MARKER}', 'ran');\n")
     (copy / ".githooks" / "pre-commit").write_text(f"#!/bin/sh\ntouch {copy / MARKER}\n")

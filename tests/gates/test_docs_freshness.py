@@ -56,6 +56,21 @@ def test_a_stale_contract_version_is_reported(tmp_path):
     assert "'Contract: v0.2' but the source says contract_version = 0.5" in error, f"{error!r} lacks the expected text"
 
 
+def test_a_stale_version_after_a_contract_link_is_reported(tmp_path):
+    error = single_error(tmp_path, "Source of truth: `../contract.md` (v0.2).\n")
+    assert "but the source says contract_version = 0.5" in error, f"{error!r} lacks the expected text"
+
+
+def test_a_doc_that_still_states_the_old_version_fails_after_the_contract_moves_on(tmp_path):
+    moved = {"docs/contract.md": CONTRACT.replace("(v0.5)", "(v0.8)"), "docs/plan/07-task-backlog.md": BACKLOG.replace("v0.5", "v0.8")}
+    stale = ["Contract: v0.5.\n", "Source of truth: `../contract.md` (v0.5).\n", "The plan uses (contract v0.5).\n"]
+    for text in stale:
+        errors = errors_for(tmp_path, {**moved, "docs/plan/README.md": text})
+        assert len(errors) == 1 and "contract_version = 0.8" in errors[0], f"{text!r} must give one error that names v0.8, got {errors}"
+    fresh = errors_for(tmp_path, {**moved, "docs/plan/README.md": "Contract: v0.8. Source of truth: `../contract.md` (v0.8).\n"})
+    assert fresh == [], f"a doc that names v0.8 must pass, got {fresh}"
+
+
 def test_a_stale_id_count_is_reported(tmp_path):
     error = single_error(tmp_path, "all 43 IDs covered\n")
     assert "id_count = 4" in error, f"{error!r} lacks the expected text"
