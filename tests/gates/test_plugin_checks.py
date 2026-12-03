@@ -9,19 +9,45 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST = "plugin/.claude-plugin/plugin.json"
 SKILL = "plugin/skills/audit-rules/SKILL.md"
 CLI = "src/willitharness/cli.py"
+PAID_SOURCE = "src/willitharness/paid_step.py"
+RULES_SOURCE = "src/willitharness/pipeline_rules.py"
+PAID_COMMAND = "paid-x"
+FORMULA = "arms x reps x tasks x run cap, plus probe runs."
+STATE_SENTENCE = "It writes run state to the folder where you run it."
+OUTPUT_SENTENCE = "The audit writes nothing to DIR except the report file you name with `--output FILE`."
 GOOD_MANIFEST = json.dumps({"name": "willitharness", "version": "0.0.0", "description": "Audit the rules of a repository."})
+GOOD_PAID_SOURCE = f'PAID_COMMAND = "{PAID_COMMAND}"\nWORST_CASE_SENTENCE = "It refuses below the worst case: {FORMULA}"\nSTATE_SENTENCE = "{STATE_SENTENCE}"\n'
+GOOD_RULES_SOURCE = f'AUDIT_OUTPUT_SENTENCE = "{OUTPUT_SENTENCE}"\n'
+GOOD_CLI = f'USAGE = "usage: willitharness audit DIR | willitharness {PAID_COMMAND} DIR --cap-usd N | willitharness plan check <plan.json>"\n'
+REPORT_LINE = "Show the whole report to the user.\n"
+CAP_LINE = "Ask the user for a cap in US dollars. It becomes `--cap-usd N`.\n"
+WORST_LINE = f"Show the user the worst case: {FORMULA}\n"
+PAID_LINE = f"Then run `willitharness {PAID_COMMAND} DIR --cap-usd N`.\n"
+ALLOWED_LINE = "allowed-tools: Bash(willitharness audit *)\n"
+DISALLOWED_LINE = "disallowed-tools: Edit Write NotebookEdit\n"
 GOOD_SKILL = (
-    "---\nname: audit-rules\ndescription: Audit the rules of a repository.\n---\n"
-    "Run `willitharness audit DIR` on the repository of the user.\n"
-    "Show the report. Never edit the repository of the user.\n"
-    "Paid tests are a separate step. They are not built yet.\n"
+    "---\nname: audit-rules\ndescription: Audit the rules of a repository.\n"
+    + ALLOWED_LINE
+    + DISALLOWED_LINE
+    + "---\n"
+    + "Run `willitharness audit DIR` on the repository of the user.\n"
+    + REPORT_LINE
+    + OUTPUT_SENTENCE
+    + "\nNever edit the repository of the user.\n"
+    + "Paid tests are a separate step. Start it only after the report.\n"
+    + CAP_LINE
+    + WORST_LINE
+    + PAID_LINE
+    + STATE_SENTENCE
+    + "\n"
 )
-GOOD_CLI = 'USAGE = "usage: willitharness audit DIR | willitharness plan check <plan.json>"\n'
 LONG_SENTENCE = "Run the command and then read the whole report and then show it to the user and then wait for the user to answer.\n"
+TWENTY_WORDS = "One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty.\n"
+TWENTY_ONE_WORDS = "Zero " + TWENTY_WORDS.lower()
 
 
 def plugin_errors_for(tmp_path, overrides=None):
-    files = {MANIFEST: GOOD_MANIFEST, SKILL: GOOD_SKILL, CLI: GOOD_CLI}
+    files = {MANIFEST: GOOD_MANIFEST, SKILL: GOOD_SKILL, CLI: GOOD_CLI, PAID_SOURCE: GOOD_PAID_SOURCE, RULES_SOURCE: GOOD_RULES_SOURCE}
     files.update(overrides or {})
     write_tree(tmp_path, {name: text for name, text in files.items() if text is not None})
     return plugin_checks.plugin_errors(tmp_path)
@@ -45,6 +71,16 @@ def test_a_manifest_without_a_name_is_reported(tmp_path):
     assert len(errors) == 1 and "name" in errors[0], f"got {errors}"
 
 
+def test_a_manifest_without_a_version_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {MANIFEST: json.dumps({"name": "n", "description": "d"})})
+    assert len(errors) == 1 and "version" in errors[0], f"got {errors}"
+
+
+def test_a_manifest_with_a_blank_description_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {MANIFEST: json.dumps({"name": "n", "version": "1", "description": " "})})
+    assert len(errors) == 1 and "description" in errors[0], f"got {errors}"
+
+
 def test_a_skill_without_frontmatter_is_reported(tmp_path):
     errors = plugin_errors_for(tmp_path, {SKILL: "Run `willitharness audit DIR`. Never edit. Paid tests wait.\n"})
     assert any("frontmatter" in error for error in errors), f"got {errors}"
@@ -56,7 +92,7 @@ def test_a_skill_whose_name_differs_from_its_folder_is_reported(tmp_path):
 
 
 def test_a_skill_that_names_a_command_the_cli_lacks_is_reported(tmp_path):
-    errors = plugin_errors_for(tmp_path, {CLI: 'USAGE = "usage: willitharness plan check <plan.json>"\n'})
+    errors = plugin_errors_for(tmp_path, {CLI: GOOD_CLI.replace("willitharness audit DIR | ", "")})
     assert len(errors) == 1 and "audit" in errors[0], f"got {errors}"
 
 
@@ -78,6 +114,97 @@ def test_a_skill_that_hides_the_paid_step_is_reported(tmp_path):
 def test_a_sentence_over_twenty_words_is_reported(tmp_path):
     errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL + LONG_SENTENCE})
     assert len(errors) == 1 and "words" in errors[0], f"got {errors}"
+
+
+def test_a_sentence_of_twenty_words_passes_and_one_of_twenty_one_is_reported(tmp_path):
+    assert plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL + TWENTY_WORDS}) == [], "twenty words is the limit, not over it"
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL + TWENTY_ONE_WORDS})
+    assert len(errors) == 1 and "21 words" in errors[0], f"got {errors}"
+
+
+def test_a_skill_that_does_not_show_the_whole_report_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(REPORT_LINE, "Summarise the report.\n")})
+    assert len(errors) == 1 and "Show the whole report" in errors[0], f"got {errors}"
+
+
+def test_a_skill_that_runs_the_paid_step_before_the_report_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(REPORT_LINE, "").replace(PAID_LINE, PAID_LINE + REPORT_LINE)})
+    assert len(errors) == 1 and "order" in errors[0], f"got {errors}"
+
+
+def test_a_skill_that_names_a_command_that_writes_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL + "Then run `willitharness build-plan --out DIR`.\n"})
+    assert len(errors) == 1 and "build-plan" in errors[0], f"got {errors}"
+
+
+def test_a_skill_without_the_output_rule_of_the_audit_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(OUTPUT_SENTENCE + "\n", "")})
+    assert len(errors) == 1 and "--output" in errors[0], f"got {errors}"
+
+
+def test_a_skill_without_the_state_rule_of_the_paid_step_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(STATE_SENTENCE + "\n", "")})
+    assert len(errors) == 1 and "run state" in errors[0], f"got {errors}"
+
+
+def test_a_skill_that_does_not_ask_for_a_cap_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(CAP_LINE, "")})
+    assert any("Ask the user for a cap" in error for error in errors), f"got {errors}"
+
+
+def test_a_skill_that_leaves_out_the_cap_option_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace("--cap-usd", "--budget")})
+    assert any("--cap-usd" in error for error in errors), f"got {errors}"
+
+
+def test_a_skill_that_asks_for_the_cap_after_the_paid_command_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(CAP_LINE, "").replace(PAID_LINE, PAID_LINE + CAP_LINE)})
+    assert len(errors) == 1 and "order" in errors[0], f"got {errors}"
+
+
+def test_a_cli_without_the_cap_option_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {CLI: GOOD_CLI.replace(" --cap-usd N", "")})
+    assert len(errors) == 1 and "--cap-usd" in errors[0], f"got {errors}"
+
+
+def test_a_skill_that_hides_the_worst_case_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(WORST_LINE, "")})
+    assert len(errors) == 1 and "worst case" in errors[0], f"got {errors}"
+
+
+def test_a_skill_that_shows_the_worst_case_after_the_paid_command_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(WORST_LINE, "").replace(PAID_LINE, PAID_LINE + WORST_LINE)})
+    assert len(errors) == 1 and "order" in errors[0], f"got {errors}"
+
+
+def test_a_skill_that_names_the_paid_command_by_a_copied_name_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(f"willitharness {PAID_COMMAND}", "willitharness paid-step")})
+    assert any(PAID_COMMAND in error for error in errors) and any("paid-step" in error for error in errors), f"got {errors}"
+
+
+def test_a_skill_that_lets_the_paid_command_run_without_asking_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(ALLOWED_LINE, f"allowed-tools: Bash(willitharness audit *) Bash(willitharness {PAID_COMMAND} *)\n")})
+    assert len(errors) == 1 and "allowed-tools" in errors[0], f"got {errors}"
+
+
+def test_a_skill_without_a_tool_list_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(ALLOWED_LINE, "")})
+    assert len(errors) == 1 and "allowed-tools" in errors[0], f"got {errors}"
+
+
+def test_a_skill_that_removes_no_write_tool_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(DISALLOWED_LINE, "")})
+    assert len(errors) == 1 and "disallowed-tools" in errors[0], f"got {errors}"
+
+
+def test_a_skill_that_keeps_one_write_tool_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace("Edit Write NotebookEdit", "Edit Write")})
+    assert len(errors) == 1 and "NotebookEdit" in errors[0], f"got {errors}"
+
+
+def test_a_comma_separated_tool_list_passes(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace("Edit Write NotebookEdit", "Edit, Write, NotebookEdit")})
+    assert errors == [], f"the docs accept a comma-separated list, got {errors}"
 
 
 def test_a_missing_plugin_is_reported(tmp_path):
