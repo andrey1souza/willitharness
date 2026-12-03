@@ -92,6 +92,27 @@ def test_IN3_a_hooks_file_in_another_layout_is_listed_as_unsupported_format_with
     assert rows == [["hook", "hooks/hooks.json", "hooks.json", str(size_of(copy, "hooks/hooks.json")), "no", "unsupported format"]], f"got {rows}"
 
 
+OTHER_AGENT_HOOKS_PATH = ".codex/hooks.json"
+CLAUDE_HOOKS_PATH = "hooks.json"
+CLAUDE_LAYOUT = {"hooks": {"SessionStart": [{"matcher": "*", "hooks": [{"type": "command", "command": "printf context"}]}]}}
+
+
+def hook_rows_of(tmp_path, hooks_path):
+    write_tree(tmp_path, {hooks_path: json.dumps(CLAUDE_LAYOUT)})
+    rows, _ = components_of(audit_of(tmp_path))
+    return [row for row in rows if row[0] == "hook"]
+
+
+def test_a_hooks_file_of_another_agent_is_not_listed(tmp_path):
+    rows = hook_rows_of(tmp_path, OTHER_AGENT_HOOKS_PATH)
+    assert rows == [], f"{OTHER_AGENT_HOOKS_PATH} belongs to another agent, so no component may come from it, got {rows}"
+
+
+def test_a_hooks_file_in_the_claude_layout_at_a_listed_path_is_listed(tmp_path):
+    rows = hook_rows_of(tmp_path, CLAUDE_HOOKS_PATH)
+    assert [row[:3] for row in rows] == [["hook", CLAUDE_HOOKS_PATH, "SessionStart *"]], f"{CLAUDE_HOOKS_PATH} must give one hook, got {rows}"
+
+
 def test_a_hooks_file_that_cannot_be_read_says_not_readable_with_the_reason(tmp_path):
     (tmp_path / "hooks").mkdir()
     (tmp_path / "hooks" / "hooks.json").write_bytes(NOT_UTF8)

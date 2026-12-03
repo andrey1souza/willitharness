@@ -10,7 +10,7 @@ The stored files hold relative paths, counts and hashes. They hold no transcript
 ## Verdicts
 | ID | Verdict | What is open |
 |---|---|---|
-| EX1 | Fail | Two owner decisions: Q1 and Q2 |
+| EX1 | Open. The inventory equals the agent hand list | The owner has not read the hand list (Q0). The hookify decision is open (Q2) |
 | EX2 | Counts equal. The hypothesis depends on Q3 | MIN_USAGE_SESSIONS has no value (Q3) |
 | EX3 | Pass | No size threshold for Shrink |
 | EX4 | Open | No probe result is stored (Q4) |
@@ -20,17 +20,16 @@ The stored files hold relative paths, counts and hashes. They hold no transcript
 ## EX1: the inventory against the hand list
 The hand list is `fixtures/experiments/ex1-hand-list.json`. It was committed before the run. A file walk and `jq` wrote it.
 An agent wrote the hand list. The owner did not write or read it. The criterion of `05-experiments.md` names the owner.
-The inventory equals the hand list in 3 of 4 repos. [check:free-results]
-The hand list holds 29 components. The inventory holds 33. It lists 4 extra components and misses 0. [check:free-results]
-The 4 extra components are the hooks of the Codex hooks file in overwatch. That file is for Codex. [check:free-results]
-IN1 names no `.codex` path. The plan skips other agents. So the hand list leaves the file out.
+The inventory equals the agent hand list in 4 of 4 repos. [check:free-results]
+The hand list holds 29 components. The inventory holds 29. It lists 0 extra components and misses 0. [check:free-results]
+The inventory no longer lists the Codex hooks file. IN1 names no `.codex` path, and the plan skips other agents. The owner decided this.
 The hooks file of overwatch, in the folder `hooks`, is listed as "unsupported format". It matches the hand list. IN3 holds on this file.
 The v0 audit, `load-report`, listed 0 of the 29 components. [check:free-results]
-Verdict: fail. The criterion needs equality in each repo.
-`05-experiments.md` names no change for a failed EX1. STOP-V1 needs a missed kind in 2 or more repos. It does not fire. [check:free-results]
+Verdict: open. The criterion needs a hand list that the owner writes. The stored verdict stays open until the author of the hand list is the owner.
+STOP-V1 needs a missed kind in 2 or more repos. It does not fire. [check:free-results]
 Two repos hold a hookify rule file in the folder `.claude`. It is a link to a user-level file that does not exist.
 The terms of the plan name no hookify kind. The inventory skips both links. The hand list names them as outside the list.
-- Q1. Does the inventory keep the Codex hooks file in its list of paths? Inferred: dropping it makes EX1 pass on all 4 repos. [check:free-results]
+- Q0. The owner reads the hand list in `fixtures/experiments/ex1-hand-list.json`. If the owner accepts it, the author in `ex1.json` becomes owner and the verdict becomes pass.
 - Q2. Is a hookify rule a component? If yes, the inventory misses a kind in 2 repos, and STOP-V1 fires. [check:free-results]
 
 ## EX2: usage of the plugin components of gated-delivery

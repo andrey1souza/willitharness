@@ -16,6 +16,8 @@ TOP_COUNT = 3
 OWNER_BAR_RIGHT = 9
 OWNER_BAR_OF = 10
 SHARE_MISMATCH_SUFFIX = "_share_mismatches"
+OWNER_AUTHOR = "owner"
+AGENT_AUTHOR = "agent"
 SKILL_KIND = "skill"
 AGENT_KIND = "agent"
 COMMAND_KIND = "command"
@@ -62,8 +64,10 @@ def ex1_summary(data):
 def ex1_passed(data):
     summary = ex1_summary(data)
     assert summary["repos"] > 0, f"EX1 compared no repo: {summary!r}. Fix: store the repos."
-    assert summary["repos_equal"] >= 0, f"EX1 counted a negative number of equal repos: {summary!r}. Fix: count repos only."
-    return summary["repos_equal"] == summary["repos"]
+    assert data["hand_list_author"] in (OWNER_AUTHOR, AGENT_AUTHOR), f"EX1 needs the hand list author owner or agent, got {data['hand_list_author']!r}. Fix: store the author."
+    if summary["repos_equal"] != summary["repos"]:
+        return False
+    return True if data["hand_list_author"] == OWNER_AUTHOR else None
 
 
 def rows_of_kind(data, kind):

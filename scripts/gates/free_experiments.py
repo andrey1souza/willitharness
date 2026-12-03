@@ -102,7 +102,7 @@ def collect_ex1():
         repos[repo] = {"hand": hand[repo], "inventory": inventory_triples(audit_report(repo)), "v0_listed": sum(path in legacy for path in paths)}
     assert set(repos) == set(REPOS), f"EX1 lost a repo: {sorted(repos)}. Fix: collect every repo."
     assert all(entry["hand"] for entry in repos.values()), f"EX1 has an empty hand list: {repos!r}. Fix: complete the hand list."
-    return {"repos": repos}
+    return {"hand_list_author": experiment_results.AGENT_AUTHOR, "repos": repos}
 
 
 def folder_category(folder, own):

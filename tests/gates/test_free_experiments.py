@@ -151,3 +151,14 @@ def test_the_tree_digest_sees_a_new_file_a_new_empty_folder_and_a_dangling_link(
     edited = free_experiments.tree_digest(tmp_path)
     assert len({base[0], with_folder[0], with_link[0], edited[0]}) == 4, f"each change must give a new digest, got {[base, with_folder, with_link, edited]}"
     assert with_link[2] == 1 and base[1] == 1, f"the digest must count one link and one file, got {with_link} and {base}"
+
+
+def ex1_data(author, extra):
+    inventory = ["hook|a|b"] + (["hook|c|d"] if extra else [])
+    return {"hand_list_author": author, "repos": {"zanity": {"hand": ["hook|a|b"], "inventory": inventory, "v0_listed": 0}}}
+
+
+@pytest.mark.parametrize("author,extra,expected", [("agent", False, None), ("owner", False, True), ("agent", True, False), ("owner", True, False)])
+def test_ex1_passes_only_when_the_owner_wrote_the_hand_list_and_the_inventory_equals_it(author, extra, expected):
+    data = ex1_data(author, extra)
+    assert experiment_results.ex1_passed(data) is expected, f"author {author} with extra {extra} must give {expected}, got the data {data!r}"

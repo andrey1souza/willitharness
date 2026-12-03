@@ -3,8 +3,9 @@
   "date": "2026-12-03",
   "command": "uv run python scripts/gates/free_experiments.py EX1",
   "criterion": "For each repo, the inventory equals the hand list that was committed before the run.",
-  "passed": false,
+  "passed": null,
   "data": {
+    "hand_list_author": "agent",
     "repos": {
       "gated-delivery": {
         "hand": [
@@ -79,10 +80,6 @@
           "hook|hooks/hooks.json|hooks.json"
         ],
         "inventory": [
-          "hook|.codex/hooks.json|PostToolUse *",
-          "hook|.codex/hooks.json|PreToolUse *",
-          "hook|.codex/hooks.json|SessionStart *",
-          "hook|.codex/hooks.json|Stop *",
           "hook|hooks/hooks.json|hooks.json"
         ],
         "v0_listed": 0
@@ -100,10 +97,10 @@
   },
   "summary": {
     "repos": 4,
-    "repos_equal": 3,
+    "repos_equal": 4,
     "hand_components": 29,
-    "inventory_components": 33,
-    "extra_components": 4,
+    "inventory_components": 29,
+    "extra_components": 0,
     "missing_components": 0,
     "v0_listed_components": 0
   }

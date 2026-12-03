@@ -6,7 +6,7 @@ from willitharness.hook_code import COMMAND_KEY, HOOKS_KEY, script_candidates, s
 from willitharness.load_report import LoadRefused, read_file, shown_path
 
 BASE_FOLDERS = (Path("."), Path(".claude"), Path("plugin"))
-HOOKS_FILE_PATHS = tuple(base / name for base in BASE_FOLDERS for name in ("hooks.json", "hooks/hooks.json")) + (Path(".codex") / "hooks.json",)
+HOOKS_FILE_PATHS = tuple(base / name for base in BASE_FOLDERS for name in ("hooks.json", "hooks/hooks.json"))
 GIT_HOOKS_FOLDER = Path(".githooks")
 SKILLS_FOLDER_NAME = "skills"
 SKILL_FILE_NAME = "SKILL.md"
