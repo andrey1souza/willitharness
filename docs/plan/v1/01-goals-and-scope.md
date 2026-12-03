@@ -8,7 +8,7 @@ These are the owner's words.
 | VG1 | For each thing audited (rule, hook, skill, plugin component), is it helping, or the same as just prompting? Unused and worthless components must be findable. |
 | VG2 | How to reduce the prose of what is audited. |
 | VG3 | Plug and play: "scan this repo, test every rule, give me a report". The front end is a Claude Code plugin with a skill. The free scan and report come first. Paid tests are a second, opt-in step that the user of the plugin pays for. The tool never writes to the audited repo. Changes appear only as proposals in the report. |
-| VG4 | README, GitHub Pages and all docs are always up to date. A bad doc is worse than none. Every doc claim is checked by a script against code or gate output. Delete what no script can check. Fix first the stale headers: the TLA+ README and the Lean README name old contract versions, and `check_lean.py` pins an old one. The contract is v0.7. |
+| VG4 | README, GitHub Pages and all docs are always up to date. A bad doc is worse than none. Every doc claim is checked by a script against code or gate output. Delete what no script can check. The docs gate checks the contract version in the TLA+ README, the Lean README and `check_lean.py`. |
 
 ## The known gap
 The free audit reads instruction files only. A repo that ships a plugin, hooks or skills shows no rules.
