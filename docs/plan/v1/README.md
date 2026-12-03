@@ -29,6 +29,7 @@ The paid spend is the sum of the worst cases in `05-experiments.md`. No paid run
 | 7 | `07-backlog.md` | The ordered task list |
 | 8 | `08-risks-and-limits.md` | Validity risks, each with a mitigation or a stated limit |
 | 9 | `09-simulation-spike-result-2026-12-02.md` | The dated result of the simulation spike: no-go |
+| 10 | `10-free-experiments-result-2026-12-03.md` | The dated result of the free experiments EX1 to EX6, with the open questions |
 
 ## Conventions
 - Each non-obvious claim carries a tag. Verified names the file or the command. Inferred means not checked.

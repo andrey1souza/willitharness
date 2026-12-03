@@ -1,0 +1,176 @@
+{
+  "experiment": "EX3",
+  "date": "2026-12-03",
+  "command": "uv run python scripts/gates/free_experiments.py EX3",
+  "criterion": "The report lists characters per component and the share of each source. The user-level lines are apart.",
+  "passed": true,
+  "data": {
+    "repos": {
+      "gated-delivery": {
+        "files": [
+          {
+            "path": "plugin/skills/audit-flow/SKILL.md",
+            "kind": "skill",
+            "loads": "on demand",
+            "characters": 5624,
+            "share": "2.5%"
+          },
+          {
+            "path": "plugin/skills/deskcheck/SKILL.md",
+            "kind": "skill",
+            "loads": "on demand",
+            "characters": 13651,
+            "share": "6.2%"
+          },
+          {
+            "path": "plugin/skills/issue-writing/SKILL.md",
+            "kind": "skill",
+            "loads": "on demand",
+            "characters": 24722,
+            "share": "11.3%"
+          },
+          {
+            "path": "plugin/skills/learn-flow/SKILL.md",
+            "kind": "skill",
+            "loads": "on demand",
+            "characters": 8494,
+            "share": "3.9%"
+          },
+          {
+            "path": "plugin/skills/primer/SKILL.md",
+            "kind": "skill",
+            "loads": "on demand",
+            "characters": 11580,
+            "share": "5.3%"
+          },
+          {
+            "path": "plugin/skills/prod-support/SKILL.md",
+            "kind": "skill",
+            "loads": "on demand",
+            "characters": 10861,
+            "share": "4.9%"
+          },
+          {
+            "path": "plugin/skills/prose-writing/SKILL.md",
+            "kind": "skill",
+            "loads": "on demand",
+            "characters": 9057,
+            "share": "4.1%"
+          },
+          {
+            "path": "plugin/skills/repo-forensics/SKILL.md",
+            "kind": "skill",
+            "loads": "on demand",
+            "characters": 10206,
+            "share": "4.6%"
+          },
+          {
+            "path": "plugin/skills/senior-review-lens/SKILL.md",
+            "kind": "skill",
+            "loads": "on demand",
+            "characters": 16499,
+            "share": "7.5%"
+          },
+          {
+            "path": "plugin/skills/slice/SKILL.md",
+            "kind": "skill",
+            "loads": "on demand",
+            "characters": 36175,
+            "share": "16.6%"
+          },
+          {
+            "path": "plugin/skills/spec/SKILL.md",
+            "kind": "skill",
+            "loads": "on demand",
+            "characters": 29528,
+            "share": "13.5%"
+          },
+          {
+            "path": "plugin/skills/story-drift/SKILL.md",
+            "kind": "skill",
+            "loads": "on demand",
+            "characters": 12043,
+            "share": "5.5%"
+          },
+          {
+            "path": "plugin/agents/code-reviewer.md",
+            "kind": "agent",
+            "loads": "on demand",
+            "characters": 5497,
+            "share": "2.5%"
+          },
+          {
+            "path": "plugin/agents/scout.md",
+            "kind": "agent",
+            "loads": "on demand",
+            "characters": 1647,
+            "share": "0.7%"
+          },
+          {
+            "path": "plugin/agents/slice-executor.md",
+            "kind": "agent",
+            "loads": "on demand",
+            "characters": 12434,
+            "share": "5.7%"
+          },
+          {
+            "path": "plugin/commands/audit-harness.md",
+            "kind": "command",
+            "loads": "on demand",
+            "characters": 934,
+            "share": "0.4%"
+          },
+          {
+            "path": "plugin/commands/bootstrap.md",
+            "kind": "command",
+            "loads": "on demand",
+            "characters": 1963,
+            "share": "0.9%"
+          },
+          {
+            "path": "plugin/commands/commit-push-pr.md",
+            "kind": "command",
+            "loads": "on demand",
+            "characters": 4494,
+            "share": "2.0%"
+          },
+          {
+            "path": "plugin/commands/commit.md",
+            "kind": "command",
+            "loads": "on demand",
+            "characters": 2047,
+            "share": "0.9%"
+          }
+        ],
+        "user_level_apart": true
+      },
+      "commonsense": {
+        "files": [],
+        "user_level_apart": true
+      },
+      "overwatch": {
+        "files": [],
+        "user_level_apart": true
+      },
+      "zanity": {
+        "files": [],
+        "user_level_apart": true
+      }
+    }
+  },
+  "summary": {
+    "repos": 4,
+    "repos_with_prose": 1,
+    "gated-delivery_files": 19,
+    "gated-delivery_characters": 217456,
+    "gated-delivery_top_3_percent": 41.5,
+    "gated-delivery_files_to_half": 5,
+    "gated-delivery_share_mismatches": 0,
+    "commonsense_files": 0,
+    "commonsense_characters": 0,
+    "overwatch_files": 0,
+    "overwatch_characters": 0,
+    "zanity_files": 0,
+    "zanity_characters": 0
+  }
+}

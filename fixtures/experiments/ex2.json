@@ -1,0 +1,618 @@
+{
+  "experiment": "EX2",
+  "date": "2026-12-03",
+  "command": "uv run python scripts/gates/free_experiments.py EX2",
+  "criterion": "The count of each plugin component equals the count of an independent reader (jq) on 3 sampled sessions. The distribution of sessions per skill is stored.",
+  "passed": true,
+  "data": {
+    "sessions_read": 3790,
+    "own_folder_sessions": 1117,
+    "reader": "jq 1 per channel: Skill calls, Agent and Task calls, and slash command tags, one event per tool id or user uuid",
+    "sample_seed": 20261203,
+    "sample_rule": "Three sessions drawn at random from the sessions that hold calls of at least 2 components",
+    "components": [
+      {
+        "kind": "skill",
+        "name": "audit-flow",
+        "calls": 54,
+        "slash": 0,
+        "sessions": 54,
+        "by_folder": {
+          "own": 1,
+          "scratch": 53,
+          "other": 0
+        }
+      },
+      {
+        "kind": "skill",
+        "name": "deskcheck",
+        "calls": 40,
+        "slash": 0,
+        "sessions": 40,
+        "by_folder": {
+          "own": 0,
+          "scratch": 40,
+          "other": 0
+        }
+      },
+      {
+        "kind": "skill",
+        "name": "issue-writing",
+        "calls": 826,
+        "slash": 0,
+        "sessions": 826,
+        "by_folder": {
+          "own": 0,
+          "scratch": 825,
+          "other": 1
+        }
+      },
+      {
+        "kind": "skill",
+        "name": "learn-flow",
+        "calls": 82,
+        "slash": 0,
+        "sessions": 82,
+        "by_folder": {
+          "own": 0,
+          "scratch": 82,
+          "other": 0
+        }
+      },
+      {
+        "kind": "skill",
+        "name": "primer",
+        "calls": 32,
+        "slash": 0,
+        "sessions": 32,
+        "by_folder": {
+          "own": 0,
+          "scratch": 32,
+          "other": 0
+        }
+      },
+      {
+        "kind": "skill",
+        "name": "prod-support",
+        "calls": 40,
+        "slash": 0,
+        "sessions": 40,
+        "by_folder": {
+          "own": 0,
+          "scratch": 40,
+          "other": 0
+        }
+      },
+      {
+        "kind": "skill",
+        "name": "prose-writing",
+        "calls": 17,
+        "slash": 0,
+        "sessions": 17,
+        "by_folder": {
+          "own": 0,
+          "scratch": 17,
+          "other": 0
+        }
+      },
+      {
+        "kind": "skill",
+        "name": "repo-forensics",
+        "calls": 44,
+        "slash": 0,
+        "sessions": 44,
+        "by_folder": {
+          "own": 0,
+          "scratch": 44,
+          "other": 0
+        }
+      },
+      {
+        "kind": "skill",
+        "name": "senior-review-lens",
+        "calls": 3,
+        "slash": 0,
+        "sessions": 3,
+        "by_folder": {
+          "own": 0,
+          "scratch": 3,
+          "other": 0
+        }
+      },
+      {
+        "kind": "skill",
+        "name": "slice",
+        "calls": 303,
+        "slash": 0,
+        "sessions": 303,
+        "by_folder": {
+          "own": 0,
+          "scratch": 303,
+          "other": 0
+        }
+      },
+      {
+        "kind": "skill",
+        "name": "spec",
+        "calls": 109,
+        "slash": 0,
+        "sessions": 109,
+        "by_folder": {
+          "own": 0,
+          "scratch": 109,
+          "other": 0
+        }
+      },
+      {
+        "kind": "skill",
+        "name": "story-drift",
+        "calls": 26,
+        "slash": 0,
+        "sessions": 26,
+        "by_folder": {
+          "own": 0,
+          "scratch": 26,
+          "other": 0
+        }
+      },
+      {
+        "kind": "agent",
+        "name": "code-reviewer.md",
+        "calls": 30,
+        "slash": 0,
+        "sessions": 6,
+        "by_folder": {
+          "own": 0,
+          "scratch": 3,
+          "other": 3
+        }
+      },
+      {
+        "kind": "agent",
+        "name": "scout.md",
+        "calls": 0,
+        "slash": 0,
+        "sessions": 0,
+        "by_folder": {
+          "own": 0,
+          "scratch": 0,
+          "other": 0
+        }
+      },
+      {
+        "kind": "agent",
+        "name": "slice-executor.md",
+        "calls": 0,
+        "slash": 0,
+        "sessions": 0,
+        "by_folder": {
+          "own": 0,
+          "scratch": 0,
+          "other": 0
+        }
+      },
+      {
+        "kind": "command",
+        "name": "audit-harness.md",
+        "calls": 0,
+        "slash": 0,
+        "sessions": 0,
+        "by_folder": {
+          "own": 0,
+          "scratch": 0,
+          "other": 0
+        }
+      },
+      {
+        "kind": "command",
+        "name": "bootstrap.md",
+        "calls": 0,
+        "slash": 0,
+        "sessions": 0,
+        "by_folder": {
+          "own": 0,
+          "scratch": 0,
+          "other": 0
+        }
+      },
+      {
+        "kind": "command",
+        "name": "commit-push-pr.md",
+        "calls": 2,
+        "slash": 0,
+        "sessions": 2,
+        "by_folder": {
+          "own": 1,
+          "scratch": 0,
+          "other": 1
+        }
+      },
+      {
+        "kind": "command",
+        "name": "commit.md",
+        "calls": 0,
+        "slash": 0,
+        "sessions": 0,
+        "by_folder": {
+          "own": 0,
+          "scratch": 0,
+          "other": 0
+        }
+      }
+    ],
+    "sample": [
+      {
+        "session": "91d67fce9211",
+        "components": [
+          {
+            "kind": "skill",
+            "name": "audit-flow",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "deskcheck",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "issue-writing",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "learn-flow",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "primer",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "prod-support",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "prose-writing",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "repo-forensics",
+            "tool": 1,
+            "independent": 1
+          },
+          {
+            "kind": "skill",
+            "name": "senior-review-lens",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "slice",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "spec",
+            "tool": 1,
+            "independent": 1
+          },
+          {
+            "kind": "skill",
+            "name": "story-drift",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "agent",
+            "name": "code-reviewer.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "agent",
+            "name": "scout.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "agent",
+            "name": "slice-executor.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "command",
+            "name": "audit-harness.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "command",
+            "name": "bootstrap.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "command",
+            "name": "commit-push-pr.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "command",
+            "name": "commit.md",
+            "tool": 0,
+            "independent": 0
+          }
+        ]
+      },
+      {
+        "session": "be659d68b687",
+        "components": [
+          {
+            "kind": "skill",
+            "name": "audit-flow",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "deskcheck",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "issue-writing",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "learn-flow",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "primer",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "prod-support",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "prose-writing",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "repo-forensics",
+            "tool": 1,
+            "independent": 1
+          },
+          {
+            "kind": "skill",
+            "name": "senior-review-lens",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "slice",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "spec",
+            "tool": 1,
+            "independent": 1
+          },
+          {
+            "kind": "skill",
+            "name": "story-drift",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "agent",
+            "name": "code-reviewer.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "agent",
+            "name": "scout.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "agent",
+            "name": "slice-executor.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "command",
+            "name": "audit-harness.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "command",
+            "name": "bootstrap.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "command",
+            "name": "commit-push-pr.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "command",
+            "name": "commit.md",
+            "tool": 0,
+            "independent": 0
+          }
+        ]
+      },
+      {
+        "session": "7a6f5ae8f7af",
+        "components": [
+          {
+            "kind": "skill",
+            "name": "audit-flow",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "deskcheck",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "issue-writing",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "learn-flow",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "primer",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "prod-support",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "prose-writing",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "repo-forensics",
+            "tool": 1,
+            "independent": 1
+          },
+          {
+            "kind": "skill",
+            "name": "senior-review-lens",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "slice",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "skill",
+            "name": "spec",
+            "tool": 1,
+            "independent": 1
+          },
+          {
+            "kind": "skill",
+            "name": "story-drift",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "agent",
+            "name": "code-reviewer.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "agent",
+            "name": "scout.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "agent",
+            "name": "slice-executor.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "command",
+            "name": "audit-harness.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "command",
+            "name": "bootstrap.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "command",
+            "name": "commit-push-pr.md",
+            "tool": 0,
+            "independent": 0
+          },
+          {
+            "kind": "command",
+            "name": "commit.md",
+            "tool": 0,
+            "independent": 0
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "sessions_read": 3790,
+    "own_folder_sessions": 1117,
+    "skills": 12,
+    "skills_without_calls": 0,
+    "skills_without_calls_outside_scratch": 10,
+    "agents_without_calls": 2,
+    "commands_without_calls": 3,
+    "least_sessions_of_a_skill": 3,
+    "median_sessions_of_a_skill": 42.0,
+    "most_sessions_of_a_skill": 826,
+    "sampled_sessions": 3,
+    "compared_counts": 57,
+    "count_mismatches": 0
+  }
+}

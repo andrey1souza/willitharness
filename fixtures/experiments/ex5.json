@@ -1,0 +1,184 @@
+{
+  "experiment": "EX5",
+  "date": "2026-12-03",
+  "command": "uv run python scripts/gates/free_experiments.py EX5",
+  "criterion": "The owner reads 10 flagged items of each class. At least 9 of 10 are right in each class.",
+  "passed": null,
+  "data": {
+    "sample_rule": "The first 10 flagged items of each class, in the order of the reports of the four repos. The owner reads each item at its location and sets owner_verdict to right or wrong.",
+    "classes": {
+      "duplicate": {
+        "pool": 12,
+        "sample": [
+          {
+            "repo": "gated-delivery",
+            "files": [
+              "plugin/commands/audit-harness.md",
+              "plugin/skills/audit-flow/SKILL.md"
+            ],
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "files": [
+              "plugin/skills/repo-forensics/SKILL.md",
+              "plugin/skills/story-drift/SKILL.md"
+            ],
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "files": [
+              "plugin/commands/commit-push-pr.md",
+              "plugin/commands/commit.md"
+            ],
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "files": [
+              "plugin/skills/repo-forensics/SKILL.md",
+              "plugin/skills/story-drift/SKILL.md"
+            ],
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "files": [
+              "plugin/skills/repo-forensics/SKILL.md",
+              "plugin/skills/story-drift/SKILL.md"
+            ],
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "files": [
+              "plugin/commands/commit-push-pr.md",
+              "plugin/commands/commit.md"
+            ],
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "files": [
+              "plugin/commands/commit-push-pr.md",
+              "plugin/commands/commit.md"
+            ],
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "files": [
+              "plugin/skills/repo-forensics/SKILL.md",
+              "plugin/skills/slice/SKILL.md",
+              "plugin/skills/story-drift/SKILL.md"
+            ],
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "files": [
+              "plugin/skills/deskcheck/SKILL.md",
+              "plugin/skills/primer/SKILL.md",
+              "plugin/skills/spec/SKILL.md"
+            ],
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "files": [
+              "plugin/skills/slice/SKILL.md",
+              "plugin/skills/story-drift/SKILL.md"
+            ],
+            "mechanical_ok": true,
+            "owner_verdict": null
+          }
+        ]
+      },
+      "script-backed": {
+        "pool": 13,
+        "sample": [
+          {
+            "repo": "gated-delivery",
+            "location": "AGENTS.md:22",
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "location": "AGENTS.md:24",
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "location": "AGENTS.md:25",
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "location": "AGENTS.md:26",
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "location": "AGENTS.md:27",
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "location": "AGENTS.md:28",
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "location": "AGENTS.md:39",
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "location": "AGENTS.md:40",
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "location": "AGENTS.md:47",
+            "mechanical_ok": true,
+            "owner_verdict": null
+          },
+          {
+            "repo": "gated-delivery",
+            "location": "AGENTS.md:76",
+            "mechanical_ok": true,
+            "owner_verdict": null
+          }
+        ]
+      }
+    }
+  },
+  "summary": {
+    "duplicate_pool": 12,
+    "duplicate_sampled": 10,
+    "duplicate_mechanical_ok": 10,
+    "duplicate_owner_verdicts_stored": 0,
+    "script_backed_pool": 13,
+    "script_backed_sampled": 10,
+    "script_backed_mechanical_ok": 10,
+    "script_backed_owner_verdicts_stored": 0
+  }
+}

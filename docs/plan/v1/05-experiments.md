@@ -27,6 +27,8 @@ Free experiments come first. Every paid run comes last, and the owner approves e
 | EX5 | The detectors for duplicate and script-backed rules are right | Free | The owner reads 10 flagged items of each class. Proposed bar: at least 9 of 10 are right in each class | Whether a class stays in the report or leaves it (risk VR1 in `08-risks-and-limits.md`) [param] |
 | EX6 | The audit of all four repos writes nothing and ends | Free | The hash of each repo tree is equal before and after. The seconds of each audit are printed | The time limit of the free audit. No limit is set before the first measure |
 
+The dated results of EX1 to EX6 are in `10-free-experiments-result-2026-12-03.md`.
+
 Notes on the free experiments:
 - Verified on 2026-11-25 by a file walk: gated-delivery holds skills, agent files, command files and one hooks file in its plugin folder. EX1 lists them.
 - Verified: its `hooks.json` runs `usage-log.mjs` after Skill, Bash, Task and Agent calls. EX2 can compare the transcript count with that log. Inferred: the log exists on disk. Check first.
