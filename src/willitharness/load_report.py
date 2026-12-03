@@ -24,6 +24,7 @@ SKILLS_FOLDER = Path(".claude") / "skills"
 SKILL_FILE = "SKILL.md"
 FRONTMATTER_OPEN = "---\n"
 FRONTMATTER_CLOSE = "\n---"
+LIST_ITEM_MARK = "- "
 SETTINGS_FILES = ("settings.json", "settings.local.json")
 SETTINGS_FOLDER = Path(".claude")
 NO_MATCHER = "(any)"
@@ -251,10 +252,15 @@ def split_skill(text):
     head, closed, rest = text[len(FRONTMATTER_OPEN):].partition(FRONTMATTER_CLOSE)
     if text.startswith(FRONTMATTER_OPEN) and closed:
         body = rest.partition("\n")[2].strip()
+        key = ""
         for line in head.splitlines():
-            key, colon, value = line.partition(":")
+            name, colon, value = line.partition(":")
             if colon and not line.startswith(" "):
-                fields[key.strip()] = value.strip()
+                key = name.strip()
+                fields[key] = value.strip()
+            elif key and line.lstrip().startswith(LIST_ITEM_MARK):
+                item = line.lstrip()[len(LIST_ITEM_MARK):].strip()
+                fields[key] = f"{fields[key]}\n{item}" if fields[key] else item
     assert isinstance(body, str) and isinstance(fields, dict), f"split_skill lost its parts: {fields!r} {body!r}"
     return fields, body
 

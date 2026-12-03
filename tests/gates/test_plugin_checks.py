@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 import plugin_checks
 import repo_checks
 from files import write_tree
@@ -22,6 +24,7 @@ GOOD_CLI = f'USAGE = "usage: willitharness audit DIR | willitharness {PAID_COMMA
 REPORT_LINE = "Show the whole report to the user.\n"
 CAP_LINE = "Ask the user for a cap in US dollars. It becomes `--cap-usd N`.\n"
 WORST_LINE = f"Show the user the worst case: {FORMULA}\n"
+ACCEPT_LINE = plugin_checks.ACCEPT_SENTENCE + "\n"
 PAID_LINE = f"Then run `willitharness {PAID_COMMAND} DIR --cap-usd N`.\n"
 ALLOWED_LINE = "allowed-tools: Bash(willitharness audit *)\n"
 DISALLOWED_LINE = "disallowed-tools: Edit Write NotebookEdit\n"
@@ -37,6 +40,7 @@ GOOD_SKILL = (
     + "Paid tests are a separate step. Start it only after the report.\n"
     + CAP_LINE
     + WORST_LINE
+    + ACCEPT_LINE
     + PAID_LINE
     + STATE_SENTENCE
     + "\n"
@@ -44,6 +48,37 @@ GOOD_SKILL = (
 LONG_SENTENCE = "Run the command and then read the whole report and then show it to the user and then wait for the user to answer.\n"
 TWENTY_WORDS = "One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty.\n"
 TWENTY_ONE_WORDS = "Zero " + TWENTY_WORDS.lower()
+GREEK = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi".split()
+EM_DASH = "\u2014"
+HIDDEN_LONG_SENTENCES = {
+    "hard-wrapped": " ".join(GREEK[:11]) + "\n" + " ".join(GREEK[11:]) + ".\n",
+    "e.g.": " ".join(GREEK[:10]) + " e.g. " + " ".join(GREEK[10:21]) + ".\n",
+    "i.e.": " ".join(GREEK[:10]) + " i.e. " + " ".join(GREEK[10:21]) + ".\n",
+    "em dashes": EM_DASH.join(GREEK) + ".\n",
+    "en dashes": "\u2013".join(GREEK) + ".\n",
+    "double hyphens": "--".join(GREEK) + ".\n",
+    "slashes": "/".join(GREEK) + ".\n",
+}
+BAD_ALLOWED_TOOLS = [
+    "Bash(willitharness *)",
+    "Bash",
+    "Bash(willitharness p*)",
+    "Bash(willitharness paid*)",
+    "Write Edit",
+    "Bash(rm *)",
+    "Bash(willitharness audit *) Write",
+    "Bash(willitharness audit *), Bash(willitharness audit *)",
+]
+HIDDEN_COMMANDS = {
+    "plain prose": "Then run willitharness build-plan.\n",
+    "double backticks": "Then run ``willitharness build-plan``.\n",
+    "uv run": "Then run `uv run willitharness build-plan`.\n",
+    "python -m": "Then run `python -m willitharness run`.\n",
+    "dot slash": "Then run `./willitharness abort`.\n",
+    "after a semicolon": "Then run `cd x ; willitharness build-plan`.\n",
+    "fenced block": "```\nwillitharness run DIR\n```\n",
+}
+LISTED_TOOLS = "allowed-tools:\n  - Bash(willitharness audit *)\ndisallowed-tools:\n  - Edit\n  - Write\n  - NotebookEdit\n"
 
 
 def plugin_errors_for(tmp_path, overrides=None):
@@ -189,7 +224,7 @@ def test_a_skill_that_lets_the_paid_command_run_without_asking_is_reported(tmp_p
 
 def test_a_skill_without_a_tool_list_is_reported(tmp_path):
     errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(ALLOWED_LINE, "")})
-    assert len(errors) == 1 and "allowed-tools" in errors[0], f"got {errors}"
+    assert len(errors) == 1 and "lacks allowed-tools" in errors[0], f"got {errors}"
 
 
 def test_a_skill_that_removes_no_write_tool_is_reported(tmp_path):
@@ -215,3 +250,75 @@ def test_a_missing_plugin_is_reported(tmp_path):
 def test_the_plugin_check_is_part_of_the_repository_checks():
     missing = [name for name in plugin_checks.CHECKS if name not in repo_checks.CHECKS]
     assert missing == [], f"repo_checks.CHECKS must run {missing}"
+
+
+@pytest.mark.parametrize("rules", BAD_ALLOWED_TOOLS)
+def test_an_allowed_tools_field_other_than_the_audit_rule_is_reported(tmp_path, rules):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(ALLOWED_LINE, f"allowed-tools: {rules}\n")})
+    assert len(errors) == 1 and "allowed-tools" in errors[0], f"got {errors}"
+
+
+@pytest.mark.parametrize("name", sorted(HIDDEN_COMMANDS))
+def test_a_command_named_in_any_form_is_reported(tmp_path, name):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL + HIDDEN_COMMANDS[name]})
+    assert len(errors) == 1 and any(command in errors[0] for command in ("build-plan", "run", "abort")), f"{name}: got {errors}"
+
+
+@pytest.mark.parametrize("line", ["Then run `uv run willitharness audit DIR`.\n", "Then run `python -m willitharness audit DIR`.\n", f"Then run `./willitharness {PAID_COMMAND} DIR`.\n", "Then run willitharness audit.\n", f"Then run `willitharness {PAID_COMMAND}`.\n"])
+def test_the_audit_and_the_paid_command_pass_in_any_form(tmp_path, line):
+    assert plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL + line}) == [], "the two allowed commands are named in any form"
+
+
+@pytest.mark.parametrize("field", ["name", "version", "description"])
+@pytest.mark.parametrize("value", [None, 0, False, [], {}, 1.5])
+def test_a_manifest_field_that_is_not_text_is_reported(tmp_path, field, value):
+    manifest = {"name": "n", "version": "1", "description": "d", field: value}
+    errors = plugin_errors_for(tmp_path, {MANIFEST: json.dumps(manifest)})
+    assert len(errors) == 1 and field in errors[0], f"got {errors}"
+
+
+@pytest.mark.parametrize("name", sorted(HIDDEN_LONG_SENTENCES))
+def test_a_long_sentence_hidden_in_the_body_is_reported(tmp_path, name):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL + HIDDEN_LONG_SENTENCES[name]})
+    assert len(errors) == 1 and "22 words" in errors[0], f"{name}: got {errors}"
+
+
+def test_a_long_sentence_in_the_description_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace("Audit the rules of a repository.", " ".join(GREEK) + ".")})
+    assert len(errors) == 1 and "22 words" in errors[0], f"got {errors}"
+
+
+def test_short_lines_stay_separate_units(tmp_path):
+    bullets = "".join(f"- {' '.join(GREEK[:12])}\n" for _ in range(2))
+    fence = "```\n" + " ".join(GREEK[:12]) + "\n" + " ".join(GREEK[:12]) + "\n```\n"
+    table = "| " + " | ".join(GREEK[:6]) + " |\n| " + " | ".join(GREEK[:6]) + " |\n"
+    comment = "<!-- " + " ".join(GREEK[:12]) + " -->\n<!-- " + " ".join(GREEK[:12]) + " -->\n"
+    spaced = " ".join(GREEK[:8]) + " \u2014 " + " ".join(GREEK[8:16]) + ".\n"
+    wrapped = "One short sentence.\nAnother short sentence.\n"
+    numbered = "1) " + " ".join(GREEK[:12]) + "\n2) " + " ".join(GREEK[:12]) + "\n"
+    heading = "# " + " ".join(GREEK[:12]) + "\n## " + " ".join(GREEK[:12]) + "\n"
+    quote = "> " + " ".join(GREEK[:12]) + "\n> " + " ".join(GREEK[:12]) + "\n"
+    units = {"bullets": bullets, "fence": fence, "table": table, "comment": comment, "spaced dash": spaced, "wrapped": wrapped, "numbered": numbered, "heading": heading, "quote": quote}
+    for name, text in units.items():
+        assert plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL + text}) == [], f"{name} must keep passing"
+
+
+def test_a_skill_without_the_accept_sentence_is_reported(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(ACCEPT_LINE, "")})
+    assert len(errors) == 1 and plugin_checks.ACCEPT_SENTENCE in errors[0], f"got {errors}"
+
+
+def test_a_report_phrase_inside_a_longer_sentence_does_not_count(tmp_path):
+    errors = plugin_errors_for(tmp_path, {SKILL: GOOD_SKILL.replace(REPORT_LINE, "Never Show the whole report to the user.\n")})
+    assert len(errors) == 1 and "Show the whole report" in errors[0], f"got {errors}"
+
+
+def test_a_yaml_list_of_tools_passes(tmp_path):
+    skill = GOOD_SKILL.replace(ALLOWED_LINE + DISALLOWED_LINE, LISTED_TOOLS)
+    assert plugin_errors_for(tmp_path, {SKILL: skill}) == [], "the docs accept a YAML list for both fields"
+
+
+def test_a_yaml_list_that_keeps_a_write_tool_is_reported(tmp_path):
+    skill = GOOD_SKILL.replace(ALLOWED_LINE + DISALLOWED_LINE, LISTED_TOOLS.replace("  - NotebookEdit\n", ""))
+    errors = plugin_errors_for(tmp_path, {SKILL: skill})
+    assert len(errors) == 1 and "NotebookEdit" in errors[0], f"got {errors}"

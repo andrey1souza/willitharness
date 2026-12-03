@@ -6,7 +6,7 @@ disallowed-tools: Edit Write NotebookEdit
 ---
 Run `willitharness audit DIR` on the repository of the user.
 DIR is the repository folder. Use `.` for the current folder.
-If the command is not found, stop and tell the user that willitharness is not installed.
+If the command is not found, stop and tell the user that the audit tool is not installed.
 Show the whole report to the user.
 The audit writes nothing to DIR except the report file you name with `--output FILE`. It refuses a FILE inside DIR.
 Never edit the repository of the user. The report proposes changes. It applies none.
