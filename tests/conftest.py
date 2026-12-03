@@ -1,10 +1,23 @@
 import os
+import sys
 
 import pytest
 from git_environment import git_variable_names
+from temp_root import machine_temp_root, refusal_for
 
 HIDE_GLOBAL_GIT_CONFIG = "GIT_CONFIG_GLOBAL"
 HIDE_SYSTEM_GIT_CONFIG = "GIT_CONFIG_NOSYSTEM"
+UV_PYTHON_VARIABLE = "UV_PYTHON"
+TESTS_FAILED_EXIT_CODE = 1
+
+
+@pytest.fixture(autouse=True, scope="session")
+def temp_root_without_instruction_file():
+    base = machine_temp_root()
+    refusal = refusal_for(base)
+    if refusal is not None:
+        pytest.exit(refusal, returncode=TESTS_FAILED_EXIT_CODE)
+    assert refusal is None, f"the temp root {base} was refused: {refusal}"
 
 
 @pytest.fixture
@@ -29,3 +42,15 @@ def no_inherited_git_environment():
     del os.environ[HIDE_GLOBAL_GIT_CONFIG]
     del os.environ[HIDE_SYSTEM_GIT_CONFIG]
     os.environ.update(inherited)
+
+
+@pytest.fixture(autouse=True, scope="session")
+def scripts_use_the_python_of_this_run():
+    assert UV_PYTHON_VARIABLE not in os.environ or os.environ[UV_PYTHON_VARIABLE], f"{UV_PYTHON_VARIABLE} is set but empty. Fix: unset it or give it a Python path."
+    inherited = os.environ.get(UV_PYTHON_VARIABLE)
+    os.environ[UV_PYTHON_VARIABLE] = sys.executable
+    assert os.environ[UV_PYTHON_VARIABLE] == sys.executable, f"{UV_PYTHON_VARIABLE} is not the Python of this run. Rule: a script run by a test uses the Python of the test run. Fix: set it to sys.executable."
+    yield
+    del os.environ[UV_PYTHON_VARIABLE]
+    if inherited is not None:
+        os.environ[UV_PYTHON_VARIABLE] = inherited
