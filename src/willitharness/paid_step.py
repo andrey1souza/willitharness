@@ -1,8 +1,9 @@
 import argparse
 import contextlib
 import io
+import math
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from willitharness.pipeline import Pipeline
 from willitharness.pipeline_rules import RULE_TEXT, SC1, PipelineRefused
 from willitharness.plan import MIN_PROBE_RUNS, PlanError
 from willitharness.plan_site import plan_site_from, site_tasks
+from willitharness.resume import read_resume, write_resume
 from willitharness.rule_required import missing_rule
 from willitharness.spend_gate import NO_PLAN, SpendGate, SpendLimits
 from willitharness.store import RunState, latest_by_run, load_records
@@ -42,6 +44,8 @@ DEFAULT_RUN_TIMEOUT_SECONDS = 600.0
 SEED_OPTION = "--seed"
 NO_CAP = f"no --cap-usd in the command. Rule: {RULE_TEXT[SC1]}; there is no default cap and a config file sets none. Fix: add --cap-usd N, the most you accept to spend, to the command."
 BAD_CAP = "the cap {cap!r} is not a number. Rule: " + RULE_TEXT[SC1] + ". Fix: give --cap-usd a number such as 1.50."
+BAD_TIMEOUT = "the timeout {seconds!r} is not a finite number of seconds above 0. Rule: every run has a wall-clock limit above 0 and below infinity. Fix: give --timeout-seconds a number such as 600."
+RUNNER_CRASHED = "{count} runs ended because the runner raised an error, first: {first}. Rule: a run that crashes is unusable and costs its run cap. Fix: read the error, then run the paid step again with a new plan."
 FAKE_NEEDS_SEED = f"the fake agent needs {SEED_OPTION}. Rule: a fake run is reproducible from its seed. Fix: add {SEED_OPTION} N to the command."
 PLAN_STARTED = "plan {name} is {state}. Rule: a paid step runs a plan that has not run yet. Fix: build a new plan, or read the records of this one."
 PROBE_FAILED = "the probe of arm {arm} ended with exit {code}. Rule: every arm needs a reachability result before its runs. Fix: read the probe message above, then run the paid step again."
@@ -133,12 +137,14 @@ def is_number(text):
 
 
 def usage_problem(arguments):
-    assert hasattr(arguments, "cap_usd") and hasattr(arguments, "agent"), f"usage_problem needs parsed arguments, got {arguments!r}. Fix: parse them with parse_paid_arguments."
+    assert hasattr(arguments, "cap_usd") and hasattr(arguments, "agent") and hasattr(arguments, "timeout_seconds"), f"usage_problem needs parsed arguments, got {arguments!r}. Fix: parse them with parse_paid_arguments."
     problem = None
     if arguments.cap_usd is None:
         problem = NO_CAP
     elif not is_number(arguments.cap_usd):
         problem = BAD_CAP.format(cap=arguments.cap_usd)
+    elif not (math.isfinite(arguments.timeout_seconds) and arguments.timeout_seconds > 0):
+        problem = BAD_TIMEOUT.format(seconds=arguments.timeout_seconds)
     elif arguments.agent == "fake" and arguments.seed is None:
         problem = FAKE_NEEDS_SEED
     assert problem is None or "Rule:" in problem and "Fix:" in problem, f"the usage problem {problem!r} lacks a rule or a fix. Rule: every refusal states both."
@@ -227,6 +233,28 @@ def probe_one_arm(session, label):
     return code
 
 
+def capped_setup(session, setup):
+    gate, plan = session.gate, session.plan
+    assert gate.in_flight == 0, f"{gate.in_flight} probe runs are in flight. Rule: the plan budget is set after the probes end."
+    left = gate.opt_cap - gate.spent
+    budget = min(Decimal(str(plan.budget_usd)), left)
+    assert budget >= session.spender.run_cap, f"the budget {budget} is below one run cap {session.spender.run_cap}. Rule: SC2, the cap holds the worst case."
+    capped_plan = replace(plan, budget_usd=float(budget))
+    capped = replace(setup, site=replace(setup.site, plan=capped_plan))
+    assert capped_plan.budget_usd <= float(left), f"the plan budget {capped_plan.budget_usd} is above the cap left {left}. Rule: SC3."
+    return capped
+
+
+def restore_budget(session):
+    assert isinstance(session, Session), f"restore_budget needs a Session, got {session!r}. Fix: build one in paid_step."
+    folder = lifecycle_dir(session.site.root, session.plan)
+    stored = read_resume(folder)
+    if stored is not None:
+        write_resume(folder, replace(stored, budget_usd=session.plan.budget_usd))
+    kept = read_resume(folder)
+    assert kept is None or kept.budget_usd == session.plan.budget_usd, f"the stored budget is not the plan budget {session.plan.budget_usd}. Rule: SC1, the cap is stored nowhere. Fix: restore the budget of the plan file."
+
+
 def spend_runs(session):
     assert session.gate.opt_plan == PLAN_ID, f"no opt-in is held for plan {PLAN_ID}. Rule: SC1, a run starts only under an opt-in. Fix: give the opt-in first."
     request, site = session.request, session.site
@@ -238,8 +266,15 @@ def spend_runs(session):
         if code != EXIT_OK:
             print(PROBE_FAILED.format(arm=arm.label, code=code), file=sys.stderr)
             return code
-    state = execute_plan(setup, GatedRun(session.spender, inner))
+    try:
+        state = execute_plan(capped_setup(session, setup), GatedRun(session.spender, inner))
+    finally:
+        restore_budget(session)
     assert state in PlanState, f"execute_plan ended in {state!r}, not a plan state. Rule: a plan always ends in a state."
+    crashes = session.spender.crashes
+    if crashes:
+        print(RUNNER_CRASHED.format(count=len(crashes), first=crashes[0]), file=sys.stderr)
+        return EXIT_DOMAIN_FAILURE
     return END_CODES.get(state, EXIT_DOMAIN_FAILURE)
 
 
@@ -279,6 +314,7 @@ def paid_section(session):
         f"- Recorded spend: {money(gate.spent)}.",
         f"- Probe runs: {session.spender.probe_runs}. Plan runs: {len(states)}.",
         f"- Unusable runs: {states.count(RunState.RECORDED_UNUSABLE)}. Timed out: {gate.timeouts}. Denied: {gate.denials}.",
+        f"- Crashed runs: {len(session.spender.crashes)}.",
         f"- Reach: {reach}.",
         f"- Opt-in: {OPT_IN_CLOSED if gate.opt_plan == NO_PLAN else OPT_IN_OPEN}",
         f"- Run records: {folder}.",

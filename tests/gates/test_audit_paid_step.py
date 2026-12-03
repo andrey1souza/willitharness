@@ -8,18 +8,24 @@ from paid_step_site import (
     AUDITED,
     PLAN_FILE,
     REPOSITORY,
+    CAP_FAILURE_USD,
+    CRASH_TEXT,
+    LOST_PROBE_USD,
     BlockedRunner,
     CountingRunner,
     MixedRunner,
     RecordingProbe,
     audited_snapshot,
+    cap_failure_runner,
     copy_plan,
     costly_runner,
+    crashing_runner,
     denied_runner,
     drain_threads,
     edit_plan,
     failed_costly_runner,
     files_holding,
+    lost_probe,
     paid_arguments,
     plant_cap_configs,
     prepare_site,
@@ -58,6 +64,9 @@ UNREADABLE_CAP = "five"
 DEMO_ARMS = 2
 RETRIES = 2
 PROBES_PER_ARM = 3
+DEMO_PROBE_RUNS = DEMO_ARMS * PROBES_PER_ARM
+CAP_STOP_RETRIES = 5
+BAD_TIMEOUTS = ("0", "-1", "nan", "inf")
 DEMO_WORST = "0.20"
 DEMO_FAKE_SPEND = "0.04"
 DEMO_RUN_CAP = Decimal("0.02")
@@ -66,6 +75,7 @@ CENT = Decimal("0.01")
 SPEND_LINE = re.compile(r"^- Recorded spend: \$(\d+\.\d+)\.$", re.MULTILINE)
 CAP_LINE = re.compile(r"^- Cap: \$(\d+\.\d+)\.$", re.MULTILINE)
 REFUSED_WORST = re.compile(r"below the worst case (\d+(?:\.\d+)?)\.")
+CRASH_LINE = re.compile(r"^- Crashed runs: (\d+)\.$", re.MULTILINE)
 COUNT_LINE = re.compile(r"^- Unusable runs: (\d+)\. Timed out: (\d+)\. Denied: (\d+)\.$", re.MULTILINE)
 CAP_ENVIRONMENT = ("WILLITHARNESS_CAP_USD", "WILLITHARNESS_CAP", "CAP_USD")
 SECOND_PLAN = "second"
@@ -240,10 +250,56 @@ def test_SC3_a_start_the_cap_cannot_hold_runs_nothing_and_the_spend_stays_within
     site = prepare_site(tmp_path, monkeypatch)
     edit_plan(site, {"max_retries": RETRIES})
     code, out, err = run_paid(capsys, paid_arguments(DEMO_WORST), timeout_runner, priced_probe(float(DEMO_RUN_CAP)))
-    assert "Traceback" not in err and code in (EXIT_OK, EXIT_BUDGET_STOPPED), f"a start the cap cannot hold must not crash, got {code} {err!r}"
+    assert "Traceback" not in err and code == EXIT_BUDGET_STOPPED, f"a plan the cap stops must exit {EXIT_BUDGET_STOPPED}, got {code} {err!r}"
     assert spend_of(out) == Decimal(DEMO_WORST), f"six probes and {DEMO_PLAN_RUNS} timed out runs fill the cap {DEMO_WORST}, got {spend_of(out)}. Rule: SC3."
     records = run_records(site)
-    assert len([record for record in records if record.cost_usd > 0]) == DEMO_PLAN_RUNS and len(records) > DEMO_PLAN_RUNS, f"only {DEMO_PLAN_RUNS} runs fit in the cap and the retries beyond it must be recorded as not run, got {records}"
+    assert len(records) == DEMO_PLAN_RUNS and all(record.cost_usd > 0 for record in records), f"only {DEMO_PLAN_RUNS} runs fit in the cap and a start the cap cannot hold must not be stored as a run, got {records}"
+
+
+def test_SC3_a_cap_that_stops_the_plan_counts_only_the_runs_that_ran(tmp_path, monkeypatch, capsys):
+    site = prepare_site(tmp_path, monkeypatch)
+    edit_plan(site, {"max_retries": CAP_STOP_RETRIES})
+    code, out, err = run_paid(capsys, paid_arguments(DEMO_WORST), cap_failure_runner)
+    records = run_records(site)
+    assert code == EXIT_BUDGET_STOPPED and "Plan state: BudgetStopped." in out, f"a cap that stops the plan must exit {EXIT_BUDGET_STOPPED} with state BudgetStopped, got {code} {err!r}"
+    assert spend_of(out) <= Decimal(DEMO_WORST) and all(record.cost_usd > 0 for record in records), f"every stored run ran and cost money, got {spend_of(out)} and {records}. Rule: SC3."
+    assert f"Plan runs: {len(records)}." in out and COUNT_LINE.search(out).group(1) == str(len(records)), f"the section must count the {len(records)} runs that ran, got {out!r}"
+    assert len(records) * CAP_FAILURE_USD <= float(Decimal(DEMO_WORST)), f"the stored runs {len(records)} cost more than the cap. Rule: SC3."
+
+
+def test_SC5_a_probe_that_returns_no_transcript_is_a_timeout_and_costs_the_run_cap(tmp_path, monkeypatch, capsys):
+    prepare_site(tmp_path, monkeypatch)
+    code, out, err = run_paid(capsys, paid_arguments(DEMO_WORST), None, lost_probe)
+    real = Decimal(str(LOST_PROBE_USD)) * DEMO_PROBE_RUNS + Decimal(DEMO_FAKE_SPEND)
+    assert code == EXIT_OK and err == "", f"a lost probe must not stop the step, got {code} {err!r}"
+    assert COUNT_LINE.search(out).group(2, 3) == (str(DEMO_PROBE_RUNS), "0"), f"every lost probe is a timeout and none is a denial, got {out!r}"
+    assert spend_of(out) >= real, f"the recorded spend {spend_of(out)} is below the real spend {real}. Rule: SC3."
+
+
+@pytest.mark.parametrize("seconds", BAD_TIMEOUTS)
+def test_SC2_a_timeout_of_zero_or_less_or_not_finite_exits_2_before_any_run(tmp_path, monkeypatch, capsys, seconds):
+    site = prepare_site(tmp_path, monkeypatch)
+    runner, probe = CountingRunner(), RecordingProbe()
+    code, out, err = run_paid(capsys, [*paid_arguments(DEMO_WORST), "--timeout-seconds", seconds], runner, probe)
+    assert code == EXIT_USAGE and out == "" and "Rule:" in err and "Fix:" in err, f"a timeout of {seconds} must exit {EXIT_USAGE} with a rule and a fix and no report, got {code} {out!r} {err!r}"
+    assert runner.calls == 0 and probe.seen == [] and store_files(site) == [], f"a refused timeout ran {runner.calls} runs and {len(probe.seen)} probes"
+
+
+def test_SC2_a_timeout_that_is_not_a_number_exits_2_before_any_run(tmp_path, monkeypatch, capsys):
+    prepare_site(tmp_path, monkeypatch)
+    with pytest.raises(SystemExit) as stopped:
+        run_paid(capsys, [*paid_arguments(DEMO_WORST), "--timeout-seconds", "soon"])
+    assert stopped.value.code == EXIT_USAGE, f"a timeout that is not a number must exit {EXIT_USAGE}, got {stopped.value.code}"
+
+
+def test_SC5_a_runner_that_raises_is_unusable_costs_the_run_cap_and_exits_1(tmp_path, monkeypatch, capsys):
+    site = prepare_site(tmp_path, monkeypatch)
+    code, out, err = run_paid(capsys, paid_arguments(DEMO_WORST), crashing_runner)
+    assert code == EXIT_REFUSED and "Rule:" in err and "Fix:" in err and CRASH_TEXT in err, f"a runner that raises must exit {EXIT_REFUSED} with a rule, a fix and the error, got {code} {err!r}"
+    assert PAID_SECTION_START in out and CRASH_LINE.search(out).group(1) == str(DEMO_PLAN_RUNS), f"the report must print and count {DEMO_PLAN_RUNS} crashed runs, got {out!r}"
+    assert COUNT_LINE.search(out).group(1, 2, 3) == (str(DEMO_PLAN_RUNS), "0", "0"), f"a crash is unusable and neither a timeout nor a denial, got {out!r}"
+    assert spend_of(out) == DEMO_RUN_CAP * DEMO_PLAN_RUNS, f"a crashed run costs its run cap, got {spend_of(out)}. Rule: SC3."
+    assert len([record for record in run_records(site) if record.state is RunState.RECORDED_UNUSABLE]) == DEMO_PLAN_RUNS, f"every crashed run must be recorded unusable, got {run_records(site)}"
 
 
 def test_SC5_a_denied_or_timed_out_run_is_recorded_unusable_and_the_report_still_prints(tmp_path, monkeypatch, capsys):

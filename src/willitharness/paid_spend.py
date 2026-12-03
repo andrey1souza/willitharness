@@ -2,14 +2,13 @@ import threading
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from willitharness.claude_agent import transcript_cost
-from willitharness.lifecycle import finished
-from willitharness.pipeline_rules import PipelineRefused
+from willitharness.claude_agent import AgentUnavailable, transcript_cost
+from willitharness.lifecycle import TIMED_OUT
 from willitharness.spend_gate import ZERO, SpendGate
 from willitharness.stream import RESULT_EVENT, SUCCESS_SUBTYPE, load_event
 
 
-NOT_RUN = finished(())
+RUNNER_ERRORS = (RuntimeError, OSError, ValueError, LookupError, AssertionError, AgentUnavailable)
 
 
 def ended_clean(lines):
@@ -28,6 +27,7 @@ class Spender:
     lock: threading.Lock = field(default_factory=threading.Lock)
     probe_runs: int = 0
     swept: bool = False
+    crashes: list = field(default_factory=list)
 
     def begin(self):
         assert self.run_cap > ZERO, f"the run cap is {self.run_cap}. Rule: a run has a run cap above 0. Fix: set run_cap_usd in the plan."
@@ -52,6 +52,24 @@ class Spender:
             else:
                 self.gate.deny_run()
         assert self.gate.spent >= charge, f"the gate holds spend {self.gate.spent}, below the charge {charge}. Rule: SC3, money only goes out."
+
+    def end_probe(self, lines):
+        assert isinstance(lines, list), f"end_probe needs the transcript lines as a list, got {type(lines).__name__}. Fix: pass a list."
+        if lines:
+            self.end_lines(lines)
+            return
+        with self.lock:
+            if not self.swept:
+                self.gate.time_out_run()
+        assert self.gate.timeouts >= 0, f"timeouts is {self.gate.timeouts}. Rule: a count is 0 or more."
+
+    def crash(self, error):
+        assert isinstance(error, Exception), f"crash needs the exception of the runner, got {error!r}. Fix: pass the exception."
+        with self.lock:
+            if not self.swept:
+                self.gate.end_run(self.run_cap)
+                self.crashes.append(f"{type(error).__name__}: {error}")
+        assert self.gate.spent >= ZERO, f"the gate holds spend {self.gate.spent}. Rule: money only goes out."
 
     def end_result(self, result):
         assert hasattr(result, "timed_out") and hasattr(result, "transcript"), f"end_result needs a RunResult, got {result!r}. Fix: the runner returns RunResult."
@@ -82,7 +100,7 @@ class GatedProbe:
         self.spender.begin()
         self.spender.probe_runs += 1
         lines = self.inner(arguments, index)
-        self.spender.end_lines(list(lines))
+        self.spender.end_probe(list(lines))
         assert not isinstance(lines, (str, bytes)), f"the probe runner returned {type(lines).__name__}. Rule: a transcript is one line per item. Fix: return a list of lines."
         return lines
 
@@ -94,11 +112,12 @@ class GatedRun:
 
     def __call__(self, cell, rep, attempt):
         assert rep >= 1 and attempt >= 1 and isinstance(self.spender, Spender), f"rep {rep} and attempt {attempt} start at 1 and the spender is {self.spender!r}. Rule: run ids count from 1 and spend through a Spender."
+        self.spender.begin()
         try:
-            self.spender.begin()
-        except PipelineRefused:
-            return NOT_RUN
-        result = self.inner(cell, rep, attempt)
+            result = self.inner(cell, rep, attempt)
+        except RUNNER_ERRORS as error:
+            self.spender.crash(error)
+            return TIMED_OUT
         self.spender.end_result(result)
-        assert result is not NOT_RUN, "the runner returned the not-run result. Rule: only a refused start gives NOT_RUN."
+        assert result.timed_out in (True, False), f"the runner returned {result!r}. Rule: a result says if it timed out."
         return result

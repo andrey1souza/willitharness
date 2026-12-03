@@ -26,6 +26,9 @@ FAILED_COSTLY_USD = 0.01
 SUCCESS_EVENT = {"type": "result", "subtype": "success", "is_error": False, "result": "done"}
 DENIED_EVENT = {"type": "result", "subtype": "error_during_execution", "is_error": True, "result": "denied", "total_cost_usd": 0.0}
 COSTLY_USD = 5.0
+CAP_FAILURE_USD = 0.02
+LOST_PROBE_USD = 0.02
+CRASH_TEXT = "the runner broke"
 DRAIN_SECONDS = 5.0
 CONFIG_CAP_TEXT = '{"cap_usd": 5, "cap": 5, "cap-usd": 5}\n'
 CONFIG_NAMES = ("willitharness.json", ".willitharness.json", "willitharness.toml", "config.json")
@@ -125,6 +128,18 @@ def failed_costly_runner(_cell, _rep, _attempt):
 
 def costly_runner(_cell, _rep, _attempt):
     return finished([json.dumps({**SUCCESS_EVENT, "total_cost_usd": COSTLY_USD})])
+
+
+def cap_failure_runner(_cell, _rep, _attempt):
+    return finished([json.dumps({**DENIED_EVENT, "total_cost_usd": CAP_FAILURE_USD})])
+
+
+def crashing_runner(_cell, _rep, _attempt):
+    raise RuntimeError(CRASH_TEXT)
+
+
+def lost_probe(_arguments, _index):
+    return []
 
 
 class MixedRunner:
