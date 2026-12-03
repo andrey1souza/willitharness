@@ -11,6 +11,7 @@ import tempfile
 import time
 from collections import Counter
 from datetime import date
+from functools import partial
 from pathlib import Path
 
 import experiment_results
@@ -32,7 +33,7 @@ EX4_CASE_COUNT = 3
 TIMING_ROUNDS = 3
 DIGEST_CHUNK = 1 << 20
 SESSION_HASH_LENGTH = 12
-COMPONENT_ROW = re.compile(r"^\| (hook|git hook|skill|agent|command) \| (.+?) \| (.+?) \| (\d*) \| (yes|no) \| (.*) \|$")
+COMPONENT_ROW = re.compile(r"^\| (hook|git hook|hookify rule|skill|agent|command) \| (.+?) \| (.+?) \| (\d*) \| (yes|no) \| (.*) \|$")
 PROSE_ROW = re.compile(r"^- (.+): (skill|agent|command|instruction|rule), (always loaded|on demand), (\d+) characters, (\d+\.\d)%$")
 SCRIPT_PATH = re.compile(r"[\w.-]+(?:/[\w.-]+)+\.\w+")
 DUPLICATE_ROW = re.compile(r'^- "(.*)" is in: (.+)$')
@@ -50,6 +51,7 @@ JQ_QUERIES = {"skill": JQ_SKILL, "agent": JQ_AGENT, "slash": JQ_SLASH}
 RESULT_COMMAND = "uv run python scripts/gates/free_experiments.py {name}"
 EXPERIMENT_CRITERIA = {
     "EX1": "For each repo, the inventory equals the hand list that was committed before the run.",
+    "EX1B": "For each repo, the inventory equals the revised hand list that was committed before the repeat run.",
     "EX2": "The count of each plugin component equals the count of an independent reader (jq) on 3 sampled sessions. The distribution of sessions per skill is stored.",
     "EX3": "The report lists characters per component and the share of each source. The user-level lines are apart.",
     "EX4": "The static prediction equals the probe result in each of the 3 cases.",
@@ -92,8 +94,8 @@ def inventory_triples(report):
     return triples
 
 
-def collect_ex1():
-    hand = experiment_results.hand_triples(json.loads((PROJECT_ROOT / experiment_results.HAND_LIST_FILE).read_text()))
+def collect_ex1(name="EX1"):
+    hand = experiment_results.hand_triples(json.loads((PROJECT_ROOT / experiment_results.HAND_LISTS[name]).read_text()))
     repos = {}
     for repo in REPOS:
         legacy, code, _ = run_tool(LOAD_REPORT_ARGV, DEVELOP / repo)
@@ -343,7 +345,7 @@ def collect_ex6():
     return {"audit_command": "uv run willitharness audit ~/Develop/REPO", "rounds": TIMING_ROUNDS, "hash": "sha256 over the path, the kind and the content hash of every entry of the tree, links by their target", "repos": repos}
 
 
-COLLECTORS = {"EX1": collect_ex1, "EX2": collect_ex2, "EX3": collect_ex3, "EX4": collect_ex4, "EX5": collect_ex5, "EX6": collect_ex6}
+COLLECTORS = {"EX1": collect_ex1, "EX1B": partial(collect_ex1, "EX1B"), "EX2": collect_ex2, "EX3": collect_ex3, "EX4": collect_ex4, "EX5": collect_ex5, "EX6": collect_ex6}
 
 
 def store(name):

@@ -10,7 +10,7 @@ The stored files hold relative paths, counts and hashes. They hold no transcript
 ## Verdicts
 | ID | Verdict | What is open |
 |---|---|---|
-| EX1 | Open. The inventory equals the agent hand list | The owner has not read the hand list (Q0). The hookify decision is open (Q2) |
+| EX1 | Open. The inventory equals the second agent hand list. STOP-V1 fired on the first run and the repeat clears it | The owner has not read either hand list (Q0) |
 | EX2 | Counts equal. The hypothesis depends on Q3 | MIN_USAGE_SESSIONS has no value (Q3) |
 | EX3 | Pass | No size threshold for Shrink |
 | EX4 | Open | No probe result is stored (Q4) |
@@ -18,19 +18,28 @@ The stored files hold relative paths, counts and hashes. They hold no transcript
 | EX6 | Pass | The time limit is an owner decision (Q6) |
 
 ## EX1: the inventory against the hand list
-The hand list is `fixtures/experiments/ex1-hand-list.json`. It was committed before the run. A file walk and `jq` wrote it.
+The first hand list is `fixtures/experiments/ex1-hand-list.json`. It was committed before the first run. A file walk and `jq` wrote it.
 An agent wrote the hand list. The owner did not write or read it. The criterion of `05-experiments.md` names the owner.
-The inventory equals the agent hand list in 4 of 4 repos. [check:free-results]
-The hand list holds 29 components. The inventory holds 29. It lists 0 extra components and misses 0. [check:free-results]
+First run, stored in `ex1.json`: the inventory equals the first hand list in 4 of 4 repos. [check:free-results]
+That hand list holds 29 components. The inventory holds 29. It lists 0 extra components and misses 0. [check:free-results]
 The inventory no longer lists the Codex hooks file. IN1 names no `.codex` path, and the plan skips other agents. The owner decided this.
 The hooks file of overwatch, in the folder `hooks`, is listed as "unsupported format". It matches the hand list. IN3 holds on this file.
 The v0 audit, `load-report`, listed 0 of the 29 components. [check:free-results]
-Verdict: open. The criterion needs a hand list that the owner writes. The stored verdict stays open until the author of the hand list is the owner.
-STOP-V1 needs a missed kind in 2 or more repos. It does not fire. [check:free-results]
-Two repos hold a hookify rule file in the folder `.claude`. It is a link to a user-level file that does not exist.
-The terms of the plan name no hookify kind. The inventory skips both links. The hand list names them as outside the list.
-- Q0. The owner reads the hand list in `fixtures/experiments/ex1-hand-list.json`. If the owner accepts it, the author in `ex1.json` becomes owner and the verdict becomes pass.
-- Q2. Is a hookify rule a component? If yes, the inventory misses a kind in 2 repos, and STOP-V1 fires. [check:free-results]
+
+### STOP-V1 and the repeat
+The first hand list put one kind outside the list: the hookify rule file in the folder `.claude`. Two repos hold such a file.
+Each one is a link to a user-level file that does not exist. The inventory skipped both. So the first run missed a kind in 2 of 4 repos. [check:free-results]
+This is the case of STOP-V1: the inventory misses a kind in 2 or more repos. [param] Part B stops until the list of paths is revised, and EX1 is repeated.
+The owner decided that a hookify rule file is a component and that the audit flags a link (Q2). IN5 holds this rule.
+The list is revised. The inventory now lists each hookify rule file directly in the folder `.claude`. Its name starts with hookify and ends with local.md.
+A link shows no size and a note. The note predicts that the ECC hookify plugin does not load it. The prediction is not verified.
+The inventory never reads through a link. It lists no hookify file in a deeper folder.
+The second hand list is `fixtures/experiments/ex1b-hand-list.json`. It names the hookify files. It was committed before the repeat run.
+The repeat is stored in `ex1b.json`. The inventory equals the second hand list in 4 of 4 repos. [check:free-results]
+The second hand list holds 31 components. The inventory holds 31. It lists 0 extra components and misses 0. [check:free-results]
+The repeat shows that the first run missed the hookify kind, and the revised list holds. STOP-V1 is cleared for this list.
+Verdict: open. The criterion needs a hand list that the owner writes. The stored verdict stays open until the author of a hand list is the owner.
+- Q0. The owner reads both hand lists, `ex1-hand-list.json` and `ex1b-hand-list.json`. If the owner accepts the second one, the author in `ex1b.json` becomes owner and the verdict becomes pass.
 
 ## EX2: usage of the plugin components of gated-delivery
 The tool read 3790 sessions. 1117 of them ran in the folder of gated-delivery. [check:free-results]

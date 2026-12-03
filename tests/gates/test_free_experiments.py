@@ -87,6 +87,29 @@ def test_an_edited_hand_list_fails(tmp_path):
     assert len(errors) == 1 and "hand list" in errors[0], f"the edited hand list must be named once, got {errors}"
 
 
+def test_an_edited_repeat_hand_list_fails_and_names_that_file(tmp_path):
+    root = copy_results(tmp_path)
+    path = root / experiment_results.HAND_LISTS["EX1B"]
+    hand_list = json.loads(path.read_text())
+    hand_list["repos"]["overwatch"]["components"].pop()
+    path.write_text(json.dumps(hand_list))
+    errors = experiment_results.result_errors(root)
+    assert len(errors) == 1 and "ex1b.json" in errors[0] and "ex1b-hand-list.json" in errors[0], f"the edited repeat hand list must be named once, got {errors}"
+
+
+def test_the_repeat_inventory_lists_each_hookify_rule_of_the_repeat_hand_list():
+    data = experiment_results.read_result(REPOSITORY, "EX1B")["data"]
+    listed = {repo: [triple for triple in entry["inventory"] if triple.startswith("hookify rule|")] for repo, entry in data["repos"].items()}
+    assert sorted(repo for repo, triples in listed.items() if triples) == ["overwatch", "zanity"], f"two repos must hold one hookify rule each, got {listed}"
+    assert all(len(triples) == 1 for triples in listed.values() if triples), f"each of these repos must list one hookify rule, got {listed}"
+
+
+def test_the_runner_reads_a_hookify_rule_row_of_the_components_table():
+    report = "\n".join(["# willitharness audit", "## Components", "| Kind | Path | Name | Size | Script | Note |", "|---|---|---|---|---|---|", "| hookify rule | .claude/hookify.a.local.md | hookify.a.local.md |  | no | symbolic link |", "| hook | hooks.json | PreToolUse | 12 | no |  |", "## Usage"])
+    triples = free_experiments.inventory_triples(report)
+    assert triples == ["hookify rule|.claude/hookify.a.local.md|hookify.a.local.md", "hook|hooks.json|PreToolUse"], f"both rows must be read, got {triples}"
+
+
 def test_an_absolute_home_path_in_a_result_fails(tmp_path):
     root = copy_results(tmp_path)
     edit_result(root, "EX4", lambda result: result.update({"command": HOME_LINE}))

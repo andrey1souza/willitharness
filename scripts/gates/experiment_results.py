@@ -7,8 +7,9 @@ from pathlib import Path
 from willitharness.prose_cost import share_of
 
 RESULT_FOLDER = Path("fixtures") / "experiments"
-HAND_LIST_FILE = RESULT_FOLDER / "ex1-hand-list.json"
-RESULT_FILES = {f"EX{number}": RESULT_FOLDER / f"ex{number}.json" for number in range(1, 7)}
+HAND_LISTS = {"EX1": RESULT_FOLDER / "ex1-hand-list.json", "EX1B": RESULT_FOLDER / "ex1b-hand-list.json"}
+HAND_LIST_FILE = HAND_LISTS["EX1"]
+RESULT_FILES = {name: RESULT_FOLDER / f"{name.lower()}.json" for name in ("EX1", "EX1B", "EX2", "EX3", "EX4", "EX5", "EX6")}
 REQUIRED_KEYS = ("experiment", "date", "command", "criterion", "passed", "data", "summary")
 DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}")
 HOME_PATH = re.compile(r"(?:/Users|/home)/[^/\s\"'`]+/")
@@ -233,8 +234,8 @@ def ex6_passed(data):
     return summary["repos_unchanged"] == summary["repos"] and summary["audits_exit_zero"] == summary["audits"]
 
 
-SUMMARIES = {"EX1": ex1_summary, "EX2": ex2_summary, "EX3": ex3_summary, "EX4": ex4_summary, "EX5": ex5_summary, "EX6": ex6_summary}
-PASSED = {"EX1": ex1_passed, "EX2": ex2_passed, "EX3": ex3_passed, "EX4": ex4_passed, "EX5": ex5_passed, "EX6": ex6_passed}
+SUMMARIES = {"EX1": ex1_summary, "EX1B": ex1_summary, "EX2": ex2_summary, "EX3": ex3_summary, "EX4": ex4_summary, "EX5": ex5_summary, "EX6": ex6_summary}
+PASSED = {"EX1": ex1_passed, "EX1B": ex1_passed, "EX2": ex2_passed, "EX3": ex3_passed, "EX4": ex4_passed, "EX5": ex5_passed, "EX6": ex6_passed}
 
 
 def result_header_errors(relative, name, result, text):
@@ -252,7 +253,7 @@ def result_header_errors(relative, name, result, text):
     return errors
 
 
-def derived_errors(relative, name, result, hand):
+def derived_errors(relative, name, result, hands):
     assert isinstance(relative, Path) and name in SUMMARIES, f"derived_errors needs a path and an experiment name, got {relative!r} and {name!r}. Fix: pass both."
     assert isinstance(result.get("data"), dict), f"derived_errors needs a result with data, got {result!r}. Fix: check the keys first."
     data, errors = result["data"], []
@@ -262,14 +263,14 @@ def derived_errors(relative, name, result, hand):
         errors.append(f"{relative} has a summary that differs from its data: stored {result['summary']!r}, data gives {derived!r}. Rule: each summary number comes from the stored data. Fix: recompute the summary.")
     if result["passed"] != verdict:
         errors.append(f"{relative} states passed {result['passed']!r}, but its data gives {verdict!r}. Rule: the verdict comes from the stored data. Fix: recompute the verdict.")
-    if name == "EX1" and {repo: sorted(entry["hand"]) for repo, entry in data["repos"].items()} != hand:
-        errors.append(f"{relative} holds a hand list that differs from {HAND_LIST_FILE}. Rule: the hand list is committed before the run and never edited after. Fix: restore the hand list.")
+    if name in hands and {repo: sorted(entry["hand"]) for repo, entry in data["repos"].items()} != hands[name]:
+        errors.append(f"{relative} holds a hand list that differs from {HAND_LISTS[name]}. Rule: the hand list is committed before the run and never edited after. Fix: restore the hand list.")
     return errors
 
 
-def result_file_errors(root, name, hand):
+def result_file_errors(root, name, hands):
     assert isinstance(root, Path) and name in RESULT_FILES, f"result_file_errors needs a root and an experiment name, got {root!r} and {name!r}. Fix: pass both."
-    assert isinstance(hand, dict), f"result_file_errors needs the hand triples, got {hand!r}. Fix: pass hand_triples output."
+    assert isinstance(hands, dict), f"result_file_errors needs the hand triples of each hand list, got {hands!r}. Fix: pass a dict of hand_triples output."
     relative = RESULT_FILES[name]
     if not (root / relative).is_file():
         return [f"{relative} does not exist. Rule: each free experiment has a stored result. Fix: run {name} and store its file."]
@@ -278,13 +279,13 @@ def result_file_errors(root, name, hand):
     missing = [key for key in REQUIRED_KEYS if key not in result]
     if missing:
         return [f"{relative} lacks {', '.join(missing)}. Rule: a result holds its command and its date. Fix: store the keys {', '.join(REQUIRED_KEYS)}."]
-    return [*result_header_errors(relative, name, result, text), *derived_errors(relative, name, result, hand)]
+    return [*result_header_errors(relative, name, result, text), *derived_errors(relative, name, result, hands)]
 
 
 def result_errors(root):
     assert isinstance(root, Path) and root.is_dir(), f"result_errors needs the repository root, got {root!r}. Fix: pass the repository root."
-    hand = hand_triples(json.loads((root / HAND_LIST_FILE).read_text()))
-    errors = [error for name in RESULT_FILES for error in result_file_errors(root, name, hand)]
+    hands = {name: hand_triples(json.loads((root / path).read_text())) for name, path in HAND_LISTS.items()}
+    errors = [error for name in RESULT_FILES for error in result_file_errors(root, name, hands)]
     assert all(isinstance(error, str) for error in errors), f"errors must be text, got {errors!r}. Fix: return text only."
     return errors
 
