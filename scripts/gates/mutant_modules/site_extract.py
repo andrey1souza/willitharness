@@ -11,7 +11,7 @@ MUTANTS = (
     ('derived-properties-kept', SOURCE, 'for bullet in section_bullets(lines, DECISIONS_HEADING) if DECISION_BULLET.match(bullet["text"])]', 'for bullet in section_bullets(lines, DECISIONS_HEADING)]'),
     ('answer-fallback-dropped', SOURCE, 'result = RESULT_TEXT.search(rest) or AFTER_QUESTION.match(rest)', 'result = RESULT_TEXT.search(rest)'),
     ('duplicate-json-line-allowed', SOURCE, 'assert len(found) == 1,', 'assert len(found) >= 1,'),
-    ('description-is-the-blank-line', SOURCE, 'description = next(line for line in lines[1:] if line.strip() and not line.startswith(IMAGE_PREFIX))', 'description = lines[1]'),
+    ('description-is-the-blank-line', SOURCE, 'description = next(line for line in lines[1:] if line.strip() and not line.startswith(MARKUP_PREFIXES))', 'description = lines[1]'),
     ('limits-heading-renamed', SOURCE, 'LIMITS_HEADING = "## Honest limits"', 'LIMITS_HEADING = "## Working on it"'),
     ('record-moved-to-the-committed-folder', SOURCE, 'GATE_STATUS_FILE = "build/gate_status.json"', 'GATE_STATUS_FILE = "site/data/gate_status.json"'),
     ('record-date-kept', SOURCE, '"command": document["command"], "rows": rows', '"command": document["command"], "date": document["date"], "rows": rows'),
@@ -41,6 +41,6 @@ MUTANTS = (
     ('insecure-link-accepted', SOURCE, 'assert repository.startswith("https://"),', 'assert True,'),
     ('license-is-the-last-line', SOURCE, 'read_source_lines(root, LICENSE_FILE)[0].strip()', 'read_source_lines(root, LICENSE_FILE)[-1].strip()'),
     ('empty-license-accepted', SOURCE, 'assert license_name,', 'assert True,'),
-    ('logo-line-is-the-description', SOURCE, 'if line.strip() and not line.startswith(IMAGE_PREFIX))', 'if line.strip())'),
-    ('logo-paragraph-is-the-summary', SOURCE, 'if paragraph.strip() and not paragraph.strip().startswith(IMAGE_PREFIX)]', 'if paragraph.strip()]'),
+    ('logo-line-is-the-description', SOURCE, 'if line.strip() and not line.startswith(MARKUP_PREFIXES))', 'if line.strip())'),
+    ('logo-paragraph-is-the-summary', SOURCE, 'if paragraph.strip() and not paragraph.strip().startswith(MARKUP_PREFIXES)]', 'if paragraph.strip()]'),
 )

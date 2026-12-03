@@ -7,7 +7,8 @@ LOGO_FILE = Path("site") / "src" / "logo.svg"
 SITE_TEMPLATE = Path("site") / "src" / "index.html"
 SVG_NAMESPACE = "http://www.w3.org/2000/svg"
 SWIRL_PATH = "M60 60 A5 5 0 0 1 70 60 A10 10 0 0 1 50 60 A15 15 0 0 1 80 60 A20 20 0 0 1 40 60 A25 25 0 0 1 90 60"
-LOGO_LINK = re.compile(r"!\[[^\]]+\]\(" + re.escape(LOGO_FILE.as_posix()) + r"\)")
+LOGO_PATH_TEXT = re.escape(LOGO_FILE.as_posix())
+LOGO_LINK = re.compile(r"!\[[^\]]+\]\(" + LOGO_PATH_TEXT + r"\)|<img(?=[^>]*\bsrc=\"" + LOGO_PATH_TEXT + r"\")(?=[^>]*\balt=\"[^\"]+\")[^>]*>")
 SECTION_START = "\n## "
 
 

@@ -24,6 +24,26 @@ def test_a_readme_without_the_logo_link_is_reported(tmp_path):
     assert len(errors) == 1 and "does not show site/src/logo.svg above its first section" in errors[0], f"got {errors}"
 
 
+def test_a_centered_logo_image_with_a_description_passes(tmp_path):
+    centered = f'# t\n\n<div align="center">\n\n<img src="{LOGO_PATH}" alt="t logo" width="120">\n\nGoal.\n\n</div>\n\n## Next\nx\n'
+    write_tree(tmp_path, {**GOOD_FILES, "README.md": centered})
+    assert logo_docs.readme_logo_errors(tmp_path) == [], "an img tag with the logo path and a description must pass"
+
+
+@pytest.mark.parametrize(
+    "image",
+    [
+        f'<img src="{LOGO_PATH}" width="120">',
+        f'<img src="{LOGO_PATH}" alt="" width="120">',
+        '<img src="site/src/other.svg" alt="t logo">',
+    ],
+)
+def test_a_centered_image_that_is_not_the_described_logo_is_reported(tmp_path, image):
+    write_tree(tmp_path, {**GOOD_FILES, "README.md": f'# t\n\n<div align="center">\n\n{image}\n\n</div>\n\n## Next\nx\n'})
+    errors = logo_docs.readme_logo_errors(tmp_path)
+    assert len(errors) == 1 and "above its first section" in errors[0], f"got {errors}"
+
+
 def test_a_logo_link_below_the_first_section_is_reported(tmp_path):
     readme = f"# t\n\nGoal.\n\n## Next\n![t logo: a red swirl badge]({LOGO_PATH})\n"
     write_tree(tmp_path, {**GOOD_FILES, "README.md": readme})

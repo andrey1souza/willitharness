@@ -207,8 +207,10 @@ def test_a_missing_repository_or_license_fails_the_build_data(tmp_path, file, te
 
 def test_a_logo_line_under_the_title_is_not_the_description_or_the_summary(tmp_path):
     files = site_files()
-    files["README.md"] = files["README.md"].replace("# toolname\n\n", "# toolname\n\n![toolname logo](site/src/logo.svg)\n\n", 1)
+    opening = '# toolname\n\n<div align="center">\n\n<img src="site/src/logo.svg" alt="toolname logo">\n\nCheck whether the rules work.\n\n[Project site](https://example.org/)\n\n</div>\n\n'
+    files["README.md"] = files["README.md"].replace("# toolname\n\nCheck whether the rules work.\n\n", opening, 1)
+    assert opening in files["README.md"], "the fixture README must hold the centered opening"
     write_tree(tmp_path, files)
     data = extract.readme_data(tmp_path)
     assert data["description"] == "Check whether the rules work.", f"the logo line must not be the description, got {data['description']!r}"
-    assert data["summary"]["text"] == "You write rules in `CLAUDE.md`. Do they load?", f"the logo paragraph must not be the summary, got {data['summary']}"
+    assert data["summary"]["text"] == "You write rules in `CLAUDE.md`. Do they load?", f"the centered block must not be the summary, got {data['summary']}"

@@ -8,7 +8,7 @@ import tomllib
 from fnmatch import fnmatch
 from pathlib import Path
 
-import audit_docs, docs_freshness, logo_docs, paid_docs
+import audit_docs, docs_freshness, logo_docs, paid_docs, top_table_docs
 import experiment_results
 import formal_checks
 import hook_checks
@@ -427,7 +427,7 @@ CHECKS = {
     "failure-messages": failure_message_errors,
     **workflow_checks.CHECKS,
     **hook_checks.CHECKS,
-    **{name: check for module in (audit_docs, experiment_results, formal_checks, logo_docs, paid_docs, plan_checks, plugin_checks, python_floor, tracked_paths) for name, check in module.CHECKS.items()},
+    **{name: check for module in (audit_docs, experiment_results, formal_checks, logo_docs, paid_docs, plan_checks, plugin_checks, python_floor, top_table_docs, tracked_paths) for name, check in module.CHECKS.items()},
 }
 
 

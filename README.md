@@ -1,14 +1,26 @@
 # willitharness
 
-![willitharness logo: a red swirl badge](site/src/logo.svg)
+<div align="center">
+
+<img src="site/src/logo.svg" alt="willitharness logo: a red swirl badge" width="120">
 
 Check whether the rules you write for a coding agent work.
+
+[Project site](https://andrey1souza.github.io/willitharness/)
+
+</div>
 
 You write a rule in `AGENTS.md`, such as "Never use `pkill`". You cannot see if the agent loads it. You cannot see if it changes what the agent does. A script that blocks the command might work better. The name asks the question: will it harness?
 
 `willitharness` answers four questions for each rule. It gives one decision: fix the loading, keep, replace with a script, or delete candidate.
 
-Project site: https://andrey1souza.github.io/willitharness/
+## What it does
+| What it does | Command |
+|---|---|
+| Scans a repository and prints a free report | `willitharness audit DIR` |
+| Runs an agent and records whether the rule text reached it | `willitharness probe` |
+| Gives a verdict for a plan that has a `leave_one_out` arm and a `rule` arm | `willitharness analyze <plan.json>` |
+| Prints one decision for each task and rule of a finished plan | `willitharness decide <plan.json>` |
 
 ## Before and after
 Before: `AGENTS.md` holds the rule "Never use `pkill` or `pgrep -f`". You trust it. You have no evidence.

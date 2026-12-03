@@ -32,7 +32,7 @@ TABLE_BAR = "|"
 STATUS_WORDS = re.compile(r"^(works|not built \(T\d+\))$")
 SHELL_FENCE = "```sh"
 FENCE = "```"
-IMAGE_PREFIX = "!["
+MARKUP_PREFIXES = ("![", "<", "[")
 
 
 def read_source_lines(root, relative):
@@ -78,7 +78,7 @@ def paragraph_text(numbered, heading):
 def summary_paragraph(lines):
     assert isinstance(lines, list) and lines, f"summary_paragraph needs the README lines, got {lines!r}. Fix: pass read_source_lines output."
     body = lines[1:next(number for number, line in enumerate(lines) if number and line.startswith(SECTION_PREFIX))]
-    paragraphs = [paragraph for paragraph in "\n".join(body).split("\n\n") if paragraph.strip() and not paragraph.strip().startswith(IMAGE_PREFIX)]
+    paragraphs = [paragraph for paragraph in "\n".join(body).split("\n\n") if paragraph.strip() and not paragraph.strip().startswith(MARKUP_PREFIXES)]
     assert len(paragraphs) >= 2, f"{README_FILE} needs the description and one more paragraph under the title, got {len(paragraphs)}. Fix: restore it."
     first_line = next(number for number, line in enumerate(lines, start=1) if line == paragraphs[1].splitlines()[0])
     summary = {"line": first_line, "text": " ".join(line.strip() for line in paragraphs[1].splitlines())}
@@ -154,7 +154,7 @@ def project_data(root):
 def readme_data(root):
     lines = read_source_lines(root, README_FILE)
     assert lines[0].startswith(TITLE_PREFIX), f"{README_FILE} must open with a '# name' title, got {lines[0]!r}. Fix: restore the title."
-    description = next(line for line in lines[1:] if line.strip() and not line.startswith(IMAGE_PREFIX))
+    description = next(line for line in lines[1:] if line.strip() and not line.startswith(MARKUP_PREFIXES))
     limits = section_bullets(lines, LIMITS_HEADING)
     data = {
         "file": README_FILE,

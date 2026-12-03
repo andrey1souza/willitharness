@@ -1,5 +1,6 @@
 SOURCE = 'scripts/gates/repo_checks.py'
 LOGO = 'scripts/gates/logo_docs.py'
+TABLE = 'scripts/gates/top_table_docs.py'
 
 TESTS = (
     'tests/gates/test_data_statement.py',
@@ -8,6 +9,7 @@ TESTS = (
     'tests/gates/test_ignored_fixtures.py',
     'tests/gates/test_no_hand_counts.py',
     'tests/gates/test_readme_logo.py',
+    'tests/gates/test_readme_what_it_does.py',
 )
 
 MUTANTS = (
@@ -48,6 +50,17 @@ MUTANTS = (
     ('logo-link-not-required', LOGO, 'errors = [] if LOGO_LINK.search(opening) else', 'errors = [] if True else'),
     ('logo-link-searched-in-the-whole-readme', LOGO, '.split(SECTION_START, 1)[0]', ''),
     ('logo-link-without-description-accepted', LOGO, r'r"!\[[^\]]+\]\("', r'r"!\[[^\]]*\]\("'),
+    ('logo-image-without-description-accepted', LOGO, r'(?=[^>]*\balt=\"[^\"]+\")', ''),
+    ('logo-image-of-another-file-accepted', LOGO, r'(?=[^>]*\bsrc=\"" + LOGO_PATH_TEXT + r"\")', ''),
+    ('top-table-not-registered', SOURCE, 'python_floor, top_table_docs, tracked_paths) for', 'python_floor, tracked_paths) for'),
+    ('top-table-sections-not-required', TABLE, 'if top is None or commands is None:', 'if False:'),
+    ('top-table-head-not-checked', TABLE, 'if not rows or rows[0] != TOP_COLUMNS:', 'if False:'),
+    ('top-table-length-not-checked', TABLE, 'if not 1 <= len(body) <= MAX_TOP_ROWS else []', 'if False else []'),
+    ('top-table-limit-raised', TABLE, 'MAX_TOP_ROWS = 4', 'MAX_TOP_ROWS = 5'),
+    ('top-table-cells-not-checked', TABLE, 'if len(row) != len(TOP_COLUMNS):', 'if False:'),
+    ('top-table-command-not-tied', TABLE, 'elif row[1] not in documented:', 'elif False:'),
+    ('top-table-words-not-tied', TABLE, 'or row[0].rstrip(SENTENCE_END) not in documented[row[1]]:', ':'),
+    ('top-table-empty-words-accepted', TABLE, 'elif not row[0].rstrip(SENTENCE_END) or ', 'elif '),
     ('logo-file-not-required', LOGO, 'if not (root / LOGO_FILE).is_file():', 'if False:'),
     ('logo-xml-not-parsed', LOGO, 'svg = ElementTree.fromstring((root / LOGO_FILE).read_text())', 'svg = ElementTree.fromstring(f\'<svg xmlns="{SVG_NAMESPACE}"><path d="{SWIRL_PATH}"/></svg>\')'),
     ('logo-root-not-checked', LOGO, 'if svg.tag != f"{{{SVG_NAMESPACE}}}svg":', 'if False:'),
