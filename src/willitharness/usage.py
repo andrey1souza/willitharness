@@ -1,5 +1,6 @@
 import json
 import re
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -9,6 +10,7 @@ CLAUDE_TRANSCRIPT_FOLDERS = (Path(".claude") / "projects", Path(".claude-thought
 OTHER_TOOL_FOLDERS = (Path(".cursor") / "projects",)
 OTHER_TOOL_PARENTS = frozenset(folder.parent.name for folder in OTHER_TOOL_FOLDERS)
 TRANSCRIPT_PATTERN = "*/*.jsonl"
+TEMP_FOLDERS = (Path("/tmp"), Path("/private/tmp"), Path("/var/folders"), Path("/private/var/folders"))
 FOLDER_NAME_UNSAFE = re.compile(r"[^A-Za-z0-9]")
 FOLDER_NAME_FILLER = "-"
 FOLDER_NAME_LEFTOVER = re.compile(r"[^A-Za-z0-9-]")
@@ -41,6 +43,7 @@ NONE_TIME = "none"
 SCOPE_ALL = "all folders"
 SCOPE_REPO = "this repo"
 NO_COMPONENTS = "No components found."
+LEFT_OUT_LINE = "- left out: {count} sessions that ran in temp folders. They are test runs, not use."
 SCOPE_RULE = "A plugin component counts calls from every project folder. A component of this repository counts only the sessions of the project folder {folder}. This scope rule is Inferred. It is not tested on real data."
 HOOK_RULE = "A hook counts the runs whose event and matcher fit its name. Two hooks with the same name show the same count."
 PRIVACY_RULE = "The reader keeps names, counts, times and versions. It keeps no message text."
@@ -72,6 +75,7 @@ class Reading:
     read: list = field(default_factory=list)
     not_read: list = field(default_factory=list)
     seen: set = field(default_factory=set)
+    left_out: set = field(default_factory=set)
 
 
 def encoded_folder_name(root):
@@ -79,6 +83,20 @@ def encoded_folder_name(root):
     name = FOLDER_NAME_UNSAFE.sub(FOLDER_NAME_FILLER, str(root))
     assert FOLDER_NAME_LEFTOVER.search(name) is None, f"encoded_folder_name left an unsafe character in {name!r}"
     return name
+
+
+def temp_prefixes(machine_temp):
+    assert isinstance(machine_temp, Path), f"temp_prefixes needs a Path, got {machine_temp!r}."
+    prefixes = frozenset(encoded_folder_name(folder) for folder in (*TEMP_FOLDERS, machine_temp))
+    assert len(prefixes) >= len(TEMP_FOLDERS), f"temp_prefixes lost a temp folder of {TEMP_FOLDERS!r}: {prefixes!r}"
+    return prefixes
+
+
+def is_temp_folder_name(name, prefixes):
+    assert isinstance(name, str) and isinstance(prefixes, frozenset), f"is_temp_folder_name needs a name and a set of prefixes, got {name!r} and {prefixes!r}."
+    inside = any(name == prefix or name.startswith(prefix + FOLDER_NAME_FILLER) for prefix in prefixes)
+    assert inside in (True, False), f"is_temp_folder_name computed {inside!r} for {name!r}"
+    return inside
 
 
 def default_folders():
@@ -180,16 +198,22 @@ def read_folders(root, folders):
     assert isinstance(root, Path) and isinstance(folders, tuple), f"read_folders needs a Path and a tuple, got {root!r} and {folders!r}."
     reading = Reading()
     own = encoded_folder_name(root)
+    prefixes = temp_prefixes(Path(tempfile.gettempdir()).resolve())
     for folder in folders:
         if folder.parent.name in OTHER_TOOL_PARENTS:
             reading.not_read.append((folder, NOT_CLAUDE))
         elif not folder.is_dir():
             reading.not_read.append((folder, NOT_FOUND))
         else:
-            paths = sorted(folder.glob(TRANSCRIPT_PATTERN))
-            for path in paths:
-                read_transcript(reading, path, path.parent.name == own, (path.parent.name, path.stem))
-            reading.read.append((folder, len(paths)))
+            taken = 0
+            for path in sorted(folder.glob(TRANSCRIPT_PATTERN)):
+                name = path.parent.name
+                if name != own and is_temp_folder_name(name, prefixes):
+                    reading.left_out.add((name, path.stem))
+                else:
+                    read_transcript(reading, path, name == own, (name, path.stem))
+                    taken += 1
+            reading.read.append((folder, taken))
     assert len(reading.read) + len(reading.not_read) == len(folders), f"read_folders lost a folder of {folders!r}"
     return reading
 
@@ -283,7 +307,8 @@ def folder_lines(reading):
     assert isinstance(reading, Reading), f"folder_lines needs a Reading, got {reading!r}."
     lines = [f"- read: {folder} ({count} sessions)" for folder, count in reading.read]
     lines += [f"- not read: {folder} ({reason})" for folder, reason in reading.not_read]
-    assert len(lines) == len(reading.read) + len(reading.not_read), f"folder_lines lost a folder of {reading!r}"
+    lines.append(LEFT_OUT_LINE.format(count=len(reading.left_out)))
+    assert len(lines) == len(reading.read) + len(reading.not_read) + 1, f"folder_lines lost a folder of {reading!r}"
     return lines
 
 
