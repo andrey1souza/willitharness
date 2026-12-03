@@ -103,12 +103,12 @@ def hook_rows_of(tmp_path, hooks_path):
     return [row for row in rows if row[0] == "hook"]
 
 
-def test_a_hooks_file_of_another_agent_is_not_listed(tmp_path):
+def test_IN1_a_hooks_file_of_another_agent_is_not_listed(tmp_path):
     rows = hook_rows_of(tmp_path, OTHER_AGENT_HOOKS_PATH)
     assert rows == [], f"{OTHER_AGENT_HOOKS_PATH} belongs to another agent, so no component may come from it, got {rows}"
 
 
-def test_a_hooks_file_in_the_claude_layout_at_a_listed_path_is_listed(tmp_path):
+def test_IN1_a_hooks_file_in_the_claude_layout_at_a_listed_path_is_listed(tmp_path):
     rows = hook_rows_of(tmp_path, CLAUDE_HOOKS_PATH)
     assert [row[:3] for row in rows] == [["hook", CLAUDE_HOOKS_PATH, "SessionStart *"]], f"{CLAUDE_HOOKS_PATH} must give one hook, got {rows}"
 
@@ -160,3 +160,75 @@ def test_IN4_no_hook_or_script_code_is_run(tmp_path):
     os.chmod(copy / ".githooks" / "pre-commit", EXECUTABLE)
     audit_of(copy)
     assert not (copy / MARKER).exists(), "hook code ran during the audit"
+
+
+HOOKIFY_KIND = "hookify rule"
+HOOKIFY_NAME = "hookify.block.local.md"
+HOOKIFY_PATH = f".claude/{HOOKIFY_NAME}"
+OUTSIDE_TARGET = "outside/target.md"
+HOOKIFY_TEXT = "---\nname: block\nenabled: true\n---\nBlock it.\n"
+LINK_TARGET_TEXT = "text of the file behind the link " * 5
+NOT_HOOKIFY_PATHS = (".claude/hookify.md", ".claude/hookify.x.md", ".claude/hookify.local.md", ".claude/notes.x.local.md", ".claude/sub/hookify.x.local.md")
+PREDICTION_WORDS = ("symbolic link", "predicted, not verified", "ECC")
+
+
+def hookify_rows_of(folder):
+    rows, _ = components_of(audit_of(folder))
+    return [row for row in rows if row[0] == HOOKIFY_KIND]
+
+
+def link_into_claude(folder, target):
+    (folder / ".claude").mkdir(exist_ok=True)
+    (folder / HOOKIFY_PATH).symlink_to(target)
+    assert (folder / HOOKIFY_PATH).is_symlink(), f"the link {HOOKIFY_PATH} was not made under {folder}"
+
+
+def assert_link_row(rows):
+    assert len(rows) == 1 and rows[0][:4] == [HOOKIFY_KIND, HOOKIFY_PATH, HOOKIFY_NAME, ""], f"the link must be one row with no size, got {rows}"
+    assert all(word in rows[0][5] for word in PREDICTION_WORDS), f"the note must say {PREDICTION_WORDS}, got {rows[0][5]!r}"
+
+
+def test_IN5_a_hookify_rule_file_is_listed_with_the_size_of_its_text(tmp_path):
+    write_tree(tmp_path, {HOOKIFY_PATH: HOOKIFY_TEXT})
+    rows = hookify_rows_of(tmp_path)
+    assert rows == [[HOOKIFY_KIND, HOOKIFY_PATH, HOOKIFY_NAME, str(len(HOOKIFY_TEXT)), "no", ""]], f"got {rows}"
+
+
+def test_IN5_a_link_to_a_live_file_outside_the_folder_is_listed_with_no_size_and_never_read(tmp_path):
+    write_tree(tmp_path, {OUTSIDE_TARGET: LINK_TARGET_TEXT})
+    target = tmp_path / OUTSIDE_TARGET
+    target.chmod(0)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    link_into_claude(repo, target)
+    assert not os.access(target, os.R_OK), f"the target {target} can be read, so a read through the link would not fail"
+    assert_link_row(hookify_rows_of(repo))
+    report = audit_of(repo)
+    assert LINK_TARGET_TEXT not in report, f"the report of {repo} holds the text behind the link: {report!r}"
+
+
+def test_IN5_a_dead_link_is_listed_with_no_size_and_the_note(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    missing = tmp_path / "missing" / "rule.md"
+    link_into_claude(repo, missing)
+    assert not missing.exists(), f"the target {missing} exists, so the link is not dead"
+    assert_link_row(hookify_rows_of(repo))
+
+
+@pytest.mark.parametrize("path", NOT_HOOKIFY_PATHS)
+def test_IN5_a_file_that_does_not_match_the_pattern_or_sits_below_the_folder_is_not_listed(tmp_path, path):
+    write_tree(tmp_path, {path: HOOKIFY_TEXT})
+    rows = hookify_rows_of(tmp_path)
+    assert rows == [], f"{path} is not a hookify rule file directly in .claude, got {rows}"
+
+
+def test_IN5_the_report_runs_with_a_hookify_rule_and_a_link_and_proposes_nothing_for_them(tmp_path):
+    repo = tmp_path / "repo"
+    write_tree(repo, {HOOKIFY_PATH: HOOKIFY_TEXT})
+    (repo / ".claude" / "hookify.dead.local.md").symlink_to(tmp_path / "missing.md")
+    report = audit_of(repo)
+    proposals = report.split("## Proposed changes")[1].split("\n## ")[0]
+    usage = report.split("## Usage")[1].split("\n## ")[0]
+    assert "hookify" not in proposals, f"the proposals must say nothing about a hookify rule, got {proposals!r}"
+    assert f"| {HOOKIFY_KIND} | {HOOKIFY_NAME} |" in usage and "not observable" in usage, f"the usage table must list the rule as not observable, got {usage!r}"

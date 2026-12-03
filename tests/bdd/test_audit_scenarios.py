@@ -72,6 +72,15 @@ def folder_above_holds_file(world, tmp_path, path, text):
     world["above"] = (path, text)
 
 
+@given(parsers.parse('the folder has a link "{path}" to a file outside the folder with the text "{text}"'))
+def folder_has_link_to_outside_file(tmp_path, folder, path, text):
+    target = tmp_path / OUTSIDE_FOLDER / "target.md"
+    write_tree(tmp_path, {f"{OUTSIDE_FOLDER}/target.md": text})
+    (folder / path).symlink_to(target)
+    assert (folder / path).is_symlink(), f"the link {path} was not made"
+    assert target.read_text() == text, f"the target {target} lost its text"
+
+
 @given(parsers.parse('the hook script "{path}" would write the marker "{marker}" if it ran'))
 def hook_script_writes_marker(tmp_path, folder, path, marker):
     (folder / path).write_text(f"require('fs').writeFileSync('{tmp_path / marker}', 'ran');\n")
@@ -222,6 +231,20 @@ def hook_has_command_plus_script_size(world, folder, name, hooks, script):
 def components_mark_path(world, folder, path, note):
     rows = [row for row in audit_component_rows(world["report"]) if row[1] == path]
     assert [(row[3], row[5]) for row in rows] == [(str(len((folder / path).read_text())), note)], f"wrong row for {path}: {rows}"
+
+
+@then(parsers.parse('the components table lists "{kind}" "{name}" with the size of its file text'))
+def components_list_kind_with_size(world, folder, kind, name):
+    rows = [row for row in audit_component_rows(world["report"]) if row[0] == kind and row[2] == name]
+    assert len(rows) == 1, f"expected one {kind} row named {name}, got {rows}"
+    assert rows[0][3] == str(len((folder / rows[0][1]).read_text())), f"wrong size for {name}: {rows}"
+
+
+@then(parsers.parse('the components table lists "{kind}" "{name}" with no size and a note that ECC is predicted not to load it'))
+def components_list_kind_with_link_note(world, kind, name):
+    rows = [row for row in audit_component_rows(world["report"]) if row[0] == kind and row[2] == name]
+    assert len(rows) == 1, f"expected one {kind} row named {name}, got {rows}"
+    assert rows[0][3] == "" and "predicted, not verified" in rows[0][5] and "ECC" in rows[0][5], f"wrong link row for {name}: {rows}"
 
 
 @then(parsers.parse('the marker "{marker}" does not exist'))
