@@ -1,0 +1,192 @@
+{
+  "written": "2026-12-03",
+  "method": "A file walk with find, ls and jq. No willitharness command. Written after the owner decided that a hookify rule file is a component, and before the repeat run.",
+  "scope": "The scope of the first hand list, and each file .claude/hookify.NAME.local.md directly in .claude as the kind hookify rule. A link is a component with no size. The four repos of EX1.",
+  "repos": {
+    "gated-delivery": {
+      "components": [
+        {
+          "kind": "hook",
+          "path": "plugin/hooks/hooks.json",
+          "name": "PreToolUse Bash"
+        },
+        {
+          "kind": "hook",
+          "path": "plugin/hooks/hooks.json",
+          "name": "PostToolUse Edit|Write"
+        },
+        {
+          "kind": "hook",
+          "path": "plugin/hooks/hooks.json",
+          "name": "PostToolUse Skill|Bash|Task|Agent"
+        },
+        {
+          "kind": "hook",
+          "path": "plugin/hooks/hooks.json",
+          "name": "PostToolUseFailure Skill|Bash|Task|Agent"
+        },
+        {
+          "kind": "git hook",
+          "path": ".githooks/pre-commit",
+          "name": "pre-commit"
+        },
+        {
+          "kind": "git hook",
+          "path": ".githooks/pre-push",
+          "name": "pre-push"
+        },
+        {
+          "kind": "skill",
+          "path": "plugin/skills/audit-flow/SKILL.md",
+          "name": "audit-flow"
+        },
+        {
+          "kind": "skill",
+          "path": "plugin/skills/deskcheck/SKILL.md",
+          "name": "deskcheck"
+        },
+        {
+          "kind": "skill",
+          "path": "plugin/skills/issue-writing/SKILL.md",
+          "name": "issue-writing"
+        },
+        {
+          "kind": "skill",
+          "path": "plugin/skills/learn-flow/SKILL.md",
+          "name": "learn-flow"
+        },
+        {
+          "kind": "skill",
+          "path": "plugin/skills/primer/SKILL.md",
+          "name": "primer"
+        },
+        {
+          "kind": "skill",
+          "path": "plugin/skills/prod-support/SKILL.md",
+          "name": "prod-support"
+        },
+        {
+          "kind": "skill",
+          "path": "plugin/skills/prose-writing/SKILL.md",
+          "name": "prose-writing"
+        },
+        {
+          "kind": "skill",
+          "path": "plugin/skills/repo-forensics/SKILL.md",
+          "name": "repo-forensics"
+        },
+        {
+          "kind": "skill",
+          "path": "plugin/skills/senior-review-lens/SKILL.md",
+          "name": "senior-review-lens"
+        },
+        {
+          "kind": "skill",
+          "path": "plugin/skills/slice/SKILL.md",
+          "name": "slice"
+        },
+        {
+          "kind": "skill",
+          "path": "plugin/skills/spec/SKILL.md",
+          "name": "spec"
+        },
+        {
+          "kind": "skill",
+          "path": "plugin/skills/story-drift/SKILL.md",
+          "name": "story-drift"
+        },
+        {
+          "kind": "agent",
+          "path": "plugin/agents/code-reviewer.md",
+          "name": "code-reviewer.md"
+        },
+        {
+          "kind": "agent",
+          "path": "plugin/agents/scout.md",
+          "name": "scout.md"
+        },
+        {
+          "kind": "agent",
+          "path": "plugin/agents/slice-executor.md",
+          "name": "slice-executor.md"
+        },
+        {
+          "kind": "command",
+          "path": "plugin/commands/audit-harness.md",
+          "name": "audit-harness.md"
+        },
+        {
+          "kind": "command",
+          "path": "plugin/commands/bootstrap.md",
+          "name": "bootstrap.md"
+        },
+        {
+          "kind": "command",
+          "path": "plugin/commands/commit-push-pr.md",
+          "name": "commit-push-pr.md"
+        },
+        {
+          "kind": "command",
+          "path": "plugin/commands/commit.md",
+          "name": "commit.md"
+        }
+      ],
+      "outside_the_list": [
+        {
+          "path": ".cursor/hooks.json",
+          "why": "A file of another agent"
+        }
+      ]
+    },
+    "commonsense": {
+      "components": [
+        {
+          "kind": "git hook",
+          "path": ".githooks/pre-commit",
+          "name": "pre-commit"
+        },
+        {
+          "kind": "git hook",
+          "path": ".githooks/pre-push",
+          "name": "pre-push"
+        }
+      ],
+      "outside_the_list": []
+    },
+    "overwatch": {
+      "components": [
+        {
+          "kind": "hook",
+          "path": "hooks/hooks.json",
+          "name": "hooks.json"
+        },
+        {
+          "kind": "hookify rule",
+          "path": ".claude/hookify.no-blanket-staging.local.md",
+          "name": "hookify.no-blanket-staging.local.md"
+        }
+      ],
+      "outside_the_list": [
+        {
+          "path": ".codex/hooks.json",
+          "why": "A file of another agent"
+        }
+      ]
+    },
+    "zanity": {
+      "components": [
+        {
+          "kind": "git hook",
+          "path": ".githooks/pre-commit",
+          "name": "pre-commit"
+        },
+        {
+          "kind": "hookify rule",
+          "path": ".claude/hookify.no-blanket-staging.local.md",
+          "name": "hookify.no-blanket-staging.local.md"
+        }
+      ],
+      "outside_the_list": []
+    }
+  }
+}
