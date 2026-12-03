@@ -58,6 +58,7 @@ or delete candidate.
   component.
 - Audited folder: the folder that the user names. The tool treats it as read-only.
 - Free report: the report that needs no agent run and no money.
+- Paid step: a run of the real agent that the user opts in to, with a cap.
 - Proposal: a change shown as a diff or as text in the report. It is never applied.
 
 Constants: MIN_RUNS = 5. DEFAULT_REPS = 20. MAX_RETRIES = 2. MIN_PROBE_RUNS = 3.
@@ -318,6 +319,17 @@ The table is a policy, like INSURANCE_MAX_RATE. It is not a measurement. The rep
 | 7 | usage is TooFewSessions or NotObservable | Undecided | RC7 |
 | 8 | usage is Used | Keep, marked "free signal" | RC8 |
 
+## 6d. Paid step (exact)
+The paid step is the command `paid-step`. It runs the real agent on a plan, after an opt-in
+with a cap. The free audit has no path to it. Exit codes: 0 complete, 1 refused or a runner
+crashed, 2 usage error, 3 agent missing, 4 the cap stopped the plan.
+- SC1 A paid step starts only with a cap that the user gave in the same command. There is no default cap and no cap in a config file. A command with no cap exits 2 before any run.
+- SC2 The cap must be at least the worst case: arms x reps x tasks x run cap, plus probe runs x run cap. Otherwise the step refuses before any spend and prints the worst case. A timeout of 0 or less, or one that is not finite, exits 2 before any run.
+- SC3 The recorded spend of all paid steps of one audit is at most the cap. A run costs at most its run cap. A lost probe costs the run cap. A cap that stops the plan exits 4 and counts only the runs that ran.
+- SC4 The free report is the same with or without a paid step. A paid result adds a section and changes no earlier line.
+- SC5 A run that is denied or times out is recorded as unusable, and a run whose runner crashes is unusable too. A lost probe counts as timed out. The audit still prints its report. A crash exits 1.
+- SC6 An opt-in covers one paid step. It does not carry to the next step or the next session.
+
 ## 7. Run lifecycle (state machine)
 Plan states: Drafted, WorldValidated, ReachabilityChecked, Running, Complete,
 BudgetStopped, Aborted, Analyzed, Reported.
@@ -425,6 +437,7 @@ assumed fair.
 | RC1 to RC8 | BDD audit scenarios, tests, Lean theorems |
 | RO1, RO3 | BDD audit scenarios, tests, TLA+ invariants |
 | RO2, RO4 | BDD audit scenarios, tests |
+| SC1 to SC6 | BDD paid step scenarios, tests, TLA+ invariants |
 
 ## 9. Out of formal scope (be honest in every document)
 - Agent behavior (LLM output) is not formalized. It is measured.
@@ -533,6 +546,8 @@ spend stays under the stated cap.
 | ID RO4: the output folder lies outside the audited folder, and the tool refuses one inside it | A report file inside the folder would change the folder (backlog T98) |
 | Glossary: Component, Plugin, Audited folder, Free report and Proposal | The new IDs use these terms |
 | Traceability: BDD audit scenarios, tests, Lean theorems for RC1 to RC8, TLA+ invariants for RO1 and RO3 | Each ID needs its places so that the trace gate covers it (backlog T96) |
+| Section 6d and IDs SC1 to SC6: the paid step is its own command, needs a cap from the user, refuses a cap below the worst case, and spends at most the cap | The first paid run must never spend what the user did not allow (backlog T99) |
+| Glossary: Paid step. Traceability: BDD paid step scenarios, tests, TLA+ invariants for SC1 to SC6 | The trace gate covers the new IDs |
 
 ## 12. Evidence this contract rests on
 See `docs/research/04-findings-and-corrections.md` (F1 to F19) and
