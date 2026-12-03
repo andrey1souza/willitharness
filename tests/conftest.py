@@ -1,10 +1,12 @@
 import os
+import sys
 
 import pytest
 from git_environment import git_variable_names
 
 HIDE_GLOBAL_GIT_CONFIG = "GIT_CONFIG_GLOBAL"
 HIDE_SYSTEM_GIT_CONFIG = "GIT_CONFIG_NOSYSTEM"
+UV_PYTHON_VARIABLE = "UV_PYTHON"
 
 
 @pytest.fixture
@@ -29,3 +31,15 @@ def no_inherited_git_environment():
     del os.environ[HIDE_GLOBAL_GIT_CONFIG]
     del os.environ[HIDE_SYSTEM_GIT_CONFIG]
     os.environ.update(inherited)
+
+
+@pytest.fixture(autouse=True, scope="session")
+def scripts_use_the_python_of_this_run():
+    assert UV_PYTHON_VARIABLE not in os.environ or os.environ[UV_PYTHON_VARIABLE], f"{UV_PYTHON_VARIABLE} is set but empty. Fix: unset it or give it a Python path."
+    inherited = os.environ.get(UV_PYTHON_VARIABLE)
+    os.environ[UV_PYTHON_VARIABLE] = sys.executable
+    assert os.environ[UV_PYTHON_VARIABLE] == sys.executable, f"{UV_PYTHON_VARIABLE} is not the Python of this run. Rule: a script run by a test uses the Python of the test run. Fix: set it to sys.executable."
+    yield
+    del os.environ[UV_PYTHON_VARIABLE]
+    if inherited is not None:
+        os.environ[UV_PYTHON_VARIABLE] = inherited
