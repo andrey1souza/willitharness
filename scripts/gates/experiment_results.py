@@ -19,6 +19,7 @@ OWNER_BAR_OF = 10
 SHARE_MISMATCH_SUFFIX = "_share_mismatches"
 OWNER_AUTHOR = "owner"
 AGENT_AUTHOR = "agent"
+EX1_ENTRY_KEYS = ("hand", "inventory", "v0_listed")
 SKILL_KIND = "skill"
 AGENT_KIND = "agent"
 COMMAND_KIND = "command"
@@ -45,6 +46,8 @@ def ex1_summary(data):
     assert "repos" in data, f"EX1 data needs repos, got {sorted(data)}. Fix: store the repos."
     repos = data["repos"]
     entries = list(repos.values())
+    for key in EX1_ENTRY_KEYS:
+        assert all(key in entry for entry in entries), f"each EX1 repo needs the key {key}, got {[sorted(entry) for entry in entries]}. Fix: store {key} for each repo."
     hands = [set(entry["hand"]) for entry in entries]
     inventories = [set(entry["inventory"]) for entry in entries]
     pairs = list(zip(hands, inventories))
@@ -65,6 +68,7 @@ def ex1_summary(data):
 def ex1_passed(data):
     summary = ex1_summary(data)
     assert summary["repos"] > 0, f"EX1 compared no repo: {summary!r}. Fix: store the repos."
+    assert "hand_list_author" in data, f"EX1 needs the key hand_list_author, got {sorted(data)}. Fix: store the author."
     assert data["hand_list_author"] in (OWNER_AUTHOR, AGENT_AUTHOR), f"EX1 needs the hand list author owner or agent, got {data['hand_list_author']!r}. Fix: store the author."
     if summary["repos_equal"] != summary["repos"]:
         return False

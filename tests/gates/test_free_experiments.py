@@ -110,6 +110,40 @@ def test_the_runner_reads_a_hookify_rule_row_of_the_components_table():
     assert triples == ["hookify rule|.claude/hookify.a.local.md|hookify.a.local.md", "hook|hooks.json|PreToolUse"], f"both rows must be read, got {triples}"
 
 
+def drop_repo_key(key):
+    def change(result):
+        entry = next(iter(result["data"]["repos"].values()))
+        entry.pop(key)
+
+    return change
+
+
+@pytest.mark.parametrize(
+    "key,change",
+    [
+        ("hand_list_author", lambda result: result["data"].pop("hand_list_author")),
+        ("hand", drop_repo_key("hand")),
+        ("inventory", drop_repo_key("inventory")),
+        ("v0_listed", drop_repo_key("v0_listed")),
+    ],
+)
+def test_a_result_without_a_key_that_the_verdict_reads_fails_with_a_message_that_names_the_key(tmp_path, key, change):
+    root = copy_results(tmp_path)
+    edit_result(root, "EX1B", change)
+    with pytest.raises(AssertionError) as raised:
+        experiment_results.result_errors(root)
+    message = str(raised.value)
+    assert key in message and "Fix: store" in message, f"the message must name {key} and say how to fix it, got {message!r}"
+
+
+def test_the_message_for_a_missing_author_says_to_store_the_author(tmp_path):
+    root = copy_results(tmp_path)
+    edit_result(root, "EX1B", lambda result: result["data"].pop("hand_list_author"))
+    with pytest.raises(AssertionError) as raised:
+        experiment_results.result_errors(root)
+    assert "hand_list_author" in str(raised.value) and "Fix: store the author." in str(raised.value), f"got {str(raised.value)!r}"
+
+
 def test_an_absolute_home_path_in_a_result_fails(tmp_path):
     root = copy_results(tmp_path)
     edit_result(root, "EX4", lambda result: result.update({"command": HOME_LINE}))
