@@ -4,8 +4,8 @@
 v1 audits a whole harness: rules, hooks, skills, agents, commands and plugins.
 This folder holds the plan to build v1. It is a proposal. No v1 code exists yet.
 
-Source of truth: `../../contract.md` (v0.8). The IDs of the free audit are in it.
-`02-contract-v0.8.md` holds the IDs that wait for their code.
+Source of truth: `../../contract.md` (v0.8). The IDs of the free audit and of the paid step are in it.
+`02-contract-v0.8.md` holds the rule for an ID that waits for its code.
 
 ## Base
 The free audit command is on main (backlog task T84).
@@ -21,7 +21,7 @@ The paid spend is the sum of the worst cases in `05-experiments.md`. No paid run
 | Order | File | What it answers |
 |---|---|---|
 | 1 | `01-goals-and-scope.md` | The four goals, what v1 does and skips, success criteria |
-| 2 | `02-contract-v0.8.md` | The IDs that wait for their code |
+| 2 | `02-contract-v0.8.md` | How an ID waits for its code |
 | 3 | `03-formal-model.md` | The TLA+ model of the audit pipeline and the Lean tables |
 | 4 | `04-simulation-spike.md` | A time-boxed spike on deterministic simulation, with go and no-go |
 | 5 | `05-experiments.md` | Experiments on four real repositories, free first, paid last |

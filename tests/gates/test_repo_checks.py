@@ -3,6 +3,7 @@ import json
 import audit_docs
 import formal_checks
 import hook_checks
+import paid_docs
 import plan_checks
 import plugin_checks
 import repo_checks
@@ -14,7 +15,7 @@ TABLE_HEAD = "# Mistakes\n\n## Mistakes caught by a rule\n\n| Mistake | Category
 TABLE_TAIL = "\n## Mistakes with no rule yet\n"
 GOOD_ROW = "| m | c | r | `tests/gates/test_x.py::test_x` |\n"
 TEST_FILE = "def test_x():\n    assert True\n"
-FILE_CHECKS = {name: check for name, check in repo_checks.CHECKS.items() if name not in ("mutant-tables", "mutant-platforms", "trace-pending", "paid-gate-target", "no-tracked-generated", "no-ignored-fixtures", "contract-sentences", "docs_freshness", "no-hand-counts", "readme-data-statement", "integrate-source-never-forces", "pr-text-self-contained", "failure-messages", "result-detector", *workflow_checks.CHECKS, *formal_checks.CHECKS, *hook_checks.CHECKS, *plan_checks.CHECKS, *plugin_checks.CHECKS, *audit_docs.CHECKS, *tracked_paths.CHECKS)}
+FILE_CHECKS = {name: check for name, check in repo_checks.CHECKS.items() if name not in ("mutant-tables", "mutant-platforms", "trace-pending", "paid-gate-target", "no-tracked-generated", "no-ignored-fixtures", "contract-sentences", "docs_freshness", "no-hand-counts", "readme-data-statement", "integrate-source-never-forces", "pr-text-self-contained", "failure-messages", "result-detector", *workflow_checks.CHECKS, *formal_checks.CHECKS, *hook_checks.CHECKS, *plan_checks.CHECKS, *plugin_checks.CHECKS, *audit_docs.CHECKS, *paid_docs.CHECKS, *tracked_paths.CHECKS)}
 GOOD_README = (
     "# t\n\n## Limits of isolation\n"
     "Effect runs use Claude's own sandbox and have no network. Guard runs use macOS `sandbox-exec` and their network is open. The Linux sandbox path is untested.\n"

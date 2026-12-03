@@ -1,7 +1,7 @@
-# 02. Contract: IDs that wait for their code
+# 02. Contract: how IDs wait for their code
 
-This file holds the IDs that are not in the contract yet. The contract is at v0.8 (`../../contract.md`).
-The IDs of the free audit are in the contract. The IDs of the paid step stay here until task T99 builds the paid command.
+This file holds the rule for an ID that has no code yet. The contract is at v0.8 (`../../contract.md`).
+It holds the IDs of the free audit and of the paid step. No ID waits here now.
 
 ## The choice: keep a proposal here until its code exists
 Option A is a section marked "Proposed" in `../../contract.md`. Option B keeps the proposal in this folder.
@@ -15,28 +15,6 @@ Verified reasons, from `scripts/gates/trace_check.py` and `scripts/gates/docs_fr
 
 The cost of option B: a definition sits here until its task lands. The plan gate (`scripts/gates/plan_checks.py`) fails when an ID is in both places with different text.
 The implementing task moves its IDs from this file to the contract and deletes them here.
-
-## Terms
-| Term | Meaning |
-|---|---|
-| Paid step | A run of the real agent that the user opts in to, with a cap |
-
-## Proposed IDs
-| ID | Statement |
-|---|---|
-| SC1 | A paid step starts only with a cap that the user gave in the same command. There is no default cap and no cap in a config file |
-| SC2 | The cap must be at least the worst case: arms x reps x tasks x run cap, plus probes. Otherwise the step refuses before any spend |
-| SC3 | The recorded spend of all paid steps of one audit is at most the cap |
-| SC4 | The free report is the same with or without a paid step. A paid result adds a section and changes no earlier line |
-| SC5 | A run that is denied or times out is recorded as unusable. The audit still prints its report |
-| SC6 | An opt-in covers one paid step. It does not carry to the next step or the next session |
-
-Verified: the code of the paid command does not exist. `src/willitharness/cli.py` has no paid command. The spend gate (`src/willitharness/spend_gate.py`) and the TLA+ model hold the rules as a library only.
-
-## Where each ID must appear when it enters the contract
-| ID group | Where it must appear |
-|---|---|
-| SC1 to SC6 | BDD features, tests, TLA+ invariants |
 
 ## Open assumptions
 - MIN_USAGE_SESSIONS has no value. Experiment EX2 in `05-experiments.md` sets it from data. Until then US2 prints "unobserved" only.
