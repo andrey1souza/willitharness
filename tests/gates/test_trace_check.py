@@ -4,9 +4,14 @@ from pathlib import Path
 import pytest
 
 import trace_check
+from repo_files import contract_text, features_without_tags
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CONTRACT_ID_COUNT = 66
+CONTRACT_ID_COUNT = 91
+FREE_AUDIT_IDS = ("IN1", "IN2", "IN3", "IN4", "US1", "US2", "US3", "US4", "RD1", "RD2", "PC1", "PC2", "PC3", "RC1", "RC2", "RC3", "RC4", "RC5", "RC6", "RC7", "RC8", "RO1", "RO2", "RO3", "RO4")
+PAID_STEP_IDS = ("SC1", "SC2", "SC3", "SC4", "SC5", "SC6")
+LEAN_IDS = frozenset(f"RC{number}" for number in range(1, 9))
+TLA_IDS = frozenset({"RO1", "RO3"})
 REMOVED_ID = "S2"
 MINI_CONTRACT = (
     "## 8. Traceability\n| ID group | Where it must appear |\n|---|---|\n"
@@ -111,3 +116,25 @@ def test_a_test_name_inside_a_string_does_not_cover_an_id(tmp_path):
     (tmp_path / "test_a.py").write_text('TEXT = "def test_S2_fake():\\n    pass"\n\n\ndef test_V1_real():\n    assert True\n')
     names = trace_check.collected_test_names(tmp_path)
     assert names == {"V1_real"}, f"only the real function may count, got {names}"
+
+
+def test_each_free_audit_id_is_in_the_table_with_its_places():
+    required = trace_check.required_places(contract_text())
+    missing = [name for name in FREE_AUDIT_IDS if name not in required]
+    assert not missing, f"the table lacks {missing}. Rule: an ID whose code exists is in the traceability table. Fix: add a row for each."
+    assert all({"features", "tests"} <= required[name] for name in FREE_AUDIT_IDS if name != "RD2"), f"each ID but RD2 needs BDD and tests, got {required}"
+    assert {name for name in FREE_AUDIT_IDS if "lean" in required[name]} == LEAN_IDS, f"only RC1 to RC8 need Lean, got {required}"
+    assert {name for name in FREE_AUDIT_IDS if "tla" in required[name]} == TLA_IDS, f"only RO1 and RO3 have TLA+ operators, got {required}"
+
+
+def test_an_id_of_the_paid_step_stays_out_of_the_table_until_its_command_exists():
+    required = trace_check.required_places(contract_text())
+    present = [name for name in PAID_STEP_IDS if name in required]
+    assert not present, f"{present} are in the table, but the paid step is not built. Rule: an ID enters the table when its code exists (task T99)."
+
+
+def test_a_free_audit_id_with_no_feature_tag_fails_the_gate_on_the_repository(tmp_path, capsys):
+    features = features_without_tags(tmp_path / "features", FREE_AUDIT_IDS)
+    code, output = run_gate(capsys, ["--features", str(features)])
+    assert code == trace_check.EXIT_GAPS, f"expected exit {trace_check.EXIT_GAPS}, got {code}; output {output!r}"
+    assert all(f"trace-check: missing {name} in features" in output for name in FREE_AUDIT_IDS), f"each free audit ID must be reported, got {output!r}"

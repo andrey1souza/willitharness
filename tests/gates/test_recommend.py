@@ -17,6 +17,10 @@ PLUGIN_REPO = "plugin-repo"
 EXIT_USAGE = 2
 APPLY_WORDS = ("apply", "apply-proposal", "accept", "fix")
 ALL_EVIDENCE = (None, *ArmVerdict)
+NO_MEASUREMENT = (None, ArmVerdict.INCONCLUSIVE)
+MEASURED_KEEP = (ArmVerdict.KEEP_COMPONENT, ArmVerdict.INSURANCE_KEEP)
+FLAGS = (True, False)
+NO_SIGNAL_USAGE = (Usage.TOO_FEW_SESSIONS, Usage.NOT_OBSERVABLE)
 TABLE = (
     (lambda u, b, d, e: e is ArmVerdict.DELETE_CANDIDATE, Recommendation.REMOVE),
     (lambda u, b, d, e: e is ArmVerdict.REPLACE_WITH_PROMPT, Recommendation.SHRINK),
@@ -43,7 +47,7 @@ def proposed_section(root, homes=()):
     return report.split("## Proposed changes")[1].split("## Prose")[0]
 
 
-def test_recommend_follows_the_table_on_every_input_and_is_total():
+def test_RC1_recommend_follows_the_table_on_every_input_and_is_total():
     inputs = list(product(Usage, (True, False), (True, False), ALL_EVIDENCE))
     assert len(inputs) == len(Usage) * 2 * 2 * len(ALL_EVIDENCE), f"got {len(inputs)} inputs. Fix: cover every usage, flag and evidence value."
     for usage, backed, duplicate, evidence in inputs:
@@ -53,13 +57,50 @@ def test_recommend_follows_the_table_on_every_input_and_is_total():
         assert recommend(usage, backed, duplicate, evidence).free_signal is last_row, f"{usage}, {backed}, {duplicate}, {evidence} marked wrongly"
 
 
-def test_a_measured_delete_candidate_gives_remove_even_for_a_script_backed_rule():
+def test_RC2_a_measured_delete_candidate_gives_remove_even_for_a_script_backed_rule():
     for usage in Usage:
         got = recommend(usage, True, False, ArmVerdict.DELETE_CANDIDATE)
         assert got.value is Recommendation.REMOVE and not got.free_signal, f"{usage} gave {got}"
 
 
-def test_a_duplicate_gets_a_diff_that_deletes_the_duplicate_line(tmp_path):
+def test_RC3_a_measured_replace_with_prompt_gives_shrink():
+    for usage, backed, duplicate in product(Usage, FLAGS, FLAGS):
+        got = recommend(usage, backed, duplicate, ArmVerdict.REPLACE_WITH_PROMPT)
+        assert got.value is Recommendation.SHRINK and not got.free_signal, f"{usage}, {backed}, {duplicate} gave {got}. Fix: a measured ReplaceWithPrompt gives Shrink."
+
+
+def test_RC4_a_measured_keep_gives_keep_and_no_free_signal_overrides_it():
+    for usage, backed, duplicate, evidence in product(Usage, FLAGS, FLAGS, MEASURED_KEEP):
+        got = recommend(usage, backed, duplicate, evidence)
+        assert got.value is Recommendation.KEEP and not got.free_signal, f"{usage}, {backed}, {duplicate}, {evidence} gave {got}. Fix: a measured keep beats every free signal."
+
+
+def test_RC5_a_duplicate_gives_shrink_when_no_measurement_decides():
+    for usage, backed, evidence in product(Usage, FLAGS, NO_MEASUREMENT):
+        got = recommend(usage, backed, True, evidence)
+        assert got.value is Recommendation.SHRINK and not got.free_signal, f"{usage}, {backed}, {evidence} gave {got}. Fix: a duplicate gives Shrink."
+
+
+def test_RC6_a_script_backed_unique_rule_gives_replace_by_script_when_no_measurement_decides():
+    for usage, evidence in product(Usage, NO_MEASUREMENT):
+        got = recommend(usage, True, False, evidence)
+        assert got.value is Recommendation.REPLACE_BY_SCRIPT and not got.free_signal, f"{usage}, {evidence} gave {got}. Fix: a script-backed rule gives ReplaceByScript."
+
+
+def test_RC7_unobserved_gives_remove_and_too_few_sessions_or_an_unobservable_kind_gives_undecided():
+    for evidence in NO_MEASUREMENT:
+        assert recommend(Usage.UNOBSERVED, False, False, evidence).value is Recommendation.REMOVE, f"Unobserved with {evidence} must give Remove."
+        for usage in NO_SIGNAL_USAGE:
+            assert recommend(usage, False, False, evidence).value is Recommendation.UNDECIDED, f"{usage} with {evidence} must give Undecided, never Remove."
+
+
+def test_RC8_used_unique_and_not_script_backed_gives_keep_marked_as_a_free_signal():
+    for evidence in NO_MEASUREMENT:
+        got = recommend(Usage.USED, False, False, evidence)
+        assert got.value is Recommendation.KEEP and got.free_signal, f"Used, unique, not script-backed, {evidence} gave {got}. Fix: Keep, marked as a free signal."
+
+
+def test_PC3_a_duplicate_gets_a_diff_that_deletes_the_duplicate_line(tmp_path):
     write_tree(tmp_path, {"CLAUDE.md": f"- {LONG_LINE}\n- {PLAIN_RULE}\n", ".claude/rules/b.md": f"- {LONG_LINE}\n"})
     section = proposed_section(tmp_path)
     assert "### Edit CLAUDE.md" in section and f"-- {LONG_LINE}" in section, f"got {section!r}"
@@ -103,7 +144,7 @@ def test_a_line_before_a_deleted_rule_that_holds_a_form_feed_keeps_the_line_numb
     assert "- line 2:" in section and "No newline at end of file" not in section, f"the rule is line 2 and the file ends with a newline: {section!r}"
 
 
-def test_a_script_backed_rule_is_replaced_by_a_pointer_to_its_script(tmp_path):
+def test_PC3_a_script_backed_rule_is_replaced_by_a_pointer_to_its_script(tmp_path):
     write_tree(tmp_path, {"CLAUDE.md": f"- {SCRIPT_RULE}\n", "scripts/check.sh": SCRIPT_BODY})
     section = proposed_section(tmp_path)
     assert f"-- {SCRIPT_RULE}" in section and "+- See `scripts/check.sh`." in section, f"got {section!r}"
@@ -115,13 +156,13 @@ def test_a_script_backed_rule_after_a_form_feed_line_is_replaced_on_its_own_line
     assert f"-- {SCRIPT_RULE}" in section and "+- See `scripts/check.sh`." in section, f"got {section!r}"
 
 
-def test_any_other_prose_gets_no_rewrite(tmp_path):
+def test_PC3_any_other_prose_gets_no_rewrite(tmp_path):
     write_tree(tmp_path, {"CLAUDE.md": f"- {PLAIN_RULE}\n- Never use `pkill`.\n"})
     section = proposed_section(tmp_path)
     assert "### Edit" not in section and "```diff" not in section, f"got {section!r}"
 
 
-def test_a_recommendation_from_free_signals_only_is_marked_and_a_measured_one_is_not(tmp_path, empty_home):
+def test_RC8_a_recommendation_from_free_signals_only_is_marked_and_a_measured_one_is_not(tmp_path, empty_home):
     repo = tmp_path / "repo"
     write_tree(repo, {".claude/skills/a/SKILL.md": "Skill text.\n"})
     write_session(empty_home, encoded_folder_name(repo.resolve()), "s1", [skill_call("toolu_1", "a", 1)])
@@ -134,7 +175,7 @@ def test_a_recommendation_from_free_signals_only_is_marked_and_a_measured_one_is
 
 
 @pytest.mark.parametrize("word", APPLY_WORDS)
-def test_no_command_applies_a_proposal(capsys, tmp_path, word):
+def test_RO3_no_command_applies_a_proposal(capsys, tmp_path, word):
     write_tree(tmp_path, {"CLAUDE.md": f"- {SCRIPT_RULE}\n", "scripts/check.sh": SCRIPT_BODY})
     before = file_hashes_of(tmp_path)
     code, _, err = run_cli(capsys, [word, str(tmp_path)])

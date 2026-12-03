@@ -1,6 +1,6 @@
-# willitharness: Lean 4 proofs (contract v0.7)
+# willitharness: Lean 4 proofs (contract v0.8)
 
-Proves the logic layer of `docs/contract.md` (v0.7). It does not prove the numeric code or any agent behavior. See "Not proven".
+Proves the logic layer of `docs/contract.md` (v0.8). It does not prove the numeric code or any agent behavior. See "Not proven".
 
 ## Toolchain (measured)
 - The Lean version is pinned in `lean-toolchain`.
@@ -109,14 +109,14 @@ lean runs                                                          exit 0       
 lake build (proven libraries)                                      exit 0, 0 warnings                       exit 0, 0 warnings [OK]
 no sorry, axiom declaration or native_decide                       none                                     none [OK]
 #print axioms covers every theorem, standard axioms only           all reported, none disallowed            130 of 130 reported, disallowed: none [OK]
-decision_table.json matches an independent reading of contract v0.7 45 rows, complete, 0 differences         45 rows, complete=True, differences: 0 [OK]
-effect_table.json matches an independent reading of contract v0.7  12 rows, complete, 0 differences         12 rows, complete=True, differences: 0 [OK]
-probe_table.json matches an independent reading of contract v0.7   140 rows, complete, 0 differences        140 rows, complete=True, differences: 0 [OK]
-guard_table.json matches an independent reading of contract v0.7   30 rows, complete, 0 differences         30 rows, complete=True, differences: 0 [OK]
-reported_table.json matches an independent reading of contract v0.7 54 rows, complete, 0 differences         54 rows, complete=True, differences: 0 [OK]
-arms_table.json matches an independent reading of contract v0.7    32 rows, complete, 0 differences         32 rows, complete=True, differences: 0 [OK]
-placebo_table.json matches an independent reading of contract v0.7 128 rows, complete, 0 differences        128 rows, complete=True, differences: 0 [OK]
-recommendation_table.json matches an independent reading of contract v0.7 96 rows, complete, 0 differences         96 rows, complete=True, differences: 0 [OK]
+decision_table.json matches an independent reading of contract v0.8 45 rows, complete, 0 differences         45 rows, complete=True, differences: 0 [OK]
+effect_table.json matches an independent reading of contract v0.8  12 rows, complete, 0 differences         12 rows, complete=True, differences: 0 [OK]
+probe_table.json matches an independent reading of contract v0.8   140 rows, complete, 0 differences        140 rows, complete=True, differences: 0 [OK]
+guard_table.json matches an independent reading of contract v0.8   30 rows, complete, 0 differences         30 rows, complete=True, differences: 0 [OK]
+reported_table.json matches an independent reading of contract v0.8 54 rows, complete, 0 differences         54 rows, complete=True, differences: 0 [OK]
+arms_table.json matches an independent reading of contract v0.8    32 rows, complete, 0 differences         32 rows, complete=True, differences: 0 [OK]
+placebo_table.json matches an independent reading of contract v0.8 128 rows, complete, 0 differences        128 rows, complete=True, differences: 0 [OK]
+recommendation_table.json matches an independent reading of contract v0.8 96 rows, complete, 0 differences         96 rows, complete=True, differences: 0 [OK]
 every deliberately wrong theorem fails                             build fails, each wrong theorem has an error exit 1, 30 wrong theorems, not failing: none [OK]
 ```
 

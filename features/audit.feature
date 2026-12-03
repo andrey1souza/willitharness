@@ -1,0 +1,263 @@
+Feature: Audit of a harness
+  The free audit reads an audited folder and prints one report. It needs no agent
+  run and no money. It writes nothing to the audited folder.
+
+  Background:
+    Given an empty home
+
+  @IN1
+  Scenario: The inventory reads a fixed list of paths and never a worktree copy
+    Given a copy of the audit fixture "plugin-repo"
+    And the folder has the file ".claude/worktrees/agent-1/plugin/agents/copy.md" with the text "A copy."
+    When I audit the folder
+    Then the components table lists the path "plugin/skills/alpha/SKILL.md"
+    And the components table lists no path with "worktrees"
+    And the components table lists no path with "notes/SKILL.md"
+
+  @IN2
+  Scenario: The size of a component is the characters of its file text
+    Given a copy of the audit fixture "plugin-repo"
+    When I audit the folder
+    Then the component "plugin/skills/alpha/SKILL.md" has the size of its file text
+    And the hook "PreToolUse Bash" has the size of the command of "plugin/hooks/hooks.json" plus the script "plugin/hooks/guard-bash.mjs"
+
+  @IN3
+  Scenario: A hooks file in another layout is listed as unsupported format
+    Given a copy of the audit fixture "registry-repo"
+    When I audit the folder
+    Then the components table marks "hooks/hooks.json" as "unsupported format" with the size of its file text
+
+  @IN4
+  Scenario: The inventory runs no code of the audited folder
+    Given a copy of the audit fixture "plugin-repo"
+    And the hook script "plugin/hooks/guard-bash.mjs" would write the marker "ran.txt" if it ran
+    When I audit the folder
+    Then the marker "ran.txt" does not exist
+
+  @US1
+  Scenario: Usage counts the events of the sessions that ran inside the audited folder
+    Given the folder has the file ".claude/skills/local/SKILL.md" with the text "Skill text."
+    And a session "s1" of the audited folder calls the skill "local" on day 2
+    And a session "s2" of the audited folder calls the skill "local" on day 5
+    And a session "s3" of another project calls the skill "local" on day 7
+    When I audit the folder
+    Then the usage row of "local" shows 2 calls and 2 sessions from day 2 to day 5
+
+  @US2
+  Scenario: A component with no events is unobserved and never unused
+    Given the folder has the file ".claude/skills/local/SKILL.md" with the text "Skill text."
+    And the folder has the file ".claude/skills/idle/SKILL.md" with the text "Idle text."
+    And a session "s1" of the audited folder calls the skill "local" on day 2
+    And a session "s2" of the audited folder calls the skill "local" on day 4
+    When I audit the folder
+    Then the usage row of "idle" says "unobserved in 2 sessions"
+    And the report does not say "unused"
+
+  @US3
+  Scenario: The usage reader keeps no message text
+    Given the folder has the file ".claude/skills/local/SKILL.md" with the text "Skill text."
+    And a session "s1" of the audited folder calls the skill "local" on day 2
+    When I audit the folder
+    Then the report holds none of the private text of the sessions
+
+  @US4
+  Scenario: A line that cannot be read is counted and the audit goes on
+    Given the folder has the file ".claude/skills/local/SKILL.md" with the text "Skill text."
+    And a session "s1" of the audited folder calls the skill "local" on day 2
+    And the session "s1" of the audited folder also holds the line "not json {"
+    And the session "s1" of the audited folder also holds the line "[1, 2]"
+    When I audit the folder
+    Then the usage row of "local" shows 1 calls and 1 sessions from day 2 to day 2
+    And the report says "2 unreadable lines"
+
+  @RD1
+  Scenario: A sentence that is equal in two components is a duplicate
+    Given the folder has the file "CLAUDE.md" with the text "- Always run the full test suite before you push."
+    And the folder has the file "plugin/agents/r.md" with the text "  ALWAYS RUN THE FULL TEST SUITE BEFORE YOU PUSH.  "
+    When I audit the folder
+    Then the report says "- "always run the full test suite before you push." is in: CLAUDE.md, plugin/agents/r.md"
+
+  @RD1
+  Scenario: A rule that names a script that exists is script-backed
+    Given the folder has the file "CLAUDE.md" with the text "- Run `scripts/check.sh` before every commit."
+    And the folder has the file "scripts/check.sh" with the text "echo ok"
+    When I audit the folder
+    Then the report says "Script-backed rules:"
+    And the report says "CLAUDE.md:1"
+
+  @RD2
+  Scenario Outline: The free report never says that a component is the same as prompting
+    Given a copy of the audit fixture "<fixture>"
+    When I audit the folder
+    Then the report does not say "same as prompting"
+
+    Examples:
+      | fixture      |
+      | plugin-repo  |
+      | agents-only  |
+
+  @PC1
+  Scenario: The prose cost of a component is its size and its load class
+    Given the folder has the file "CLAUDE.md" with the text "- Rule one here."
+    And the folder has the file "plugin/agents/r.md" with the text "Agent text."
+    When I audit the folder
+    Then the prose section lists "CLAUDE.md" as "instruction", "always loaded" with the size of its file text
+    And the prose section lists "plugin/agents/r.md" as "agent", "on demand" with the size of its file text
+
+  @PC2
+  Scenario: The shares of the sources add up to the whole
+    Given the folder has the file "CLAUDE.md" with the text "- Rule one here."
+    And the folder has the file "plugin/agents/r.md" with the text "Agent text."
+    And the folder has the file "plugin/commands/c.md" with the text "A command."
+    When I audit the folder
+    Then the shares of the prose sources add up to the total
+
+  @PC2
+  Scenario: A user-level file has its own line and is not in the total
+    Given the folder has the file "CLAUDE.md" with the text "- Rule one here."
+    And the folder above holds the file "CLAUDE.md" with the text "- A user-level rule."
+    When I audit the folder with the folder above as the ceiling
+    Then the prose section lists the file above on its own line
+    And the prose total counts only the files of the audited folder
+
+  @PC3
+  Scenario: A duplicate gets a proposal that deletes the copy
+    Given the folder has the file "CLAUDE.md" with the text "- Always run the full test suite before you push."
+    And the folder has the file "plugin/agents/r.md" with the text "- Always run the full test suite before you push."
+    When I audit the folder
+    Then the proposed changes say "Delete this copy."
+
+  @PC3
+  Scenario: A script-backed rule gets a proposal that points to its script
+    Given the folder has the file "CLAUDE.md" with the text "- Run `scripts/check.sh` before every commit."
+    And the folder has the file "scripts/check.sh" with the text "echo ok"
+    When I audit the folder
+    Then the proposed changes say "+- See `scripts/check.sh`."
+
+  @PC3
+  Scenario: Any other prose gets no rewrite
+    Given the folder has the file "CLAUDE.md" with the text "- Keep every function short and clear."
+    When I audit the folder
+    Then the proposed changes hold no diff
+
+  @RC1
+  Scenario: Every input gives one recommendation and the same one each time
+    When I ask for the recommendation of every input twice
+    Then every input has one recommendation and both answers are equal
+
+  @RC2
+  Scenario Outline: A measured DeleteCandidate gives Remove
+    Given a component with usage "<usage>", backing "<backing>", duplicate "<duplicate>" and evidence "DeleteCandidate"
+    Then the recommendation is "Remove"
+
+    Examples:
+      | usage         | backing      | duplicate |
+      | Used          | ScriptBacked | Duplicate |
+      | TooFewSessions | NoScript    | Unique    |
+
+  @RC3
+  Scenario Outline: A measured ReplaceWithPrompt gives Shrink
+    Given a component with usage "<usage>", backing "<backing>", duplicate "<duplicate>" and evidence "ReplaceWithPrompt"
+    Then the recommendation is "Shrink"
+
+    Examples:
+      | usage      | backing      | duplicate |
+      | Unobserved | ScriptBacked | Unique    |
+      | Used       | NoScript     | Duplicate |
+
+  @RC4
+  Scenario Outline: A measured keep gives Keep and no free signal overrides it
+    Given a component with usage "<usage>", backing "<backing>", duplicate "<duplicate>" and evidence "<evidence>"
+    Then the recommendation is "Keep"
+    And the recommendation is not marked as a free signal
+
+    Examples:
+      | usage      | backing      | duplicate | evidence       |
+      | Unobserved | ScriptBacked | Duplicate | KeepComponent  |
+      | Unobserved | ScriptBacked | Duplicate | InsuranceKeep  |
+
+  @RC5
+  Scenario Outline: A duplicate gives Shrink when no measurement decides
+    Given a component with usage "<usage>", backing "<backing>", duplicate "Duplicate" and evidence "<evidence>"
+    Then the recommendation is "Shrink"
+
+    Examples:
+      | usage      | backing      | evidence     |
+      | Unobserved | ScriptBacked | NotTested    |
+      | Used       | NoScript     | Inconclusive |
+
+  @RC6
+  Scenario Outline: A script-backed rule gives ReplaceByScript when no measurement decides
+    Given a component with usage "<usage>", backing "ScriptBacked", duplicate "Unique" and evidence "<evidence>"
+    Then the recommendation is "ReplaceByScript"
+
+    Examples:
+      | usage      | evidence     |
+      | Used       | NotTested    |
+      | Unobserved | Inconclusive |
+
+  @RC7
+  Scenario Outline: Unobserved gives Remove and too few sessions or an unobservable kind gives Undecided
+    Given a component with usage "<usage>", backing "NoScript", duplicate "Unique" and evidence "NotTested"
+    Then the recommendation is "<value>"
+
+    Examples:
+      | usage          | value     |
+      | Unobserved     | Remove    |
+      | TooFewSessions | Undecided |
+      | NotObservable  | Undecided |
+
+  @RC8
+  Scenario: Used, unique and not script-backed gives Keep as a free signal
+    Given a component with usage "Used", backing "NoScript", duplicate "Unique" and evidence "NotTested"
+    Then the recommendation is "Keep"
+    And the recommendation is marked as a free signal
+
+  @RO1
+  Scenario Outline: The audit leaves every file and the file list of the folder equal
+    Given a copy of the audit fixture "<fixture>"
+    When I audit the folder
+    Then the folder has the same files and hashes as before
+
+    Examples:
+      | fixture       |
+      | plugin-repo   |
+      | agents-only   |
+      | masked        |
+      | registry-repo |
+
+  @RO2
+  Scenario: The free audit starts no process and opens no network connection
+    When I audit every fixture folder with a trap on processes and connections
+    Then the trap never fired
+
+  @RO3
+  Scenario Outline: The tool offers no command that applies a proposal
+    Given the folder has the file "CLAUDE.md" with the text "- Run `scripts/check.sh` before every commit."
+    And the folder has the file "scripts/check.sh" with the text "echo ok"
+    When I run the command "<word>" on the folder
+    Then the command fails with exit code 2
+    And the message says "unknown command"
+    And the folder has the same files and hashes as before
+
+    Examples:
+      | word           |
+      | apply          |
+      | apply-proposal |
+      | accept         |
+      | fix            |
+
+  @RO4
+  Scenario: An output file inside the audited folder is refused
+    Given a copy of the audit fixture "plugin-repo"
+    When I audit the folder with the output file "out/report.md" inside it
+    Then the command fails with exit code 1
+    And the message says "RO4"
+    And the folder has the same files and hashes as before
+
+  @RO4
+  Scenario: An output file outside the audited folder gets the report
+    Given a copy of the audit fixture "plugin-repo"
+    When I audit the folder with an output file outside it
+    Then the command succeeds
+    And the output file holds the report that the command printed

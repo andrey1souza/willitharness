@@ -36,7 +36,7 @@ def backed_of(section):
     return section.split(BACKED)[1] if BACKED in section else ""
 
 
-def test_each_prose_file_is_listed_with_its_characters_and_load_class(tmp_path):
+def test_PC1_each_prose_file_is_listed_with_its_characters_and_load_class(tmp_path):
     write_tree(tmp_path, {"CLAUDE.md": "- Rule one here.\n", ".claude/rules/a.md": "---\npaths: x\n---\nA rule.\n", ".claude/rules/b.md": "Plain rule.\n", "plugin/agents/r.md": "Agent text.\n"})
     section, _ = prose_of(tmp_path)
     found = {line["path"]: (line["kind"], line["loads"], int(line["chars"])) for line in source_lines(section)}
@@ -49,7 +49,7 @@ def test_each_prose_file_is_listed_with_its_characters_and_load_class(tmp_path):
     assert found == expected, f"got {found}"
 
 
-def test_the_shares_of_the_sources_add_up_to_the_whole_in_integers(tmp_path):
+def test_PC2_the_shares_of_the_sources_add_up_to_the_whole_in_integers(tmp_path):
     write_tree(tmp_path, {"CLAUDE.md": "x" * 70, "plugin/agents/r.md": "y" * 30, "plugin/commands/c.md": "z" * 33})
     section, _ = prose_of(tmp_path)
     always, on_demand, total, count = map(int, TOTAL.search(section).groups())
@@ -60,7 +60,7 @@ def test_the_shares_of_the_sources_add_up_to_the_whole_in_integers(tmp_path):
         assert int(line["tenths"]) * 10 + int(line["frac"]) == int(line["chars"]) * SHARE_SCALE // total, f"wrong share in {line.string}"
 
 
-def test_a_user_level_file_is_a_separate_line_and_not_in_the_total(tmp_path):
+def test_PC2_a_user_level_file_is_a_separate_line_and_not_in_the_total(tmp_path):
     repo = tmp_path / "repo"
     write_tree(tmp_path, {"CLAUDE.md": "u" * 40})
     write_tree(repo, {"CLAUDE.md": "r" * 10})
@@ -69,7 +69,7 @@ def test_a_user_level_file_is_a_separate_line_and_not_in_the_total(tmp_path):
     assert f"{tmp_path.resolve()}/CLAUDE.md: 40 characters" in section, f"got {section!r}"
 
 
-def test_a_sentence_equal_after_trimming_and_lower_casing_in_two_components_lists_both(tmp_path):
+def test_RD1_a_sentence_equal_after_trimming_and_lower_casing_in_two_components_lists_both(tmp_path):
     write_tree(tmp_path, {"CLAUDE.md": f"- {LONG_A}\n", "plugin/agents/r.md": f"  {LONG_A.upper()}  \n"})
     section, _ = prose_of(tmp_path)
     assert listed_duplicates(section) == {LONG_A.lower(): ["CLAUDE.md", "plugin/agents/r.md"]}, f"got {section!r}"
@@ -121,7 +121,7 @@ def test_a_sentence_is_not_split_after_an_abbreviation():
             assert prose_sentences_of(text) == [text.lower()], f"split after {abbreviation} before {follower}: {prose_sentences_of(text)}"
 
 
-def test_a_rule_naming_a_script_that_exists_is_script_backed_and_a_missing_script_is_not(tmp_path):
+def test_RD1_a_rule_naming_a_script_that_exists_is_script_backed_and_a_missing_script_is_not(tmp_path):
     write_tree(tmp_path, {"CLAUDE.md": "- Run `scripts/check.sh` before every commit.\n- Run `scripts/gone.sh` before every release.\n", "scripts/check.sh": "echo ok\n"})
     section, _ = prose_of(tmp_path)
     backed = backed_of(section)
@@ -129,7 +129,7 @@ def test_a_rule_naming_a_script_that_exists_is_script_backed_and_a_missing_scrip
     assert "CLAUDE.md:2" not in backed and "gone.sh" not in backed, f"a missing script was listed: {section!r}"
 
 
-def test_the_free_report_never_says_a_component_is_the_same_as_prompting(tmp_path):
+def test_RD2_the_free_report_never_says_a_component_is_the_same_as_prompting(tmp_path):
     for name in (PLUGIN_REPO, AGENTS_ONLY):
         copy = copy_audit_fixture(tmp_path, name)
         _, report = prose_of(copy)

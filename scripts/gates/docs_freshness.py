@@ -55,6 +55,7 @@ SIMPLE_STATEMENTS = (
     ("contract-version", re.compile(r"Contract: v(\d+\.\d+)"), "contract_version"),
     ("contract-version", re.compile(r"\(contract v(\d+\.\d+)\)"), "contract_version"),
     ("contract-version", re.compile(r"updated to v(\d+\.\d+)"), "contract_version"),
+    ("contract-version", re.compile(r"Source of truth: `[^`]*contract\.md` \(v(\d+\.\d+)\)"), "contract_version"),
     ("id-count", re.compile(r"(\d+) (?:contract )?IDs\b"), "id_count"),
     ("task-count", re.compile(r"Backlog tasks \| (\d+)"), "task_count"),
     ("task-last", re.compile(r"\(T01 to T(\d+)\)"), "task_count"),
