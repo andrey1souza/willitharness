@@ -51,7 +51,7 @@ MUTANTS = (
     ('agent-json-keeps-the-version-as-model', 'src/willitharness/real_runner.py', 'MODEL_KEY: model})', 'MODEL_KEY: version})'),
     ('result-event-dropped-from-transcript', 'src/willitharness/real_runner.py', 'finished(output.splitlines(), calls)', 'finished(output.splitlines()[:-1], calls)'),
     ('unavailable-agent-exits-one', 'src/willitharness/cli.py', '        return EXIT_AGENT_MISSING\n', '        return EXIT_DOMAIN_FAILURE\n'),
-    ('agent-missing-code-changed', 'src/willitharness/cli.py', 'EXIT_AGENT_MISSING = 3', 'EXIT_AGENT_MISSING = 5'),
+    ('agent-missing-code-changed', 'src/willitharness/exit_codes.py', 'EXIT_AGENT_MISSING = 3', 'EXIT_AGENT_MISSING = 5'),
     ('calls-log-not-writable', SOURCE, 'extras = (scratch_path(run_root), calls_path(run_root), ', 'extras = (scratch_path(run_root), '),
     ('run-folder-writable', SOURCE, 'extras = (scratch_path(run_root), calls_path(run_root), ', 'extras = (run_root, '),
     ("effect-run-still-wrapped", SOURCE, "writable_extras(run_root, os.environ, home)) if guarded else None\n", "writable_extras(run_root, os.environ, home))\n"),

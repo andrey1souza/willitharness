@@ -6,6 +6,7 @@ from pathlib import Path
 from willitharness import claude_agent, fakeagent
 from willitharness.audit import audit_and_save, audit_arguments, build_audit
 from willitharness.claude_agent import AgentUnavailable
+from willitharness.exit_codes import EXIT_AGENT_MISSING, EXIT_BUDGET_STOPPED, EXIT_CODES, EXIT_DOMAIN_FAILURE, EXIT_OK, EXIT_USAGE
 from willitharness.load_report import HOOK_TIMEOUT_SECONDS, LoadRefused, build_load_report, project_folder
 from willitharness.decide_plan import DecideRefused, decision_line, rule_decisions
 from willitharness.analyzed import finish_analysis
@@ -32,31 +33,27 @@ from willitharness.lifecycle import (
 from willitharness.outcomes import AnalysisError
 from willitharness.plan import PlanError, read_plan
 from willitharness.paths import PathOutsideRoot, inside
+from willitharness.paid_step import PAID_COMMAND, PaidRunners, paid_step_command
 from willitharness.pipeline_rules import PipelineRefused
+from willitharness.plan_site import plan_site_from, site_tasks
 from willitharness.three_arm_report import is_three_arm, three_arm_decision_lines
 from willitharness.plan_builder import BuildOptions, BuildRefused, build_component_plan, hook_component, read_detector_file, read_task_file, skill_component
 from willitharness.report import ReportRefused, build_report, report_location
 from willitharness.real_runner import claude_runner, has_skill_arm, skill_names, system_prompt_file
 from willitharness.probe import DEFAULT_LABEL, PROMPT_TEMPLATE, ProbeRefused, check_requested_runs, parse_run, probe
 from willitharness.store import latest_by_run, load_records, spent
-from willitharness.world import WorldError, store_validation, task_commands, validate_world
+from willitharness.world import WorldError, store_validation, validate_world
 
-EXIT_OK = 0
-EXIT_DOMAIN_FAILURE = 1
-EXIT_USAGE = 2
-EXIT_AGENT_MISSING = 3
-EXIT_BUDGET_STOPPED = 4
 USAGE = (
     "usage: willitharness plan check <plan.json> | willitharness world check <world-dir> "
     "| willitharness probe --agent fake|claude --directory D --runs N --target-token T --control-token C [--boundary B --seed S] [--model M] [--plan P --arm A] "
-    "| willitharness run <plan.json> --agent fake|claude [--timeout-seconds S] [--model M] | willitharness abort <plan.json> | willitharness analyze <plan.json> | willitharness decide <plan.json> | willitharness report <plan-dir or plan.json> | willitharness load-report [project-dir] [--run-hooks] | willitharness audit DIR [--output FILE] | willitharness build-plan --skill NAME or --hook EVENT --run-hook --detector FILE --task-file FILE --out DIR --budget-usd B --run-cap-usd R [--project DIR --name N --placebo]"
+    "| willitharness run <plan.json> --agent fake|claude [--timeout-seconds S] [--model M] | willitharness abort <plan.json> | willitharness analyze <plan.json> | willitharness decide <plan.json> | willitharness report <plan-dir or plan.json> | willitharness load-report [project-dir] [--run-hooks] | willitharness audit DIR [--output FILE] | willitharness build-plan --skill NAME or --hook EVENT --run-hook --detector FILE --task-file FILE --out DIR --budget-usd B --run-cap-usd R [--project DIR --name N --placebo] "
+    "| willitharness paid-step DIR --plan PLAN --cap-usd N --agent fake|claude --target-token T --control-token C [--seed S --timeout-seconds S --model M]"
 )
-EXIT_CODES = (EXIT_OK, EXIT_DOMAIN_FAILURE, EXIT_USAGE, EXIT_AGENT_MISSING, EXIT_BUDGET_STOPPED)
 FAKE_RUN_COST_USD = 0.01
 DEFAULT_RUN_TIMEOUT_SECONDS = 600.0
 ENDS_RESUME_WARNING = "warning: analyze ends resume; the plan is Analyzed and cannot run again"
 NO_VERDICT_MESSAGE = "no verdict produced; the plan keeps its state"
-NO_TASKS = "the world has no tasks. Rule: a plan runs its arms on the tasks of tasks.txt. Fix: add a task line to the world."
 PLAN_ARGUMENT_COUNT = 3
 RECORD_NEEDS_BOTH = "--plan and --arm go together. Rule: a result is recorded for one arm of one plan. Fix: give both, or give neither to only print the result."
 WORLD_ARGUMENT_COUNT = 3
@@ -215,16 +212,6 @@ RUN_RUNNERS = {"fake": fake_cell_runner}
 SETUP_RUNNERS = {"claude": claude_runner}
 
 
-def plan_site_from(root, plan_name):
-    assert isinstance(root, Path), f"plan_site_from needs a Path root, got {root!r}. Fix: pass the project directory."
-    assert plan_name, "plan_site_from needs a plan file name. Fix: pass the path of a plan.json."
-    plan = read_plan(root, plan_name)
-    world_dir = inside(root, plan.world)
-    if not world_dir.is_dir():
-        raise WorldError(f"world directory {world_dir} does not exist. Rule: a world is a directory of stubs. Fix: create the directory the plan names in world.")
-    return PlanSite(root, plan, world_dir)
-
-
 def run_report(site, state):
     assert isinstance(state, PlanState), f"run_report needs a PlanState, got {state!r}. Fix: pass the state execute_plan returned."
     assert isinstance(site, PlanSite), f"run_report needs a PlanSite, got {site!r}. Fix: build one with plan_site_from."
@@ -254,10 +241,7 @@ def run_plan_command(argv, runners, setup_runners):
     arguments = parser.parse_args(argv)
     try:
         site = plan_site_from(Path.cwd(), arguments.plan)
-        tasks = tuple(sorted(task_commands(site.world_dir)))
-        if not tasks:
-            raise WorldError(NO_TASKS)
-        setup = RunSetup(site, tasks, arguments.timeout_seconds, run_model(arguments, setup_runners))
+        setup = RunSetup(site, site_tasks(site), arguments.timeout_seconds, run_model(arguments, setup_runners))
         runner = runners[arguments.agent] if arguments.agent in runners else setup_runners[arguments.agent](setup, arguments.model)
         resume_if_stopped(site)
         state = execute_plan(setup, runner)
@@ -411,13 +395,22 @@ def build_plan_command(argv):
     return EXIT_OK
 
 
-def main(argv):
-    assert isinstance(argv, list), f"main needs a list of arguments, got {argv!r}. Fix: pass sys.argv[1:]."
+def check_command(argv):
+    assert isinstance(argv, list), f"check_command needs a list of arguments, got {argv!r}. Fix: pass sys.argv[1:]."
     assert all(isinstance(item, str) for item in argv), f"every argument must be text, got {argv!r}"
     if len(argv) == PLAN_ARGUMENT_COUNT and argv[:2] == ["plan", "check"]:
         return plan_check(Path.cwd(), argv[2])
     if len(argv) == WORLD_ARGUMENT_COUNT and argv[:2] == ["world", "check"]:
         return world_check(Path.cwd(), argv[2])
+    return None
+
+
+def main(argv):
+    assert isinstance(argv, list), f"main needs a list of arguments, got {argv!r}. Fix: pass sys.argv[1:]."
+    assert all(isinstance(item, str) for item in argv), f"every argument must be text, got {argv!r}"
+    checked = check_command(argv)
+    if checked is not None:
+        return checked
     command, rest = argv[:1], argv[1:]
     if command == ["probe"]:
         return probe_command(rest, RUNNERS)
@@ -437,7 +430,9 @@ def main(argv):
         return audit_command(rest)
     if command == ["build-plan"]:
         return build_plan_command(rest)
-    print(f"unknown command {argv!r}. Rule: v0 has plan check, world check, probe, run, abort, analyze, decide, report, load-report, audit and build-plan so far. Fix: {USAGE}", file=sys.stderr)
+    if command == [PAID_COMMAND]:
+        return paid_step_command(rest, PaidRunners(RUNNERS, RUN_RUNNERS, SETUP_RUNNERS, probe_command))
+    print(f"unknown command {argv!r}. Rule: v0 has plan check, world check, probe, run, abort, analyze, decide, report, load-report, audit, build-plan and {PAID_COMMAND} so far. Fix: {USAGE}", file=sys.stderr)
     return EXIT_USAGE
 
 

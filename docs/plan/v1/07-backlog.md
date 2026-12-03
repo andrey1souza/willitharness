@@ -8,21 +8,6 @@ No task pushes to a remote. A paid run is never part of `make check`.
 
 ## Part E. Free end to end, paid step, plugin (goal VG3)
 
-### T99. Add the paid step with opt-in and a required cap (M)
-As an owner of a harness, I want a second command that spends only with my cap. The free scan can never spend.
-- Given the paid step, then it is its own command and not a flag of the free audit (SC1). The free audit has no path to it. The task sets the name.
-- Given no `--cap-usd` in the command, then it exits 2 before any run (SC1).
-- Given a config file with a cap, then it is ignored. There is no default cap (SC1).
-- Given a cap below the worst case, then it refuses and prints the worst case (SC2).
-- Given the worst case, then it is arms x reps x tasks x run cap, plus probes.
-- Given a finished step, then the recorded spend is at most the cap (SC3).
-- Given a denied or timed-out run, then it is recorded as unusable and the report still prints (SC5).
-- Given a second plan in the same audit, then it needs its own opt-in (SC6).
-- Given the paid result, then the free report text is byte-equal to before. The paid section is appended (SC4).
-- Given the run state, then it is written outside the audited folder (RO4).
-- IDs: SC1 to SC6, RO4. Gate: test file tests/gates/test_audit_paid_step.py (new), with the fake agent. Deps: none.
-- Creates: tests/gates/test_audit_paid_step.py (new).
-
 ### T100. Harden the plugin skill (M)
 As a user of the plugin, I want the skill to scan free first and ask before any paid step.
 - Given the skill text, then it tells the agent to run the free audit first and show the whole report.

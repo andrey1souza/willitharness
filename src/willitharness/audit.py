@@ -267,13 +267,20 @@ def report_stage(root, ceiling, scanned, classified):
     return report
 
 
-def build_audit(root, ceiling=None, homes=None):
-    assert isinstance(root, Path) and root.is_dir(), f"build_audit needs the project folder as a Path, got {root!r}. Fix: pass the folder."
-    pipeline = Pipeline(root)
+def run_free_stages(pipeline, root, ceiling, homes):
+    assert isinstance(pipeline, Pipeline) and pipeline.stage is Stage.START, f"run_free_stages needs a Pipeline at Start, got {pipeline!r}. Fix: build a new Pipeline."
+    assert isinstance(root, Path) and root.is_dir(), f"run_free_stages needs the project folder as a Path, got {root!r}. Fix: pass the folder."
     scanned = pipeline.scan(lambda: scan_stage(root, ceiling, homes))
     classified = pipeline.classify(lambda: classify_stage(root, scanned))
     report = pipeline.free_report(lambda: report_stage(root, ceiling, scanned, classified))
     assert pipeline.stage is Stage.FREE_REPORTED, f"the free audit stopped at stage {pipeline.stage.value}. Rule: the free stages end at FreeReported."
+    return report
+
+
+def build_audit(root, ceiling=None, homes=None):
+    assert isinstance(root, Path) and root.is_dir(), f"build_audit needs the project folder as a Path, got {root!r}. Fix: pass the folder."
+    report = run_free_stages(Pipeline(root), root, ceiling, homes)
+    assert isinstance(report, str) and report.endswith("\n"), f"build_audit built {report!r}. Rule: an audit report is text that ends with a newline."
     return report
 
 
