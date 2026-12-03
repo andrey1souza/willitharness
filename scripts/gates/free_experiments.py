@@ -68,16 +68,16 @@ def run_tool(argv, folder):
     return done.stdout, done.returncode, seconds
 
 
-def report_section(report, heading):
+def audit_section(report, heading):
     lines = report.splitlines()
     assert heading in lines, f"the report has no section {heading!r}. Rule: the audit prints its sections. Fix: check the audit output."
     start = lines.index(heading) + 1
     end = next((index for index in range(start, len(lines)) if lines[index].startswith("## ")), len(lines))
-    assert start <= end <= len(lines), f"report_section found the end {end} before the start {start} of {heading!r}. Fix: check the report."
+    assert start <= end <= len(lines), f"audit_section found the end {end} before the start {start} of {heading!r}. Fix: check the report."
     return lines[start:end]
 
 
-def audit_report(repo):
+def repo_audit_report(repo):
     assert repo in REPOS, f"audit_report needs one of {REPOS}, got {repo!r}. Fix: pass a repo name."
     report, code, _ = run_tool(AUDIT_ARGV, DEVELOP / repo)
     assert code == EXIT_OK and report, f"the audit of {repo} exited {code}. Rule: the free audit ends with exit 0. Fix: run the audit by hand and read its error."
@@ -86,7 +86,7 @@ def audit_report(repo):
 
 def inventory_triples(report):
     assert isinstance(report, str) and report, f"inventory_triples needs the report text, got {report!r}. Fix: pass the audit output."
-    rows = [row for row in map(COMPONENT_ROW.match, report_section(report, "## Components")) if row]
+    rows = [row for row in map(COMPONENT_ROW.match, audit_section(report, "## Components")) if row]
     triples = sorted(f"{row.group(1)}|{row.group(2)}|{row.group(3).replace(chr(92) + '|', '|')}" for row in rows)
     assert len(triples) == len(set(triples)), f"the inventory lists a component twice: {triples!r}. Fix: check the report."
     return triples
@@ -99,7 +99,7 @@ def collect_ex1():
         legacy, code, _ = run_tool(LOAD_REPORT_ARGV, DEVELOP / repo)
         assert code == EXIT_OK, f"load-report of {repo} exited {code}. Fix: run it by hand and read its error."
         paths = [triple.split("|")[1] for triple in hand[repo]]
-        repos[repo] = {"hand": hand[repo], "inventory": inventory_triples(audit_report(repo)), "v0_listed": sum(path in legacy for path in paths)}
+        repos[repo] = {"hand": hand[repo], "inventory": inventory_triples(repo_audit_report(repo)), "v0_listed": sum(path in legacy for path in paths)}
     assert set(repos) == set(REPOS), f"EX1 lost a repo: {sorted(repos)}. Fix: collect every repo."
     assert all(entry["hand"] for entry in repos.values()), f"EX1 has an empty hand list: {repos!r}. Fix: complete the hand list."
     return {"hand_list_author": experiment_results.AGENT_AUTHOR, "repos": repos}
@@ -192,18 +192,18 @@ def collect_ex2():
 
 def prose_entry(report):
     assert isinstance(report, str) and report, f"prose_entry needs the report text, got {report!r}. Fix: pass the audit output."
-    prose = report_section(report, "## Prose")
+    prose = audit_section(report, "## Prose")
     rows = [row for row in map(PROSE_ROW.match, prose) if row]
     shown = [(row.group(1), row) for row in rows]
     files = [{"path": path, "kind": row.group(2), "loads": row.group(3), "characters": int(row.group(4)), "share": row.group(5) + "%"} for path, row in shown if not path.startswith("/")]
-    titles = [USER_LEVEL_TITLE in report_section(report, heading) for heading in ("## Components", "## Prose")]
+    titles = [USER_LEVEL_TITLE in audit_section(report, heading) for heading in ("## Components", "## Prose")]
     mixed = [row for path, row in shown if path.startswith("/")]
     assert len(files) + len(mixed) == len(rows), f"prose_entry lost a row of {rows!r}. Fix: sort each row once."
     return {"files": files, "user_level_apart": all(titles) and not mixed}
 
 
 def collect_ex3():
-    repos = {repo: prose_entry(audit_report(repo)) for repo in REPOS}
+    repos = {repo: prose_entry(repo_audit_report(repo)) for repo in REPOS}
     assert set(repos) == set(REPOS), f"EX3 lost a repo: {sorted(repos)}. Fix: collect every repo."
     assert all("files" in entry for entry in repos.values()), f"EX3 has an entry with no files key: {repos!r}. Fix: store files for each repo."
     return {"repos": repos}
@@ -211,7 +211,7 @@ def collect_ex3():
 
 def prediction_of(report):
     assert isinstance(report, str) and report, f"prediction_of needs the report text, got {report!r}. Fix: pass the audit output."
-    rows = [row for row in map(PREDICTION_ROW.match, report_section(report, "## Predictions")) if row]
+    rows = [row for row in map(PREDICTION_ROW.match, audit_section(report, "## Predictions")) if row]
     states = {row.group(1): "masked" if row.group(2) == "not loaded" else "loaded" for row in rows}
     assert states.get("AGENTS.md") in ("masked", "loaded"), f"the report predicts no state for AGENTS.md: {states!r}. Fix: run the audit on a folder with AGENTS.md."
     return states["AGENTS.md"]
@@ -237,9 +237,9 @@ def collect_ex4():
             {"case": "copy with CLAUDE.md holding @AGENTS.md and the same masker above it", "predicted": scratch_prediction(tmp, "imported", {"AGENTS.md": agents_text, "CLAUDE.md": IMPORT_LINE})},
         ]
     cases = [
-        {"case": "gated-delivery masked", "predicted": prediction_of(audit_report(PLUGIN_REPO)), "probe": None},
+        {"case": "gated-delivery masked", "predicted": prediction_of(repo_audit_report(PLUGIN_REPO)), "probe": None},
         {"case": "gated-delivery with @AGENTS.md", "predicted": controls[1]["predicted"], "probe": None},
-        {"case": "commonsense masked", "predicted": prediction_of(audit_report("commonsense")), "probe": None},
+        {"case": "commonsense masked", "predicted": prediction_of(repo_audit_report("commonsense")), "probe": None},
     ]
     assert len(cases) == EX4_CASE_COUNT, f"EX4 needs the {EX4_CASE_COUNT} cases of its criterion, got {cases!r}. Fix: store {EX4_CASE_COUNT} cases."
     assert [control["predicted"] for control in controls] == ["masked", "loaded"], f"the controls must show that the import changes the prediction, got {controls!r}. Fix: check the scratch copies."
@@ -280,7 +280,7 @@ def flagged_items(repo, prose):
 def collect_ex5():
     duplicates, backed = [], []
     for repo in REPOS:
-        found = flagged_items(repo, report_section(audit_report(repo), "## Prose"))
+        found = flagged_items(repo, audit_section(repo_audit_report(repo), "## Prose"))
         duplicates += found[0]
         backed += found[1]
     classes = {"duplicate": {"pool": len(duplicates), "sample": duplicates[:SAMPLE_PER_CLASS]}, "script-backed": {"pool": len(backed), "sample": backed[:SAMPLE_PER_CLASS]}}
