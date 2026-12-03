@@ -9,7 +9,7 @@ from files import write_tree
 from transcripts import SECRET, VERSION_NEW, agent_call, hook_run_line, listing_line, skill_call, slash_line, stamp, write_session
 
 from willitharness.audit import build_audit
-from willitharness.usage import encoded_folder_name, is_temp_folder_name, temp_prefixes, usage_lines
+from willitharness.usage import encoded_folder_name, is_temp_folder_name, read_folders, temp_prefixes, usage_lines
 
 VERSION_OLD = "2.1.300"
 REPO_NAME = "myrepo"
@@ -18,6 +18,8 @@ REAL_FOLDER = "-Users-someone-Develop-app"
 TEMP_FOLDERS = ("-tmp", "-tmp-agent-run", "-private-tmp-agent-run", "-private-var-folders-ab-cd-T-willitharness-run-1", "-var-folders-ab-cd-T-run")
 MACHINE_TEMP = "/srv/machine-temp"
 OTHER_MACHINE_TEMP = "/srv/other-temp"
+SCRATCH_TEMP = "/srv/scratch"
+UNRELATED_REPO = "/work/app"
 NEAR_TEMP_FOLDER = "-private-tmpfoo-x"
 EXIT_OK = 0
 SKILL_BODY = "Skill text.\n"
@@ -212,6 +214,18 @@ def test_US5_the_temp_folder_of_the_machine_is_a_temp_folder():
     machine_folder = encoded_folder_name(Path(MACHINE_TEMP)) + "-run"
     assert is_temp_folder_name(machine_folder, temp_prefixes(Path(MACHINE_TEMP))), f"{machine_folder} is not a temp folder of {MACHINE_TEMP}"
     assert not is_temp_folder_name(machine_folder, temp_prefixes(Path(OTHER_MACHINE_TEMP))), f"{machine_folder} is a temp folder of {OTHER_MACHINE_TEMP}"
+
+
+def test_US5_read_folders_leaves_out_a_session_in_the_temp_folder_of_the_machine(tmp_path):
+    home = tmp_path / "home"
+    write_session(home, encoded_folder_name(Path(SCRATCH_TEMP)) + "-run", "s1", [skill_call("toolu_1", "plug:alpha", 2)])
+    saved = tempfile.tempdir
+    tempfile.tempdir = SCRATCH_TEMP
+    try:
+        reading = read_folders(Path(UNRELATED_REPO), homes_of(home))
+    finally:
+        tempfile.tempdir = saved
+    assert len(reading.left_out) == 1, f"the session in {SCRATCH_TEMP} was not left out: {reading.left_out}"
 
 
 def test_US5_the_audit_command_leaves_out_temp_sessions(tmp_path, capsys, monkeypatch):
