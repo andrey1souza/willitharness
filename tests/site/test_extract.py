@@ -203,3 +203,12 @@ def test_a_missing_repository_or_license_fails_the_build_data(tmp_path, file, te
     with pytest.raises((AssertionError, KeyError), match=message) as raised:
         extract.project_data(tmp_path)
     assert raised.type in (AssertionError, KeyError), f"expected an assertion or a missing key, got {raised.type}"
+
+
+def test_a_logo_line_under_the_title_is_not_the_description_or_the_summary(tmp_path):
+    files = site_files()
+    files["README.md"] = files["README.md"].replace("# toolname\n\n", "# toolname\n\n![toolname logo](site/src/logo.svg)\n\n", 1)
+    write_tree(tmp_path, files)
+    data = extract.readme_data(tmp_path)
+    assert data["description"] == "Check whether the rules work.", f"the logo line must not be the description, got {data['description']!r}"
+    assert data["summary"]["text"] == "You write rules in `CLAUDE.md`. Do they load?", f"the logo paragraph must not be the summary, got {data['summary']}"
