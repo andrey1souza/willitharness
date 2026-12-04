@@ -1,10 +1,26 @@
 # willitharness
 
+<div align="center">
+
+<img src="site/src/logo.svg" alt="willitharness logo: a red swirl badge" width="120">
+
 Check whether the rules you write for a coding agent work.
+
+[Project site](https://andrey1souza.github.io/willitharness/)
+
+</div>
 
 You write a rule in `AGENTS.md`, such as "Never use `pkill`". You cannot see if the agent loads it. You cannot see if it changes what the agent does. A script that blocks the command might work better. The name asks the question: will it harness?
 
 `willitharness` answers four questions for each rule. It gives one decision: fix the loading, keep, replace with a script, or delete candidate.
+
+## What it does
+| What it does | Command |
+|---|---|
+| Scans a repository and prints a free report | `willitharness audit DIR` |
+| Runs an agent and records whether the rule text reached it | `willitharness probe` |
+| Gives a verdict for a plan that has a `leave_one_out` arm and a `rule` arm | `willitharness analyze <plan.json>` |
+| Prints one decision for each task and rule of a finished plan | `willitharness decide <plan.json>` |
 
 ## Before and after
 Before: `AGENTS.md` holds the rule "Never use `pkill` or `pgrep -f`". You trust it. You have no evidence.
@@ -30,9 +46,16 @@ uv sync
 
 ## Status
 **Early. This is a spike turning into a v0.** Nothing here is released.
-The plan, the formal models and the research notes are in this repo. The tool is
-being built milestone by milestone (see `docs/plan/03-milestones-and-checkpoints.md`).
+The plan, the formal models and the research notes are in this repo.
+The tool grows milestone by milestone (see `docs/plan/03-milestones-and-checkpoints.md`).
 A planned feature shows the id of its task in `docs/plan/07-task-backlog.md`.
+
+## The four questions
+1. **Reachability.** Is the rule text in the agent's context, in the real directory?
+2. **Effect.** Does the rule change the target behavior? The test compares a rule arm
+   with a leave-one-out arm. It adds a noise arm and interval verdicts.
+3. **Guard.** Would a script that blocks the command do as well?
+4. **Side effects.** What else changed?
 
 ## What works today
 | Command | What it does | Status |
@@ -100,20 +123,19 @@ plan Complete: 4 runs, spent $0.04
 The command `willitharness analyze plan.json` refuses on this demo plan. The plan has no `leave_one_out` arm and its two arms have the role `rule`. A real plan needs one arm of each role.
 The test `tests/gates/test_readme_quick_start.py` runs these commands and fails when they go stale.
 
-## The four questions
-1. **Reachability.** Is the rule text in the agent's context, in the real directory?
-2. **Effect.** Does the rule change the target behavior? Rule arm against a
-   leave-one-out arm, with a noise arm and interval verdicts.
-3. **Guard.** Would a script that blocks the command do as well?
-4. **Side effects.** What else changed?
-
 ## Limits of isolation
 Effect runs use Claude's own sandbox and have no network. Guard runs use macOS `sandbox-exec` and their network is open. The Linux sandbox path is untested.
 Run only plans you have read. Isolation is not a security boundary against a hostile plan.
 The `claude` process itself is not confined.
 
 ## Honest limits
-- Effect runs (Bash only) use Claude's own sandbox: Bash can write only in the run's workspace, scratch folder and calls log, cannot read `~/.ssh` and the other secret folders, and has no network. Guard runs (Bash, Write, Edit) use macOS `sandbox-exec`: writes and secret reads are denied and the network is open. The `claude` process itself is not confined in either kind. On Linux the Claude sandbox needs bubblewrap and socat; that path is untested.
+- Effect runs (Bash only) use Claude's own sandbox. Bash can write only in the run's workspace,
+  scratch folder and calls log. Bash cannot read `~/.ssh` and the other secret folders.
+  Bash has no network.
+- Guard runs (Bash, Write, Edit) use macOS `sandbox-exec`. Writes and secret reads are denied.
+  The network is open.
+- The `claude` process itself is not confined in either kind.
+  On Linux the Claude sandbox needs bubblewrap and socat. That path is untested.
 - The spike used toy tasks, mostly one small model, stubbed commands and two rules.
 - The formal part covers the verdict logic, the decision table and the run lifecycle
   (bounded). It does not cover agent behavior, shell parsing, the numeric interval
