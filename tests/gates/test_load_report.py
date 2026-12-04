@@ -2,7 +2,7 @@ import json
 
 from cli_runner import run_cli
 
-from willitharness.load_report import build_load_report
+from willitharness.load_report import build_load_report, split_skill
 
 EXIT_OK = 0
 EXIT_REFUSED = 1
@@ -338,3 +338,8 @@ def test_G7_1_hook_lines_are_sorted_by_event_and_read_both_settings_files(tmp_pa
     events = [line.split(" ")[1] for line in out.splitlines() if line.startswith("hook")]
     assert code == EXIT_OK and events == ["PreToolUse", "SessionStart", "Stop"], f"got {code} {events!r} {err!r}"
     assert "(settings.local.json)" in out, f"the local settings file must be read, got {out!r}"
+
+
+def test_a_yaml_list_in_the_frontmatter_is_read_as_its_items():
+    fields, body = split_skill("---\nname: x\nallowed-tools:\n  - Bash(a *)\n  - Edit\ndescription: d\n---\nBody.\n")
+    assert fields == {"name": "x", "allowed-tools": "Bash(a *)\nEdit", "description": "d"} and body == "Body.", f"got {fields!r} {body!r}"

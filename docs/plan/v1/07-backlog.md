@@ -8,17 +8,6 @@ No task pushes to a remote. A paid run is never part of `make check`.
 
 ## Part E. Free end to end, paid step, plugin (goal VG3)
 
-### T100. Harden the plugin skill (M)
-As a user of the plugin, I want the skill to scan free first and ask before any paid step.
-- Given the skill text, then it tells the agent to run the free audit first and show the whole report.
-- Given the skill text, then it names no command that writes to the audited folder.
-- Given a paid step, then the skill asks for a cap and shows the worst case before it runs anything.
-- Given each sentence of the skill, then it has 20 words or fewer. The check exists in `plugin_checks.py` on the audit branch. [param]
-- Given the plugin manifest, then it holds name, version and description.
-- Given the tools the skill may use, then the check lists them. The task reads the Claude Code documentation first.
-- Given a frontmatter field for tool limits, then the gate checks it. Inferred: such a field exists. Verify before use.
-- IDs: none. Gate: the plugin check extended, with its test file tests/gates/test_plugin_checks.py. Deps: T99.
-
 ## Part F. Experiments (goals VG1 to VG3)
 
 ### T101. Run the free experiments on the four repos (M)

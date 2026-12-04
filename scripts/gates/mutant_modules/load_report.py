@@ -65,4 +65,5 @@ MUTANTS = (
     ('load-report-ignores-run-hooks', CLI, "build_load_report(project_folder(Path.cwd(), arguments.project_dir), timeout)", "build_load_report(project_folder(Path.cwd(), arguments.project_dir), None)"),
     ('load-report-ignores-the-folder-argument', CLI, "project_folder(Path.cwd(), arguments.project_dir)", "project_folder(Path.cwd(), \".\")"),
     ('load-report-not-routed', CLI, 'if command == ["load-report"]:', 'if command == ["load-report-off"]:'),
+    ('load-report-frontmatter-list-items-ignored', LOAD, "elif key and line.lstrip().startswith(LIST_ITEM_MARK):", "elif False:"),
 )
