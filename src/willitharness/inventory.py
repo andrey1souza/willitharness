@@ -6,16 +6,20 @@ from willitharness.hook_code import COMMAND_KEY, HOOKS_KEY, script_candidates, s
 from willitharness.load_report import LoadRefused, read_file, shown_path
 
 BASE_FOLDERS = (Path("."), Path(".claude"), Path("plugin"))
-HOOKS_FILE_PATHS = tuple(base / name for base in BASE_FOLDERS for name in ("hooks.json", "hooks/hooks.json")) + (Path(".codex") / "hooks.json",)
+HOOKS_FILE_PATHS = tuple(base / name for base in BASE_FOLDERS for name in ("hooks.json", "hooks/hooks.json"))
 GIT_HOOKS_FOLDER = Path(".githooks")
+HOOKIFY_FOLDER = Path(".claude")
+HOOKIFY_PATTERN = "hookify.*.local.md"
 SKILLS_FOLDER_NAME = "skills"
 SKILL_FILE_NAME = "SKILL.md"
 PROSE_FOLDERS = (("agent", "agents"), ("command", "commands"))
 PROSE_SUFFIX = ".md"
 KIND_HOOK = "hook"
 KIND_GIT_HOOK = "git hook"
+KIND_HOOKIFY = "hookify rule"
 KIND_SKILL = "skill"
 UNSUPPORTED = "unsupported format"
+HOOKIFY_LINK_NOTE = "symbolic link, not read; predicted, not verified: the ECC hookify plugin does not load it"
 CELL_BAR = "\\|"
 NOT_READABLE = "not readable ({reason})"
 SCRIPT_YES = "yes"
@@ -123,6 +127,20 @@ def git_hook_paths(root):
     return found
 
 
+def hookify_components(root):
+    assert isinstance(root, Path) and root.is_dir(), f"hookify_components needs the project folder, got {root!r}."
+    found = []
+    for path in sorted((root / HOOKIFY_FOLDER).glob(HOOKIFY_PATTERN)):
+        relative = path.relative_to(root)
+        if path.is_symlink():
+            found.append(Component(KIND_HOOKIFY, relative.as_posix(), relative.name, None, SCRIPT_NO, HOOKIFY_LINK_NOTE))
+        elif path.is_file():
+            found.append(file_component(root, KIND_HOOKIFY, relative, lambda text: SCRIPT_NO))
+    assert all(item.kind == KIND_HOOKIFY for item in found), f"hookify_components returned another kind: {found!r}."
+    assert all(item.characters is not None or item.note for item in found), f"a hookify component with no size needs a note: {found!r}."
+    return found
+
+
 def build_inventory(root):
     assert isinstance(root, Path) and root.is_dir(), f"build_inventory needs the project folder as a Path, got {root!r}. Fix: pass the folder."
     found = []
@@ -133,6 +151,7 @@ def build_inventory(root):
         found.append(file_component(root, KIND_GIT_HOOK, relative, lambda text: SCRIPT_YES))
     for kind, relative in prose_paths(root):
         found.append(file_component(root, kind, relative, names_script(root, relative)))
+    found += hookify_components(root)
     assert all(isinstance(item, Component) for item in found), f"build_inventory found a non-component: {found!r}"
     return found
 

@@ -3,6 +3,8 @@ import re
 from decimal import Decimal
 from pathlib import Path
 
+import experiment_results
+
 CONTRACT_FILE = Path("docs") / "contract.md"
 PLAN_DIRECTORY = Path("docs") / "plan" / "v1"
 BACKLOG_FILE = PLAN_DIRECTORY / "07-backlog.md"
@@ -132,7 +134,7 @@ def pkill_worst_case(root):
     return {arms, reps, tasks, run_cap, runs, probe_runs, probe_cap, probes, runs + probes}
 
 
-NUMBER_CHECKS = {"pkill-worst-case": pkill_worst_case}
+NUMBER_CHECKS = {"pkill-worst-case": pkill_worst_case, "free-results": experiment_results.result_numbers}
 
 
 def untagged_numbers(line):

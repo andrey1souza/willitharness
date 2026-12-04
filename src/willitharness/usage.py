@@ -3,7 +3,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from willitharness.inventory import CELL_BAR, KIND_GIT_HOOK, KIND_HOOK, KIND_SKILL, PROSE_SUFFIX, build_inventory
+from willitharness.inventory import CELL_BAR, KIND_GIT_HOOK, KIND_HOOK, KIND_HOOKIFY, KIND_SKILL, PROSE_SUFFIX, build_inventory
 
 CLAUDE_TRANSCRIPT_FOLDERS = (Path(".claude") / "projects", Path(".claude-thoughtworks") / "projects")
 OTHER_TOOL_FOLDERS = (Path(".cursor") / "projects",)
@@ -258,11 +258,11 @@ def merged_stats(item, reading):
 
 
 def usage_row(item, reading):
-    assert item.kind in (*KIND_CHANNELS, KIND_GIT_HOOK), f"usage_row got the unknown kind {item.kind!r}."
+    assert item.kind in (*KIND_CHANNELS, KIND_GIT_HOOK, KIND_HOOKIFY), f"usage_row got the unknown kind {item.kind!r}."
     assert isinstance(reading, Reading), f"usage_row needs a Reading, got {reading!r}."
     shipped = is_shipped(item)
     window = reading.windows[not shipped]
-    if item.kind == KIND_GIT_HOOK or (item.kind == KIND_HOOK and item.note):
+    if item.kind in (KIND_GIT_HOOK, KIND_HOOKIFY) or (item.kind == KIND_HOOK and item.note):
         return [item.kind, item.name, "", "", "", "", "", SCOPE_ALL if shipped else SCOPE_REPO, NOT_OBSERVABLE]
     merged = merged_stats(item, reading)
     calls = sum(merged[channel].count for channel in CALL_CHANNELS)

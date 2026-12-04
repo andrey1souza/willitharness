@@ -1,0 +1,63 @@
+{
+  "written": "2026-12-03",
+  "method": "A file walk with find and ls, and jq on each hooks file. No willitharness command.",
+  "scope": "Components of a Claude Code session under the paths of IN1 and the folder .githooks. Files of other agents are not components. A hooks file that is not in the Claude Code layout is one component named hooks.json.",
+  "repos": {
+    "gated-delivery": {
+      "components": [
+        {"kind": "hook", "path": "plugin/hooks/hooks.json", "name": "PreToolUse Bash"},
+        {"kind": "hook", "path": "plugin/hooks/hooks.json", "name": "PostToolUse Edit|Write"},
+        {"kind": "hook", "path": "plugin/hooks/hooks.json", "name": "PostToolUse Skill|Bash|Task|Agent"},
+        {"kind": "hook", "path": "plugin/hooks/hooks.json", "name": "PostToolUseFailure Skill|Bash|Task|Agent"},
+        {"kind": "git hook", "path": ".githooks/pre-commit", "name": "pre-commit"},
+        {"kind": "git hook", "path": ".githooks/pre-push", "name": "pre-push"},
+        {"kind": "skill", "path": "plugin/skills/audit-flow/SKILL.md", "name": "audit-flow"},
+        {"kind": "skill", "path": "plugin/skills/deskcheck/SKILL.md", "name": "deskcheck"},
+        {"kind": "skill", "path": "plugin/skills/issue-writing/SKILL.md", "name": "issue-writing"},
+        {"kind": "skill", "path": "plugin/skills/learn-flow/SKILL.md", "name": "learn-flow"},
+        {"kind": "skill", "path": "plugin/skills/primer/SKILL.md", "name": "primer"},
+        {"kind": "skill", "path": "plugin/skills/prod-support/SKILL.md", "name": "prod-support"},
+        {"kind": "skill", "path": "plugin/skills/prose-writing/SKILL.md", "name": "prose-writing"},
+        {"kind": "skill", "path": "plugin/skills/repo-forensics/SKILL.md", "name": "repo-forensics"},
+        {"kind": "skill", "path": "plugin/skills/senior-review-lens/SKILL.md", "name": "senior-review-lens"},
+        {"kind": "skill", "path": "plugin/skills/slice/SKILL.md", "name": "slice"},
+        {"kind": "skill", "path": "plugin/skills/spec/SKILL.md", "name": "spec"},
+        {"kind": "skill", "path": "plugin/skills/story-drift/SKILL.md", "name": "story-drift"},
+        {"kind": "agent", "path": "plugin/agents/code-reviewer.md", "name": "code-reviewer.md"},
+        {"kind": "agent", "path": "plugin/agents/scout.md", "name": "scout.md"},
+        {"kind": "agent", "path": "plugin/agents/slice-executor.md", "name": "slice-executor.md"},
+        {"kind": "command", "path": "plugin/commands/audit-harness.md", "name": "audit-harness.md"},
+        {"kind": "command", "path": "plugin/commands/bootstrap.md", "name": "bootstrap.md"},
+        {"kind": "command", "path": "plugin/commands/commit-push-pr.md", "name": "commit-push-pr.md"},
+        {"kind": "command", "path": "plugin/commands/commit.md", "name": "commit.md"}
+      ],
+      "outside_the_list": [
+        {"path": ".cursor/hooks.json", "why": "A file of another agent"}
+      ]
+    },
+    "commonsense": {
+      "components": [
+        {"kind": "git hook", "path": ".githooks/pre-commit", "name": "pre-commit"},
+        {"kind": "git hook", "path": ".githooks/pre-push", "name": "pre-push"}
+      ],
+      "outside_the_list": []
+    },
+    "overwatch": {
+      "components": [
+        {"kind": "hook", "path": "hooks/hooks.json", "name": "hooks.json"}
+      ],
+      "outside_the_list": [
+        {"path": ".codex/hooks.json", "why": "A file of another agent"},
+        {"path": ".claude/hookify.no-blanket-staging.local.md", "why": "A link to a user-level file that does not exist. The kind is not in the terms of the plan"}
+      ]
+    },
+    "zanity": {
+      "components": [
+        {"kind": "git hook", "path": ".githooks/pre-commit", "name": "pre-commit"}
+      ],
+      "outside_the_list": [
+        {"path": ".claude/hookify.no-blanket-staging.local.md", "why": "A link to a user-level file that does not exist. The kind is not in the terms of the plan"}
+      ]
+    }
+  }
+}

@@ -280,6 +280,7 @@ group of IDs. None of them needs an agent run.
 - IN2 The size of a component is the number of characters of its file text. A hook counts its command text plus the text of each script it names inside the folder.
 - IN3 A hooks file that does not hold the Claude Code layout is listed as "unsupported format" with its size. It is never skipped without a line.
 - IN4 The inventory runs no code of the audited folder. It reads text only.
+- IN5 The inventory lists each file `.claude/hookify.NAME.local.md` found directly in `.claude` as a hookify rule, and no other file. A regular file shows its size in characters. A symbolic link shows no size and a note that the ECC hookify plugin is predicted not to load it. The inventory never reads through a link.
 - US1 The usage of a component is a count of events in session transcripts. Only sessions that ran inside the audited folder count. The count has a first time, a last time and a session count.
 - US2 A component with zero events is "unobserved". It is "unused" only when the sessions read reach MIN_USAGE_SESSIONS. The report prints the session count beside the word.
 - US3 The usage reader keeps names, counts and times. It keeps no message text.
@@ -432,7 +433,7 @@ assumed fair.
 | R1 | BDD features, tests |
 | L1 to L9, T1, T2, T2a | BDD lifecycle scenarios, TLA+ invariants and properties |
 | L10 to L12 | BDD lifecycle scenarios, TLA+ invariants and properties, tests (pending until resume is implemented) |
-| IN1 to IN4, US1 to US4, RD1, PC1 to PC3 | BDD audit scenarios, tests |
+| IN1 to IN5, US1 to US4, RD1, PC1 to PC3 | BDD audit scenarios, tests |
 | RD2 | BDD audit scenarios |
 | RC1 to RC8 | BDD audit scenarios, tests, Lean theorems |
 | RO1, RO3 | BDD audit scenarios, tests, TLA+ invariants |
@@ -537,7 +538,7 @@ spend stays under the stated cap.
 ### Changes from v0.7 to v0.8
 | Change | Caused by |
 |---|---|
-| Section 6c and IDs IN1 to IN4: the inventory lists each component with its size and reads no code | A user of a harness must see what the harness holds (backlog T90) |
+| Section 6c and IDs IN1 to IN5: the inventory lists each component with its size and reads no code. A hookify rule file is a component, and a link is never read | A user of a harness must see what the harness holds (backlog T90) |
 | IDs US1 to US4: usage is counted from session transcripts, and no calls means "unobserved", never "unused" | A component that no session used may be cut, but a short window proves nothing (backlog T91) |
 | IDs RD1, RD2, PC1, PC2: prose cost, duplicates and script-backed rules, with no "same as prompting" claim in the free report | Prose cost is free to measure, but only a paid run can say a rule equals a prompt (backlog T92) |
 | ID PC3: a prose proposal is a delete of a duplicate or a pointer to a script | Only these two edits are deterministic (backlog T93) |
