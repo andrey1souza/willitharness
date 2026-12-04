@@ -1,0 +1,114 @@
+{
+  "experiment": "EX6",
+  "date": "2026-12-03",
+  "command": "uv run python scripts/gates/free_experiments.py EX6",
+  "criterion": "The hash of each repo tree is equal before and after each audit. The seconds of each audit are stored.",
+  "passed": true,
+  "data": {
+    "audit_command": "uv run willitharness audit ~/Develop/REPO",
+    "rounds": 3,
+    "hash": "sha256 over the path, the kind and the content hash of every entry of the tree, links by their target",
+    "repos": {
+      "gated-delivery": {
+        "files": 8352,
+        "symlinks": 10,
+        "hash_before": "4c101dc56be9567a44e6d76f9f4ac7ab17b058689ec03fdf02a634930b33912c",
+        "hash_after": "4c101dc56be9567a44e6d76f9f4ac7ab17b058689ec03fdf02a634930b33912c",
+        "runs": [
+          {
+            "seconds": 9.0,
+            "exit_code": 0,
+            "hash_after": "4c101dc56be9567a44e6d76f9f4ac7ab17b058689ec03fdf02a634930b33912c"
+          },
+          {
+            "seconds": 11.5,
+            "exit_code": 0,
+            "hash_after": "4c101dc56be9567a44e6d76f9f4ac7ab17b058689ec03fdf02a634930b33912c"
+          },
+          {
+            "seconds": 7.7,
+            "exit_code": 0,
+            "hash_after": "4c101dc56be9567a44e6d76f9f4ac7ab17b058689ec03fdf02a634930b33912c"
+          }
+        ]
+      },
+      "commonsense": {
+        "files": 1204,
+        "symlinks": 3,
+        "hash_before": "7f6a95504d32aaf502c95e3fc421aec70ae7842ffad5faa627a15689a960ba7c",
+        "hash_after": "7f6a95504d32aaf502c95e3fc421aec70ae7842ffad5faa627a15689a960ba7c",
+        "runs": [
+          {
+            "seconds": 5.6,
+            "exit_code": 0,
+            "hash_after": "7f6a95504d32aaf502c95e3fc421aec70ae7842ffad5faa627a15689a960ba7c"
+          },
+          {
+            "seconds": 5.7,
+            "exit_code": 0,
+            "hash_after": "7f6a95504d32aaf502c95e3fc421aec70ae7842ffad5faa627a15689a960ba7c"
+          },
+          {
+            "seconds": 6.0,
+            "exit_code": 0,
+            "hash_after": "7f6a95504d32aaf502c95e3fc421aec70ae7842ffad5faa627a15689a960ba7c"
+          }
+        ]
+      },
+      "overwatch": {
+        "files": 29050,
+        "symlinks": 19,
+        "hash_before": "3192fa776633a770d875829833408cc99c07a88e786ec3611aeb30a69487ca51",
+        "hash_after": "3192fa776633a770d875829833408cc99c07a88e786ec3611aeb30a69487ca51",
+        "runs": [
+          {
+            "seconds": 11.2,
+            "exit_code": 0,
+            "hash_after": "3192fa776633a770d875829833408cc99c07a88e786ec3611aeb30a69487ca51"
+          },
+          {
+            "seconds": 9.9,
+            "exit_code": 0,
+            "hash_after": "3192fa776633a770d875829833408cc99c07a88e786ec3611aeb30a69487ca51"
+          },
+          {
+            "seconds": 10.6,
+            "exit_code": 0,
+            "hash_after": "3192fa776633a770d875829833408cc99c07a88e786ec3611aeb30a69487ca51"
+          }
+        ]
+      },
+      "zanity": {
+        "files": 1561,
+        "symlinks": 1,
+        "hash_before": "d02614f73e8c99c79b313a928178dd3fc3e3e2444eb5858b5953e8823ab31be9",
+        "hash_after": "d02614f73e8c99c79b313a928178dd3fc3e3e2444eb5858b5953e8823ab31be9",
+        "runs": [
+          {
+            "seconds": 9.9,
+            "exit_code": 0,
+            "hash_after": "d02614f73e8c99c79b313a928178dd3fc3e3e2444eb5858b5953e8823ab31be9"
+          },
+          {
+            "seconds": 5.8,
+            "exit_code": 0,
+            "hash_after": "d02614f73e8c99c79b313a928178dd3fc3e3e2444eb5858b5953e8823ab31be9"
+          },
+          {
+            "seconds": 6.3,
+            "exit_code": 0,
+            "hash_after": "d02614f73e8c99c79b313a928178dd3fc3e3e2444eb5858b5953e8823ab31be9"
+          }
+        ]
+      }
+    }
+  },
+  "summary": {
+    "repos": 4,
+    "repos_unchanged": 4,
+    "audits": 12,
+    "audits_exit_zero": 12,
+    "least_seconds": 5.6,
+    "most_seconds": 11.5
+  }
+}

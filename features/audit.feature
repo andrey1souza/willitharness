@@ -34,6 +34,15 @@ Feature: Audit of a harness
     When I audit the folder
     Then the marker "ran.txt" does not exist
 
+  @IN5
+  Scenario: A hookify rule file is a component and a link is listed and never read
+    Given the folder has the file ".claude/hookify.block.local.md" with the text "Block it."
+    And the folder has a link ".claude/hookify.link.local.md" to a file outside the folder with the text "Text behind the link."
+    When I audit the folder
+    Then the components table lists "hookify rule" "hookify.block.local.md" with the size of its file text
+    And the components table lists "hookify rule" "hookify.link.local.md" with no size and a note that ECC is predicted not to load it
+    And the report does not say "Text behind the link."
+
   @US1
   Scenario: Usage counts the events of the sessions that ran inside the audited folder
     Given the folder has the file ".claude/skills/local/SKILL.md" with the text "Skill text."

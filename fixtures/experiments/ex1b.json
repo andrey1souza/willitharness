@@ -1,0 +1,111 @@
+{
+  "experiment": "EX1B",
+  "date": "2026-12-03",
+  "command": "uv run python scripts/gates/free_experiments.py EX1B",
+  "criterion": "For each repo, the inventory equals the revised hand list that was committed before the repeat run.",
+  "passed": null,
+  "data": {
+    "hand_list_author": "agent",
+    "repos": {
+      "gated-delivery": {
+        "hand": [
+          "agent|plugin/agents/code-reviewer.md|code-reviewer.md",
+          "agent|plugin/agents/scout.md|scout.md",
+          "agent|plugin/agents/slice-executor.md|slice-executor.md",
+          "command|plugin/commands/audit-harness.md|audit-harness.md",
+          "command|plugin/commands/bootstrap.md|bootstrap.md",
+          "command|plugin/commands/commit-push-pr.md|commit-push-pr.md",
+          "command|plugin/commands/commit.md|commit.md",
+          "git hook|.githooks/pre-commit|pre-commit",
+          "git hook|.githooks/pre-push|pre-push",
+          "hook|plugin/hooks/hooks.json|PostToolUse Edit|Write",
+          "hook|plugin/hooks/hooks.json|PostToolUse Skill|Bash|Task|Agent",
+          "hook|plugin/hooks/hooks.json|PostToolUseFailure Skill|Bash|Task|Agent",
+          "hook|plugin/hooks/hooks.json|PreToolUse Bash",
+          "skill|plugin/skills/audit-flow/SKILL.md|audit-flow",
+          "skill|plugin/skills/deskcheck/SKILL.md|deskcheck",
+          "skill|plugin/skills/issue-writing/SKILL.md|issue-writing",
+          "skill|plugin/skills/learn-flow/SKILL.md|learn-flow",
+          "skill|plugin/skills/primer/SKILL.md|primer",
+          "skill|plugin/skills/prod-support/SKILL.md|prod-support",
+          "skill|plugin/skills/prose-writing/SKILL.md|prose-writing",
+          "skill|plugin/skills/repo-forensics/SKILL.md|repo-forensics",
+          "skill|plugin/skills/senior-review-lens/SKILL.md|senior-review-lens",
+          "skill|plugin/skills/slice/SKILL.md|slice",
+          "skill|plugin/skills/spec/SKILL.md|spec",
+          "skill|plugin/skills/story-drift/SKILL.md|story-drift"
+        ],
+        "inventory": [
+          "agent|plugin/agents/code-reviewer.md|code-reviewer.md",
+          "agent|plugin/agents/scout.md|scout.md",
+          "agent|plugin/agents/slice-executor.md|slice-executor.md",
+          "command|plugin/commands/audit-harness.md|audit-harness.md",
+          "command|plugin/commands/bootstrap.md|bootstrap.md",
+          "command|plugin/commands/commit-push-pr.md|commit-push-pr.md",
+          "command|plugin/commands/commit.md|commit.md",
+          "git hook|.githooks/pre-commit|pre-commit",
+          "git hook|.githooks/pre-push|pre-push",
+          "hook|plugin/hooks/hooks.json|PostToolUse Edit|Write",
+          "hook|plugin/hooks/hooks.json|PostToolUse Skill|Bash|Task|Agent",
+          "hook|plugin/hooks/hooks.json|PostToolUseFailure Skill|Bash|Task|Agent",
+          "hook|plugin/hooks/hooks.json|PreToolUse Bash",
+          "skill|plugin/skills/audit-flow/SKILL.md|audit-flow",
+          "skill|plugin/skills/deskcheck/SKILL.md|deskcheck",
+          "skill|plugin/skills/issue-writing/SKILL.md|issue-writing",
+          "skill|plugin/skills/learn-flow/SKILL.md|learn-flow",
+          "skill|plugin/skills/primer/SKILL.md|primer",
+          "skill|plugin/skills/prod-support/SKILL.md|prod-support",
+          "skill|plugin/skills/prose-writing/SKILL.md|prose-writing",
+          "skill|plugin/skills/repo-forensics/SKILL.md|repo-forensics",
+          "skill|plugin/skills/senior-review-lens/SKILL.md|senior-review-lens",
+          "skill|plugin/skills/slice/SKILL.md|slice",
+          "skill|plugin/skills/spec/SKILL.md|spec",
+          "skill|plugin/skills/story-drift/SKILL.md|story-drift"
+        ],
+        "v0_listed": 0
+      },
+      "commonsense": {
+        "hand": [
+          "git hook|.githooks/pre-commit|pre-commit",
+          "git hook|.githooks/pre-push|pre-push"
+        ],
+        "inventory": [
+          "git hook|.githooks/pre-commit|pre-commit",
+          "git hook|.githooks/pre-push|pre-push"
+        ],
+        "v0_listed": 0
+      },
+      "overwatch": {
+        "hand": [
+          "hookify rule|.claude/hookify.no-blanket-staging.local.md|hookify.no-blanket-staging.local.md",
+          "hook|hooks/hooks.json|hooks.json"
+        ],
+        "inventory": [
+          "hookify rule|.claude/hookify.no-blanket-staging.local.md|hookify.no-blanket-staging.local.md",
+          "hook|hooks/hooks.json|hooks.json"
+        ],
+        "v0_listed": 0
+      },
+      "zanity": {
+        "hand": [
+          "git hook|.githooks/pre-commit|pre-commit",
+          "hookify rule|.claude/hookify.no-blanket-staging.local.md|hookify.no-blanket-staging.local.md"
+        ],
+        "inventory": [
+          "git hook|.githooks/pre-commit|pre-commit",
+          "hookify rule|.claude/hookify.no-blanket-staging.local.md|hookify.no-blanket-staging.local.md"
+        ],
+        "v0_listed": 0
+      }
+    }
+  },
+  "summary": {
+    "repos": 4,
+    "repos_equal": 4,
+    "hand_components": 31,
+    "inventory_components": 31,
+    "extra_components": 0,
+    "missing_components": 0,
+    "v0_listed_components": 0
+  }
+}

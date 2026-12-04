@@ -1,0 +1,44 @@
+{
+  "experiment": "EX4",
+  "date": "2026-12-03",
+  "command": "uv run python scripts/gates/free_experiments.py EX4",
+  "criterion": "The static prediction equals the probe result in each of the 3 cases.",
+  "passed": null,
+  "data": {
+    "probe_status": "not run: a probe starts the paid claude CLI and needs the approval of the owner",
+    "cases": [
+      {
+        "case": "gated-delivery masked",
+        "predicted": "masked",
+        "probe": null
+      },
+      {
+        "case": "gated-delivery with @AGENTS.md",
+        "predicted": "loaded",
+        "probe": null
+      },
+      {
+        "case": "commonsense masked",
+        "predicted": "masked",
+        "probe": null
+      }
+    ],
+    "controls": [
+      {
+        "case": "copy with AGENTS.md and a stand-in masker above it",
+        "predicted": "masked"
+      },
+      {
+        "case": "copy with CLAUDE.md holding @AGENTS.md and the same masker above it",
+        "predicted": "loaded"
+      }
+    ]
+  },
+  "summary": {
+    "cases": 3,
+    "predicted_masked": 2,
+    "predicted_loaded": 1,
+    "probe_results_stored": 0,
+    "controls_predicted_masked": 1
+  }
+}
