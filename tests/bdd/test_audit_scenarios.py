@@ -106,6 +106,11 @@ def other_session_calls_skill(world, session, skill, day):
     session_lines_of(world, OTHER_PROJECT, session).append(skill_call(f"toolu_{session}_{day}", skill, day))
 
 
+@given(parsers.parse('a session "{session}" of the temp folder "{path}" calls the skill "{skill}" on day {day:d}'))
+def temp_session_calls_skill(world, session, path, skill, day):
+    session_lines_of(world, encoded_folder_name(Path(path)), session).append(skill_call(f"toolu_{session}_{day}", skill, day))
+
+
 @given(parsers.parse('the session "{session}" of the audited folder also holds the line "{line}"'))
 def audited_session_holds_line(world, folder, session, line):
     session_lines_of(world, encoded_folder_name(folder.resolve()), session).append(line)

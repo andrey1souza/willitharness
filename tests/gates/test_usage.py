@@ -1,5 +1,7 @@
 import json
 import re
+import tempfile
+from pathlib import Path
 
 from audit_fixtures import copy_audit_fixture, file_hashes_of
 from cli_runner import run_cli
@@ -7,11 +9,18 @@ from files import write_tree
 from transcripts import SECRET, VERSION_NEW, agent_call, hook_run_line, listing_line, skill_call, slash_line, stamp, write_session
 
 from willitharness.audit import build_audit
-from willitharness.usage import encoded_folder_name, usage_lines
+from willitharness.usage import encoded_folder_name, is_temp_folder_name, read_folders, temp_prefixes, usage_lines
 
 VERSION_OLD = "2.1.300"
 REPO_NAME = "myrepo"
 OTHER_PROJECT = "-elsewhere-other"
+REAL_FOLDER = "-Users-someone-Develop-app"
+TEMP_FOLDERS = ("-tmp", "-tmp-agent-run", "-private-tmp-agent-run", "-private-var-folders-ab-cd-T-willitharness-run-1", "-var-folders-ab-cd-T-run")
+MACHINE_TEMP = "/srv/machine-temp"
+OTHER_MACHINE_TEMP = "/srv/other-temp"
+SCRATCH_TEMP = "/srv/scratch"
+UNRELATED_REPO = "/work/app"
+NEAR_TEMP_FOLDER = "-private-tmpfoo-x"
 EXIT_OK = 0
 SKILL_BODY = "Skill text.\n"
 HOOKS = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 guard.py"}]}]}}
@@ -163,3 +172,72 @@ def test_the_audit_has_a_usage_section_and_writes_nothing(tmp_path, capsys, monk
     assert re.search(r"## Components.*## Usage.*## Rules", out, re.DOTALL), f"the Usage section is missing or out of order: {out}"
     assert row_of(out.split("## Usage")[1], "alpha")[CALLS] == ["1"], f"the audit did not read the planted session: {out}"
     assert (file_hashes_of(repo), file_hashes_of(home)) == before, f"the audit wrote to the repo or to the transcript folder: {before}"
+
+
+def left_out_line(count):
+    return f"left out: {count} sessions that ran in temp folders"
+
+
+def test_US5_a_session_in_a_temp_folder_is_not_counted_and_the_report_counts_it(tmp_path):
+    repo = make_repo(tmp_path)
+    sessions = [(encoded_folder_name(repo), "s0", [skill_call("toolu_0", "plug:alpha", 2)])]
+    sessions += [(folder, f"s{number}", [skill_call(f"toolu_{number}", "plug:alpha", 3)]) for number, folder in enumerate(TEMP_FOLDERS, start=1)]
+    report = usage_of(tmp_path, repo, sessions)
+    assert row_of(report, "alpha")[CALLS] == ["1"], f"a temp folder session counted as use: {row_of(report, 'alpha')}"
+    assert left_out_line(len(TEMP_FOLDERS)) in report, f"the report does not count the {len(TEMP_FOLDERS)} left out sessions: {report}"
+
+
+def test_US5_a_folder_that_only_starts_like_a_temp_folder_is_counted(tmp_path):
+    repo = make_repo(tmp_path)
+    report = usage_of(tmp_path, repo, [(NEAR_TEMP_FOLDER, "s1", [skill_call("toolu_1", "plug:alpha", 2)])])
+    assert row_of(report, "alpha")[CALLS] == ["1"], f"{NEAR_TEMP_FOLDER} was taken for a temp folder: {row_of(report, 'alpha')}"
+    assert left_out_line(0) in report, f"the report left out a session of {NEAR_TEMP_FOLDER}: {report}"
+
+
+def test_US5_the_audited_folder_is_counted_even_when_it_lives_in_a_temp_folder(tmp_path):
+    repo = make_repo(tmp_path)
+    own = encoded_folder_name(repo)
+    assert own.startswith(encoded_folder_name(Path(tempfile.gettempdir()).resolve())), f"the test needs a repo inside the temp folder, got {own}"
+    report = usage_of(tmp_path, repo, [(own, "s1", [skill_call("toolu_1", "local", 2)])])
+    assert row_of(report, "local")[CALLS] == ["1"], f"the audited folder {own} was left out: {row_of(report, 'local')}"
+    assert left_out_line(0) in report, f"the report left out the session of {own}: {report}"
+
+
+def test_US5_a_folder_of_a_real_project_is_counted(tmp_path):
+    repo = make_repo(tmp_path)
+    report = usage_of(tmp_path, repo, [(REAL_FOLDER, "s1", [skill_call("toolu_1", "plug:alpha", 2)])])
+    assert row_of(report, "alpha")[CALLS] == ["1"], f"{REAL_FOLDER} was left out: {row_of(report, 'alpha')}"
+    assert left_out_line(0) in report, f"the report left out a session of {REAL_FOLDER}: {report}"
+
+
+def test_US5_the_temp_folder_of_the_machine_is_a_temp_folder():
+    machine_folder = encoded_folder_name(Path(MACHINE_TEMP)) + "-run"
+    assert is_temp_folder_name(machine_folder, temp_prefixes(Path(MACHINE_TEMP))), f"{machine_folder} is not a temp folder of {MACHINE_TEMP}"
+    assert not is_temp_folder_name(machine_folder, temp_prefixes(Path(OTHER_MACHINE_TEMP))), f"{machine_folder} is a temp folder of {OTHER_MACHINE_TEMP}"
+
+
+def test_US5_read_folders_leaves_out_a_session_in_the_temp_folder_of_the_machine(tmp_path):
+    home = tmp_path / "home"
+    write_session(home, encoded_folder_name(Path(SCRATCH_TEMP)) + "-run", "s1", [skill_call("toolu_1", "plug:alpha", 2)])
+    saved = tempfile.tempdir
+    tempfile.tempdir = SCRATCH_TEMP
+    try:
+        reading = read_folders(Path(UNRELATED_REPO), homes_of(home))
+    finally:
+        tempfile.tempdir = saved
+    assert len(reading.left_out) == 1, f"the session in {SCRATCH_TEMP} was not left out: {reading.left_out}"
+
+
+def test_US5_the_audit_command_leaves_out_temp_sessions(tmp_path, capsys, monkeypatch):
+    repo = copy_audit_fixture(tmp_path, "plugin-repo")
+    home = tmp_path / "home"
+    write_session(home, encoded_folder_name(repo.resolve()), "s1", [skill_call("toolu_1", "alpha", 2)])
+    write_session(home, REAL_FOLDER, "s2", [skill_call("toolu_2", "alpha", 3)])
+    for number, folder in enumerate(TEMP_FOLDERS, start=3):
+        write_session(home, folder, f"s{number}", [skill_call(f"toolu_{number}", "alpha", 4)])
+    monkeypatch.setenv("HOME", str(home))
+    code, out, err = run_cli(capsys, ["audit", str(repo)])
+    assert code == EXIT_OK and err == "", f"got {code} {err!r}"
+    usage = out.split("## Usage")[1]
+    assert row_of(usage, "alpha")[CALLS] == ["2"], f"the audit counted a temp folder session: {row_of(usage, 'alpha')}"
+    assert left_out_line(len(TEMP_FOLDERS)) in usage, f"the audit does not count the left out sessions: {usage}"

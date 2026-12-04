@@ -79,6 +79,16 @@ Feature: Audit of a harness
     Then the usage row of "local" shows 1 calls and 1 sessions from day 2 to day 2
     And the report says "2 unreadable lines"
 
+  @US5
+  Scenario: A session that ran in a temp folder is left out of the usage and counted in the report
+    Given the folder has the file "plugin/skills/alpha/SKILL.md" with the text "Skill text."
+    And a session "s1" of the audited folder calls the skill "alpha" on day 2
+    And a session "s2" of another project calls the skill "alpha" on day 4
+    And a session "s3" of the temp folder "/tmp/agent-run" calls the skill "alpha" on day 6
+    When I audit the folder
+    Then the usage row of "alpha" shows 2 calls and 2 sessions from day 2 to day 4
+    And the report says "left out: 1 sessions that ran in temp folders"
+
   @RD1
   Scenario: A sentence that is equal in two components is a duplicate
     Given the folder has the file "CLAUDE.md" with the text "- Always run the full test suite before you push."
