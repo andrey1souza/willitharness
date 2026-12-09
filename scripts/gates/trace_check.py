@@ -74,8 +74,11 @@ def collected_test_names(directory):
     names = set()
     for path in directory.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text())):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith(TEST_PREFIX):
-                names.add(node.name[len(TEST_PREFIX):])
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            name = node.name
+            if name.startswith(TEST_PREFIX):
+                names.add(name[len(TEST_PREFIX):])
     assert names, f"{directory} holds no tests. Fix: pass the tests directory."
     return names
 
