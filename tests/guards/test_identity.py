@@ -130,5 +130,7 @@ def test_a_comma_separated_principal_list_is_read():
 
 
 def test_key_blob_is_the_second_field():
-    assert identity.key_blob(f"ssh-ed25519 {PERSONAL_KEY} comment") == PERSONAL_KEY, "the blob follows the key type"
-    assert identity.key_blob("ssh-ed25519") == "", "a line without a blob gives an empty blob"
+    key_line = f"ssh-ed25519 {PERSONAL_KEY} comment"
+    key_type = key_line.split()[0]
+    assert identity.key_blob(key_line) == PERSONAL_KEY, "the blob follows the key type"
+    assert identity.key_blob(key_type) == "", "a line without a blob gives an empty blob"
