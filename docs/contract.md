@@ -285,6 +285,7 @@ group of IDs. None of them needs an agent run.
 - US2 A component with zero events is "unobserved". It is "unused" only when the sessions read reach MIN_USAGE_SESSIONS. The report prints the session count beside the word.
 - US3 The usage reader keeps names, counts and times. It keeps no message text.
 - US4 A line that cannot be read counts as an unreadable line in the report. It does not stop the audit.
+- US5 A session that ran in an operating-system temp folder does not count as use of a component. The report prints how many sessions it left out. A session of the audited folder always counts, even when that folder lies in a temp folder.
 - RD1 Static redundancy has two classes. A duplicate is a sentence that is equal, after trimming and lower-casing, in two components. A script-backed rule names a script that exists in the folder.
 - RD2 "The same as prompting" is a measured claim. Only a paid three-arm run (TA1 to TA8) may state it. The free report never states it.
 - PC1 The prose cost of a component is its size in characters. The report splits always-loaded from on-demand.
@@ -433,7 +434,7 @@ assumed fair.
 | R1 | BDD features, tests |
 | L1 to L9, T1, T2, T2a | BDD lifecycle scenarios, TLA+ invariants and properties |
 | L10 to L12 | BDD lifecycle scenarios, TLA+ invariants and properties, tests (pending until resume is implemented) |
-| IN1 to IN5, US1 to US4, RD1, PC1 to PC3 | BDD audit scenarios, tests |
+| IN1 to IN5, US1 to US5, RD1, PC1 to PC3 | BDD audit scenarios, tests |
 | RD2 | BDD audit scenarios |
 | RC1 to RC8 | BDD audit scenarios, tests, Lean theorems |
 | RO1, RO3 | BDD audit scenarios, tests, TLA+ invariants |
@@ -540,6 +541,7 @@ spend stays under the stated cap.
 |---|---|
 | Section 6c and IDs IN1 to IN5: the inventory lists each component with its size and reads no code. A hookify rule file is a component, and a link is never read | A user of a harness must see what the harness holds (backlog T90) |
 | IDs US1 to US4: usage is counted from session transcripts, and no calls means "unobserved", never "unused" | A component that no session used may be cut, but a short window proves nothing (backlog T91) |
+| ID US5: a session in a temp folder does not count as use, and the report counts the sessions it left out | Test runs of agent harnesses sit in temp folders. Counting them raises the usage of a component with every paid run |
 | IDs RD1, RD2, PC1, PC2: prose cost, duplicates and script-backed rules, with no "same as prompting" claim in the free report | Prose cost is free to measure, but only a paid run can say a rule equals a prompt (backlog T92) |
 | ID PC3: a prose proposal is a delete of a duplicate or a pointer to a script | Only these two edits are deterministic (backlog T93) |
 | IDs RC1 to RC8 and the rule table: one recommendation per component, a measurement before a free signal | A free signal must never beat a measurement (backlog T93, T95) |
