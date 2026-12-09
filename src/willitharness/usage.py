@@ -199,19 +199,21 @@ def read_folders(root, folders):
     reading = Reading()
     own = encoded_folder_name(root)
     prefixes = temp_prefixes(Path(tempfile.gettempdir()).resolve())
-    for folder in folders:
-        if folder.parent.name in OTHER_TOOL_PARENTS:
+    parent_names = [folder.parent.name for folder in folders]
+    for folder, parent_name in zip(folders, parent_names):
+        if parent_name in OTHER_TOOL_PARENTS:
             reading.not_read.append((folder, NOT_CLAUDE))
         elif not folder.is_dir():
             reading.not_read.append((folder, NOT_FOUND))
         else:
             taken = 0
-            for path in sorted(folder.glob(TRANSCRIPT_PATTERN)):
-                name = path.parent.name
-                if name != own and is_temp_folder_name(name, prefixes):
-                    reading.left_out.add((name, path.stem))
+            paths = sorted(folder.glob(TRANSCRIPT_PATTERN))
+            owners = [path.parent.name for path in paths]
+            for path, owner in zip(paths, owners):
+                if owner != own and is_temp_folder_name(owner, prefixes):
+                    reading.left_out.add((owner, path.stem))
                 else:
-                    read_transcript(reading, path, name == own, (name, path.stem))
+                    read_transcript(reading, path, owner == own, (owner, path.stem))
                     taken += 1
             reading.read.append((folder, taken))
     assert len(reading.read) + len(reading.not_read) == len(folders), f"read_folders lost a folder of {folders!r}"
