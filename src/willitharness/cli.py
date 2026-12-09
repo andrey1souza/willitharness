@@ -441,4 +441,4 @@ def entry_point():
     assert all(isinstance(item, str) for item in arguments), f"command line arguments are text, got {arguments!r}"
     code = main(arguments)
     assert code in EXIT_CODES, f"main returned {code!r}. Rule: exit codes are 0, 1, 2, 3 or 4 so far. Fix: add the new code to the CLI."
-    sys.exit(code)
+    return code
