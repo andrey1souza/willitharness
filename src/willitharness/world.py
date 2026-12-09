@@ -85,9 +85,10 @@ def task_commands(world_dir):
                 f"{TASKS_FILE} line {line!r} has no task name. "
                 f"Rule: each line is <task>{TASK_SEPARATOR} <command> <command>. Fix: write the line as <task>{TASK_SEPARATOR} <commands>."
             )
-        tasks[name.strip()] = tuple(commands.split())
-    assert all(isinstance(commands, tuple) for commands in tasks.values()), f"task commands must be tuples, got {tasks!r}"
-    return tasks
+        tasks[name.strip()] = commands.split()
+    result = {name: tuple(commands) for name, commands in tasks.items()}
+    assert all(isinstance(commands, tuple) for commands in result.values()), f"task commands must be tuples, got {result!r}"
+    return result
 
 
 def allowed_commands(world_dir):
