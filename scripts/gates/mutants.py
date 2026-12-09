@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ElementTree
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
@@ -18,6 +19,13 @@ ALL_MODULES = "all"
 PYTEST_PASSED = 0
 PYTEST_TESTS_FAILED = 1
 PYTEST_NO_TESTS = 5
+REPORT_NAME = "pytest-report.xml"
+TESTCASE_TAG = "testcase"
+FAILURE_TAG = "failure"
+VERDICT_KILLED = "killed"
+VERDICT_SURVIVED = "survived"
+VERDICT_KILLED_AFTER_ABNORMAL_EXIT = "killed after abnormal exit"
+VERDICT_BROKEN = "broken"
 COPIED_DIRECTORIES = ("src", "scripts", "fixtures")
 IMPORT_PATHS = ("src", "scripts", "scripts/gates", "scripts/site")
 GOLDEN_RELATIVE = Path("formal") / "lean"
@@ -54,7 +62,7 @@ def run_tests(source_root, tests):
     paths = os.pathsep.join([*(str(source_root / name) for name in IMPORT_PATHS), str(REPO_ROOT / SUPPORT_DIRECTORY)])
     command = [
         sys.executable, "-m", "pytest", *tests, "-x", "-q", "-p", "no:cacheprovider",
-        "-o", "pythonpath=" + paths.replace(os.pathsep, " "),
+        "-o", "pythonpath=" + paths.replace(os.pathsep, " "), "--junitxml=" + str(source_root / REPORT_NAME),
     ]
     return subprocess.run(command, cwd=REPO_ROOT, capture_output=True, text=True)
 
@@ -67,6 +75,31 @@ def output_tail(result):
     return tail
 
 
+def failed_testcase_count(report_text):
+    assert report_text is None or isinstance(report_text, str), f"failed_testcase_count needs the report text or None, got {report_text!r}. Fix: pass the file text."
+    if report_text is None:
+        return 0
+    try:
+        root = ElementTree.fromstring(report_text)
+    except ElementTree.ParseError:
+        return 0
+    count = sum(1 for case in root.iter(TESTCASE_TAG) if case.find(FAILURE_TAG) is not None)
+    assert count >= 0, f"failed_testcase_count returned {count}. Rule: a count is not negative. Fix: count each failed test case once."
+    return count
+
+
+def run_verdict(code, report_text):
+    assert isinstance(code, int), f"run_verdict needs the exit code, got {code!r}. Fix: pass the returncode of run_tests."
+    assert report_text is None or isinstance(report_text, str), f"run_verdict needs the report text or None, got {report_text!r}. Fix: pass the file text."
+    if code == PYTEST_TESTS_FAILED:
+        return VERDICT_KILLED
+    if code in (PYTEST_PASSED, PYTEST_NO_TESTS):
+        return VERDICT_SURVIVED
+    if code < 0 and failed_testcase_count(report_text) > 0:
+        return VERDICT_KILLED_AFTER_ABNORMAL_EXIT
+    return VERDICT_BROKEN
+
+
 def is_killed(source_root, tests, mutant):
     name, relative_path, old, new = mutant
     target = source_root / relative_path
@@ -75,11 +108,15 @@ def is_killed(source_root, tests, mutant):
     target.write_text(mutated_text(target.read_text(), old, new))
     result = run_tests(source_root, tests)
     code = result.returncode
-    assert code in (PYTEST_PASSED, PYTEST_TESTS_FAILED, PYTEST_NO_TESTS), (
-        f"pytest exited {code} on mutant {name}. Rule: only a test failure kills a mutant; any other code means the mutant "
-        f"broke the import or the run. Fix: change the mutant so the code still imports. Last pytest output:\n{output_tail(result)}"
+    report = source_root / REPORT_NAME
+    verdict = run_verdict(code, report.read_text() if report.is_file() else None)
+    assert verdict != VERDICT_BROKEN, (
+        f"pytest exited {code} on mutant {name}. Rule: only a failed test in the pytest report kills a mutant; any other code "
+        f"means the mutant broke the import or the run. Fix: change the mutant so the code still imports. Last pytest output:\n{output_tail(result)}"
     )
-    return code == PYTEST_TESTS_FAILED
+    if verdict == VERDICT_KILLED_AFTER_ABNORMAL_EXIT:
+        print(f"mutant {name} killed through exit code {code}", flush=True)
+    return verdict != VERDICT_SURVIVED
 
 
 def positive_int(text):
@@ -131,9 +168,10 @@ def run_module(module, tests_override, jobs=SINGLE_JOB):
         baseline = Path(directory)
         copy_sources(baseline)
         baseline_result = run_tests(baseline, tests)
-    if baseline_result.returncode == PYTEST_TESTS_FAILED:
+    baseline_verdict = run_verdict(baseline_result.returncode, None)
+    if baseline_verdict != VERDICT_SURVIVED:
         print(output_tail(baseline_result))
-        print("baseline: the tests fail on unmutated code. Rule: a mutant is killed only by a test that passes without it. Fix: make the tests pass first.")
+        print(f"baseline: pytest exited {baseline_result.returncode} on unmutated code. Rule: a mutant is killed only by a test that passes without it. Fix: make the tests pass first.")
         return EXIT_BASELINE_BROKEN
     killed = run_mutants(mutants, jobs, partial(mutant_survives, tests), ThreadPoolExecutor)
     print("mutants killed: %d/%d" % (killed, len(mutants)))
