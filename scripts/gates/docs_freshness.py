@@ -207,8 +207,9 @@ def simple_errors(path, text, facts):
     assert "contract_version" in facts, f"facts lack the contract version, got {sorted(facts)}. Fix: pass read_facts output."
     errors = []
     for name, pattern, key in SIMPLE_STATEMENTS:
+        stated = str(facts[key])
         for line, found in matches_with_lines(text, pattern):
-            if found.group(1) != str(facts[key]):
+            if found.group(1) != stated:
                 errors.append(f"{path}:{line} says {found.group(0)!r} but the source says {key} = {facts[key]}. Rule: a stated {name} equals its source. Fix: correct the number or delete the statement.")
     return errors
 

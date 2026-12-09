@@ -80,9 +80,10 @@ def hook_components(root, relative):
         return [Component(KIND_HOOK, relative.as_posix(), relative.name, len(text), SCRIPT_NO, UNSUPPORTED)]
     folder = root / relative.parent
     found = []
-    for event, matcher, command in entries:
+    hook_names = [f"{event} {matcher}".strip() for event, matcher, _ in entries]
+    for hook_name, (_, _, command) in zip(hook_names, entries):
         scripts = [texts[0] for name in script_candidates(command) if (texts := script_code(root, [root, folder, folder.parent], name))]
-        found.append(Component(KIND_HOOK, relative.as_posix(), f"{event} {matcher}".strip(), len(command) + sum(map(len, scripts)), SCRIPT_YES if scripts else SCRIPT_NO, ""))
+        found.append(Component(KIND_HOOK, relative.as_posix(), hook_name, len(command) + sum(map(len, scripts)), SCRIPT_YES if scripts else SCRIPT_NO, ""))
     assert len(found) == len(entries), f"hook_components lost a hook of {entries!r}"
     return found
 
