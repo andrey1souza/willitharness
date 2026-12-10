@@ -250,6 +250,9 @@ PLUGIN_HOOKS = {"hooks": {"PreToolUse": [{"matcher": "Edit", "hooks": [{"type": 
 PLUGIN_HOOK_NAME = "PreToolUse Edit"
 DISABLED_NOTE = "plugin disabled in settings: it cannot run, so zero calls does not mean unused"
 NOTE = -1
+NESTING_DEPTH = 100000
+DEEP_NESTING = "[" * NESTING_DEPTH + "]" * NESTING_DEPTH
+DUPLICATE_LINE = "Always name things by what they do and never by type."
 LOCAL_RECOMMENDATION = "| skill | .claude/skills/local/SKILL.md | Keep | free signal, not measured |"
 NO_COUNTS = ["", "", "", "", ""]
 ALPHA_RECOMMENDATION = "| skill | plugin/skills/alpha/SKILL.md | {value} | {basis} |"
@@ -309,6 +312,38 @@ def test_US6_the_second_config_folder_can_disable_the_plugin(tmp_path):
     repo = make_plugin_repo(tmp_path)
     report = plugin_usage(tmp_path, repo, {".claude-thoughtworks": DISABLED_SETTINGS})
     assert row_of(report, "alpha")[NOTE] == DISABLED_NOTE, f"the settings of .claude-thoughtworks were not read: {row_of(report, 'alpha')}"
+
+
+def test_US6_a_manifest_nested_too_deep_for_json_is_not_a_disabled_plugin_and_does_not_stop_the_audit(tmp_path):
+    repo = make_plugin_repo(tmp_path, DEEP_NESTING)
+    report = plugin_usage(tmp_path, repo, {".claude": DISABLED_SETTINGS})
+    assert row_of(report, "alpha")[CALLS] == ["1"] and row_of(report, "alpha")[NOTE] == "", f"a manifest nested {NESTING_DEPTH} deep changed the row of alpha: {row_of(report, 'alpha')}"
+
+
+def test_US6_a_settings_file_nested_too_deep_for_json_does_not_stop_the_audit(tmp_path):
+    repo = make_plugin_repo(tmp_path)
+    report = plugin_usage(tmp_path, repo, {".claude": DEEP_NESTING})
+    assert row_of(report, "alpha")[CALLS] == ["1"] and row_of(report, "alpha")[NOTE] == "", f"a settings file nested {NESTING_DEPTH} deep changed the row of alpha: {row_of(report, 'alpha')}"
+
+
+def test_US6_a_disabled_flag_in_the_folder_of_another_tool_is_ignored(tmp_path):
+    repo = make_plugin_repo(tmp_path)
+    home = tmp_path / "home"
+    write_settings(home, ".cursor", DISABLED_SETTINGS)
+    reading = read_folders(repo, (home / ".cursor" / "projects",))
+    assert not reading.plugin_disabled, f"the settings of {home / '.cursor'} disabled the plugin. Fix: read settings only from Claude folders."
+
+
+def test_US6_a_disabled_plugin_skill_that_duplicates_a_line_of_another_file_is_still_shrink(tmp_path, capsys, monkeypatch):
+    repo = make_plugin_repo(tmp_path)
+    write_tree(repo, {"CLAUDE.md": f"- {DUPLICATE_LINE}\n", "plugin/skills/alpha/SKILL.md": f"- {DUPLICATE_LINE}\n"})
+    home = tmp_path / "home"
+    write_settings(home, ".claude", DISABLED_SETTINGS)
+    monkeypatch.setenv("HOME", str(home))
+    code, out, err = run_cli(capsys, ["audit", str(repo)])
+    assert code == EXIT_OK and err == "", f"got {code} {err!r}"
+    assert row_of(out.split("## Usage")[1], "alpha")[NOTE] == DISABLED_NOTE, f"the plugin was not disabled: {out}"
+    assert ALPHA_RECOMMENDATION.format(value="Shrink", basis="table policy") in out, f"a disabled plugin skill that duplicates a line is not Shrink: {out}"
 
 
 def test_US6_a_plugin_enabled_in_one_config_folder_counts_even_when_another_disables_it(tmp_path):

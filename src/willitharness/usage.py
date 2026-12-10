@@ -6,6 +6,7 @@ from pathlib import Path
 
 from willitharness.inventory import CELL_BAR, KIND_GIT_HOOK, KIND_HOOK, KIND_HOOKIFY, KIND_SKILL, PROSE_SUFFIX, build_inventory
 from willitharness.load_report import LoadRefused, read_file
+from willitharness.stream import UNREADABLE_LINE_ERRORS
 
 CLAUDE_TRANSCRIPT_FOLDERS = (Path(".claude") / "projects", Path(".claude-thoughtworks") / "projects")
 OTHER_TOOL_FOLDERS = (Path(".cursor") / "projects",)
@@ -208,7 +209,7 @@ def plugin_name(root):
         return None
     try:
         manifest = json.loads(read_file(root, PLUGIN_MANIFEST))
-    except (LoadRefused, ValueError):
+    except (LoadRefused, *UNREADABLE_LINE_ERRORS):
         return None
     name = manifest.get(PLUGIN_NAME_KEY) if isinstance(manifest, dict) else None
     result = name if isinstance(name, str) and name else None
@@ -220,7 +221,7 @@ def enabled_flags(config_folder, name):
     assert isinstance(config_folder, Path) and isinstance(name, str) and name, f"enabled_flags needs a Path and a plugin name, got {config_folder!r} and {name!r}."
     try:
         settings = json.loads((config_folder / SETTINGS_FILE_NAME).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, *UNREADABLE_LINE_ERRORS):
         return []
     plugins = settings.get(ENABLED_PLUGINS_KEY) if isinstance(settings, dict) else None
     flags = [flag for key, flag in plugins.items() if key.startswith(name + ENABLED_PLUGIN_SEPARATOR) and isinstance(flag, bool)] if isinstance(plugins, dict) else []
@@ -228,10 +229,17 @@ def enabled_flags(config_folder, name):
     return flags
 
 
+def claude_folders(folders):
+    assert isinstance(folders, tuple), f"claude_folders needs a tuple, got {folders!r}."
+    kept = tuple(folder for folder in folders if folder.parent.name not in OTHER_TOOL_PARENTS)
+    assert set(kept) <= set(folders), f"claude_folders made a folder that is not in {folders!r}: {kept!r}"
+    return kept
+
+
 def plugin_is_disabled(root, folders):
     assert isinstance(root, Path) and isinstance(folders, tuple), f"plugin_is_disabled needs a Path and a tuple, got {root!r} and {folders!r}."
     name = plugin_name(root)
-    flags = [flag for folder in folders for flag in enabled_flags(folder.parent, name)] if name else []
+    flags = [flag for folder in claude_folders(folders) for flag in enabled_flags(folder.parent, name)] if name else []
     disabled = bool(flags) and not any(flags)
     assert disabled in (True, False), f"plugin_is_disabled computed {disabled!r} for {root!r}"
     assert not disabled or name, f"plugin_is_disabled named no plugin for {root!r}"

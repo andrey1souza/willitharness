@@ -25,9 +25,12 @@ MUTANTS = (
     ('usage-plugin-flag-need-not-be-a-boolean', SOURCE, 'key.startswith(name + ENABLED_PLUGIN_SEPARATOR) and isinstance(flag, bool)', 'key.startswith(name + ENABLED_PLUGIN_SEPARATOR)'),
     ('usage-plugin-name-need-not-be-text', SOURCE, 'result = name if isinstance(name, str) and name else None', 'result = name'),
     ('usage-plugin-manifest-not-read', SOURCE, 'manifest = json.loads(read_file(root, PLUGIN_MANIFEST))', 'manifest = {PLUGIN_NAME_KEY: "plug"}'),
-    ('usage-second-settings-file-not-read', SOURCE, 'for folder in folders for flag in enabled_flags', 'for folder in folders[:1] for flag in enabled_flags'),
+    ('usage-second-settings-file-not-read', SOURCE, 'for folder in claude_folders(folders) for flag in enabled_flags', 'for folder in claude_folders(folders)[:1] for flag in enabled_flags'),
     ('usage-repo-component-gets-the-disabled-note', SOURCE, 'if shipped and reading.plugin_disabled:', 'if reading.plugin_disabled:'),
     ('usage-disabled-row-has-no-note', SOURCE, 'SCOPE_ALL, PLUGIN_DISABLED_NOTE]', 'SCOPE_ALL, ""]'),
+    ('usage-settings-of-another-tool-are-read', SOURCE, 'for folder in claude_folders(folders) for flag', 'for folder in folders for flag'),
+    ('usage-manifest-too-deep-stops-the-audit', SOURCE, 'except (LoadRefused, *UNREADABLE_LINE_ERRORS):', 'except (LoadRefused, ValueError):'),
+    ('usage-settings-too-deep-stop-the-audit', SOURCE, 'except (OSError, *UNREADABLE_LINE_ERRORS):', 'except (OSError, ValueError):'),
     ('usage-disabled-plugin-is-recommended-from-usage', RECOMMEND, '    if reading.plugin_disabled and is_shipped(item):\n        return Usage.NOT_OBSERVABLE\n', ''),
     ('usage-repo-component-is-undecided-in-a-disabled-plugin', RECOMMEND, 'if reading.plugin_disabled and is_shipped(item):', 'if reading.plugin_disabled:'),
 )
