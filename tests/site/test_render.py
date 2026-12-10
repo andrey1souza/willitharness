@@ -1,4 +1,5 @@
 import json
+import re
 
 import extract
 import pytest
@@ -25,9 +26,9 @@ def test_question_rows_cite_the_contract_line(built):
 
 def test_decisions_and_results_carry_a_word_and_a_tone(built):
     page = built["index.html"]
-    assert '<span class="status warn">FixLoading</span>' in page, f"a fix decision is a warn word; got {page!r}"
+    assert '<span class="status warn">Fix Loading</span>' in page, f"a fix decision is a warn word; got {page!r}"
     assert '<span class="status keep">Keep</span>' in page and '<span class="status keep">passed</span>' in page, f"keep and passed are keep words; got {page!r}"
-    assert '<span class="status keep">NoiseOk</span>' in page, f"the noise word shows beside its tone; got {page!r}"
+    assert '<span class="status keep">Noise Ok</span>' in page, f"the noise word shows beside its tone; got {page!r}"
 
 
 def test_live_rows_show_hits_and_runs(built):
@@ -52,6 +53,23 @@ def test_a_quote_in_the_description_is_escaped_in_the_attribute(tmp_path):
 def test_text_is_escaped():
     assert render.inline("a <b> & `x<y`") == "a &lt;b&gt; &amp; <code>x&lt;y</code>", "html in source text is escaped, also inside code spans"
     assert render.identifier("<i>") == '<td><span class="id">&lt;i&gt;</span></td>', "ids are escaped"
+
+
+def test_a_status_name_in_camel_case_shows_as_separate_words():
+    assert render.status_cell("CannotDecide") == '<td><span class="status warn">Cannot Decide</span></td>', "the words of a decision name are separated"
+    assert render.status_cell("DeleteCandidate") == '<td><span class="status bad">Delete Candidate</span></td>', "the tone follows the source name, not the shown words"
+
+
+def test_the_status_style_keeps_a_word_whole(built):
+    rule = re.search(r"\.status \{([^}]*)\}", built["style.css"])
+    assert rule, f"the style holds a .status rule; got {built['style.css'][:300]!r}"
+    assert "white-space: nowrap" in rule.group(1) and "overflow-wrap: normal" in rule.group(1), f"the status rule must keep a word whole; got {rule.group(1)!r}"
+
+
+def test_the_code_in_a_cell_breaks_only_when_a_word_does_not_fit(built):
+    rule = re.search(r"td code \{([^}]*)\}", built["style.css"])
+    assert rule, f"the style holds a td code rule; got {built['style.css'][:300]!r}"
+    assert "overflow-wrap: break-word" in rule.group(1), f"code in a cell must not shrink its column to one letter; got {rule.group(1)!r}"
 
 
 def test_an_unknown_status_word_is_a_warn_word():

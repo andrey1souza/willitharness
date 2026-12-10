@@ -10,6 +10,8 @@ STYLE_FILE = "site/src/style.css"
 PAGE_NAME = "index.html"
 STYLE_NAME = "style.css"
 CODE_SPAN = re.compile(r"`([^`]+)`")
+WORD_BOUNDARY = re.compile(r"(?<=[a-z])(?=[A-Z])")
+WORD_SEPARATOR = " "
 QUESTION_COLUMNS = ("Question", "Name", "Asks", "Answer")
 DECISION_COLUMNS = ("Case", "When", "Decision")
 COMMAND_COLUMNS = ("Command", "What it does", "Status")
@@ -53,7 +55,8 @@ def status_cell(word):
     assert word, "a status needs its word. Rule: status is never colour alone. Fix: pass the status text."
     tone = TONES.get(word, "warn")
     assert tone in ("keep", "warn", "bad"), f"tone {tone!r} is not a design token. Fix: use keep, warn or bad."
-    return f'<td><span class="status {tone}">{escape(word)}</span></td>'
+    shown = WORD_BOUNDARY.sub(WORD_SEPARATOR, word)
+    return f'<td><span class="status {tone}">{escape(shown)}</span></td>'
 
 
 def table_row(file, line, cells):
