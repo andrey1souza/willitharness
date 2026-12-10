@@ -1,21 +1,22 @@
+import signal
 import sys
 
 import pytest
 
 import mutants
 
-MUTANT = ("abort-ignored", "target.py", "value = 1", "value = 2")
-ABORT_EXIT_CODE = -6
+MUTANT = ("kill-ignored", "target.py", "value = 1", "value = 2")
+KILLED_EXIT_CODE = -signal.SIGKILL
 IMPORT_BREAK_EXIT_CODE = 2
 FAILED_EXIT_CODE = 1
 PASSED_EXIT_CODE = 0
 NO_TESTS_EXIT_CODE = 5
 USAGE_EXIT_CODE = 4
 
-ABORT_AFTER_REPORT = "import os\n\n\ndef pytest_unconfigure(config):\n    os.abort()\n"
+KILL_AFTER_REPORT = "import os\nimport signal\n\n\ndef pytest_unconfigure(config):\n    os.kill(os.getpid(), signal.SIGKILL)\n"
 FAILING_TEST = "def test_fails():\n    assert False, 'planted failure'\n"
 PASSING_TEST = "def test_passes():\n    assert True\n"
-ABORTING_TEST = "import os\n\n\ndef test_aborts():\n    os.abort()\n"
+KILLING_TEST = "import os\nimport signal\n\n\ndef test_kills_its_own_process():\n    os.kill(os.getpid(), signal.SIGKILL)\n"
 BROKEN_IMPORT = "import module_that_does_not_exist\n\n\ndef test_never_runs():\n    assert True\n"
 NO_CONFTEST = ""
 
@@ -38,42 +39,42 @@ def planted(tmp_path, test_text, conftest_text):
     return source, [str(tests)]
 
 
-def test_a_failed_test_kills_the_mutant_although_the_process_aborts_after_the_report(tmp_path, capsys):
-    source, tests = planted(tmp_path, FAILING_TEST, ABORT_AFTER_REPORT)
+def test_a_failed_test_kills_the_mutant_although_the_process_is_killed_after_the_report(tmp_path, capsys):
+    source, tests = planted(tmp_path, FAILING_TEST, KILL_AFTER_REPORT)
     planted_code = mutants.run_tests(source, tests).returncode
-    assert planted_code == ABORT_EXIT_CODE, f"the planted project must die by a signal after pytest wrote its report, got exit {planted_code}"
+    assert planted_code == KILLED_EXIT_CODE, f"the planted project must die by a signal after pytest wrote its report, got exit {planted_code}"
     killed = mutants.is_killed(source, tests, MUTANT)
     assert killed, f"a failed test in the report must kill mutant {MUTANT[0]}, is_killed returned {killed!r} for tests {tests}"
     output = capsys.readouterr().out
-    assert f"mutant abort-ignored killed through exit code {ABORT_EXIT_CODE}" in output, f"the abnormal exit must be logged, got {output!r}"
+    assert f"mutant kill-ignored killed through exit code {KILLED_EXIT_CODE}" in output, f"the abnormal exit must be logged, got {output!r}"
 
 
-def test_a_passing_test_with_an_abort_after_the_report_is_not_a_kill(tmp_path):
-    source, tests = planted(tmp_path, PASSING_TEST, ABORT_AFTER_REPORT)
+def test_a_passing_test_with_a_kill_after_the_report_is_not_a_kill(tmp_path):
+    source, tests = planted(tmp_path, PASSING_TEST, KILL_AFTER_REPORT)
     with pytest.raises(AssertionError) as raised:
         mutants.is_killed(source, tests, MUTANT)
-    assert f"pytest exited {ABORT_EXIT_CODE} on mutant abort-ignored" in str(raised.value), f"expected the refusal for exit {ABORT_EXIT_CODE}, got {raised.value}"
+    assert f"pytest exited {KILLED_EXIT_CODE} on mutant kill-ignored" in str(raised.value), f"expected the refusal for exit {KILLED_EXIT_CODE}, got {raised.value}"
 
 
 def test_an_import_break_is_not_a_kill(tmp_path):
     source, tests = planted(tmp_path, BROKEN_IMPORT, NO_CONFTEST)
     with pytest.raises(AssertionError) as raised:
         mutants.is_killed(source, tests, MUTANT)
-    assert f"pytest exited {IMPORT_BREAK_EXIT_CODE} on mutant abort-ignored" in str(raised.value), f"expected the refusal for exit {IMPORT_BREAK_EXIT_CODE}, got {raised.value}"
+    assert f"pytest exited {IMPORT_BREAK_EXIT_CODE} on mutant kill-ignored" in str(raised.value), f"expected the refusal for exit {IMPORT_BREAK_EXIT_CODE}, got {raised.value}"
 
 
-def test_an_import_break_with_an_abort_after_the_report_is_not_a_kill(tmp_path):
-    source, tests = planted(tmp_path, BROKEN_IMPORT, ABORT_AFTER_REPORT)
+def test_an_import_break_with_a_kill_after_the_report_is_not_a_kill(tmp_path):
+    source, tests = planted(tmp_path, BROKEN_IMPORT, KILL_AFTER_REPORT)
     with pytest.raises(AssertionError) as raised:
         mutants.is_killed(source, tests, MUTANT)
-    assert f"pytest exited {ABORT_EXIT_CODE} on mutant abort-ignored" in str(raised.value), f"expected the refusal for exit {ABORT_EXIT_CODE}, got {raised.value}"
+    assert f"pytest exited {KILLED_EXIT_CODE} on mutant kill-ignored" in str(raised.value), f"expected the refusal for exit {KILLED_EXIT_CODE}, got {raised.value}"
 
 
-def test_an_abort_before_pytest_writes_the_report_is_not_a_kill(tmp_path):
-    source, tests = planted(tmp_path, ABORTING_TEST, NO_CONFTEST)
+def test_a_kill_before_pytest_writes_the_report_is_not_a_kill(tmp_path):
+    source, tests = planted(tmp_path, KILLING_TEST, NO_CONFTEST)
     with pytest.raises(AssertionError) as raised:
         mutants.is_killed(source, tests, MUTANT)
-    assert f"pytest exited {ABORT_EXIT_CODE} on mutant abort-ignored" in str(raised.value), f"expected the refusal for exit {ABORT_EXIT_CODE}, got {raised.value}"
+    assert f"pytest exited {KILLED_EXIT_CODE} on mutant kill-ignored" in str(raised.value), f"expected the refusal for exit {KILLED_EXIT_CODE}, got {raised.value}"
 
 
 @pytest.mark.parametrize(
@@ -84,12 +85,12 @@ def test_an_abort_before_pytest_writes_the_report_is_not_a_kill(tmp_path):
         (PASSED_EXIT_CODE, REPORT_ALL_PASSED, mutants.VERDICT_SURVIVED),
         (PASSED_EXIT_CODE, REPORT_WITH_FAILURE, mutants.VERDICT_SURVIVED),
         (NO_TESTS_EXIT_CODE, NO_REPORT, mutants.VERDICT_SURVIVED),
-        (ABORT_EXIT_CODE, REPORT_WITH_FAILURE, mutants.VERDICT_KILLED_AFTER_ABNORMAL_EXIT),
-        (ABORT_EXIT_CODE, REPORT_ALL_PASSED, mutants.VERDICT_BROKEN),
-        (ABORT_EXIT_CODE, REPORT_WITH_ERROR, mutants.VERDICT_BROKEN),
-        (ABORT_EXIT_CODE, REPORT_FAILURE_OUTSIDE_TESTCASE, mutants.VERDICT_BROKEN),
-        (ABORT_EXIT_CODE, REPORT_NOT_XML, mutants.VERDICT_BROKEN),
-        (ABORT_EXIT_CODE, NO_REPORT, mutants.VERDICT_BROKEN),
+        (KILLED_EXIT_CODE, REPORT_WITH_FAILURE, mutants.VERDICT_KILLED_AFTER_ABNORMAL_EXIT),
+        (KILLED_EXIT_CODE, REPORT_ALL_PASSED, mutants.VERDICT_BROKEN),
+        (KILLED_EXIT_CODE, REPORT_WITH_ERROR, mutants.VERDICT_BROKEN),
+        (KILLED_EXIT_CODE, REPORT_FAILURE_OUTSIDE_TESTCASE, mutants.VERDICT_BROKEN),
+        (KILLED_EXIT_CODE, REPORT_NOT_XML, mutants.VERDICT_BROKEN),
+        (KILLED_EXIT_CODE, NO_REPORT, mutants.VERDICT_BROKEN),
         (IMPORT_BREAK_EXIT_CODE, REPORT_WITH_FAILURE, mutants.VERDICT_BROKEN),
         (USAGE_EXIT_CODE, REPORT_WITH_FAILURE, mutants.VERDICT_BROKEN),
     ],
@@ -99,9 +100,9 @@ def test_the_verdict_follows_the_exit_code_and_the_report(code, report, expected
     assert verdict == expected, f"exit {code} with report {report!r} gave {verdict!r}, expected {expected!r}"
 
 
-def test_tests_that_fail_and_then_abort_on_unmutated_code_stop_the_gate(tmp_path, capsys):
+def test_tests_that_fail_and_then_get_killed_on_unmutated_code_stop_the_gate(tmp_path, capsys):
     (tmp_path / "test_planted.py").write_text(FAILING_TEST)
-    (tmp_path / "conftest.py").write_text(ABORT_AFTER_REPORT)
+    (tmp_path / "conftest.py").write_text(KILL_AFTER_REPORT)
     code = mutants.main(["stats", "--tests", str(tmp_path)], sys.platform, mutants.run_module)
     output = capsys.readouterr().out
     assert code == mutants.EXIT_BASELINE_BROKEN, f"expected exit {mutants.EXIT_BASELINE_BROKEN}, got {code}; output {output!r}"

@@ -1,5 +1,6 @@
 import os
 import sys
+import threading
 
 import pytest
 from git_environment import git_variable_names
@@ -9,6 +10,7 @@ HIDE_GLOBAL_GIT_CONFIG = "GIT_CONFIG_GLOBAL"
 HIDE_SYSTEM_GIT_CONFIG = "GIT_CONFIG_NOSYSTEM"
 UV_PYTHON_VARIABLE = "UV_PYTHON"
 TESTS_FAILED_EXIT_CODE = 1
+THREAD_JOIN_SECONDS = 10
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -18,6 +20,17 @@ def temp_root_without_instruction_file():
     if refusal is not None:
         pytest.exit(refusal, returncode=TESTS_FAILED_EXIT_CODE)
     assert refusal is None, f"the temp root {base} was refused: {refusal}"
+
+
+@pytest.fixture(autouse=True)
+def no_thread_outlives_the_test():
+    before = set(threading.enumerate())
+    yield
+    started = [thread for thread in threading.enumerate() if thread not in before]
+    for thread in started:
+        thread.join(THREAD_JOIN_SECONDS)
+    leaked = [thread.name for thread in started if thread.is_alive()]
+    assert not leaked, f"threads {leaked} are still alive {THREAD_JOIN_SECONDS} seconds after the test. Rule: a thread that outlives its test can write to stdout while the interpreter exits and abort it. Fix: stop the thread and join it before the test ends."
 
 
 @pytest.fixture
