@@ -111,6 +111,19 @@ def temp_session_calls_skill(world, session, path, skill, day):
     session_lines_of(world, encoded_folder_name(Path(path)), session).append(skill_call(f"toolu_{session}_{day}", skill, day))
 
 
+@given(parsers.parse('the folder has the plugin manifest of the plugin "{name}"'))
+def folder_has_plugin_manifest(folder, name):
+    write_tree(folder, {"plugin/.claude-plugin/plugin.json": json.dumps({"name": name})})
+    assert (folder / "plugin" / ".claude-plugin" / "plugin.json").is_file(), f"the manifest of {name} was not written"
+
+
+@given(parsers.parse('the settings of the home turn off the plugin "{key}"'))
+def home_settings_turn_off_plugin(empty_home, key):
+    (empty_home / ".claude").mkdir(parents=True, exist_ok=True)
+    (empty_home / ".claude" / "settings.json").write_text(json.dumps({"enabledPlugins": {key: False}}))
+    assert (empty_home / ".claude" / "settings.json").is_file(), f"the settings of {key} were not written"
+
+
 @given(parsers.parse('the session "{session}" of the audited folder also holds the line "{line}"'))
 def audited_session_holds_line(world, folder, session, line):
     session_lines_of(world, encoded_folder_name(folder.resolve()), session).append(line)
@@ -267,6 +280,19 @@ def usage_row_shows(world, name, calls, sessions, first, last):
 def usage_row_says(world, name, text):
     row = audit_usage_row(world["report"], name)
     assert text in row[-1], f"the usage row of {name} lacks {text!r}: {row}"
+
+
+@then(parsers.parse('the usage row of "{name}" shows no counts'))
+def usage_row_shows_no_counts(world, name):
+    row = audit_usage_row(world["report"], name)
+    assert row[2:7] == [""] * 5, f"the usage row of {name} shows counts: {row}"
+
+
+@then(parsers.parse('the recommendation row of "{path}" says "{text}"'))
+def recommendation_row_says(world, path, text):
+    rows = [cells_of(line) for line in world["report"].splitlines() if line.startswith("| ") and f"| {path} |" in line and "Recommendation" not in line]
+    recommendations = [row for row in rows if row[2] == text]
+    assert recommendations, f"no recommendation row of {path} says {text!r}: {rows}"
 
 
 @then(parsers.parse('the report says "{text}"'))

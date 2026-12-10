@@ -17,5 +17,5 @@ MUTANTS = (
     ('inventory-hookify-file-gets-no-size', INVENTORY, FILE_LINE, "            found.append(Component(KIND_HOOKIFY, relative.as_posix(), relative.name, None, SCRIPT_NO, HOOKIFY_LINK_NOTE))"),
     ('inventory-hookify-note-drops-ecc', INVENTORY, "the ECC hookify plugin", "the hookify plugin"),
     ('inventory-hookify-note-claims-a-measurement', INVENTORY, "; predicted, not verified:", ":"),
-    ('inventory-hookify-usage-row-is-counted', USAGE, "    if item.kind in (KIND_GIT_HOOK, KIND_HOOKIFY) or", "    if item.kind == KIND_GIT_HOOK or"),
+    ('inventory-hookify-usage-row-is-counted', USAGE, "    elif item.kind in (KIND_GIT_HOOK, KIND_HOOKIFY) or", "    elif item.kind == KIND_GIT_HOOK or"),
 )

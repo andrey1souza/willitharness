@@ -89,6 +89,17 @@ Feature: Audit of a harness
     Then the usage row of "alpha" shows 2 calls and 2 sessions from day 2 to day 4
     And the report says "left out: 1 sessions that ran in temp folders"
 
+  @US6
+  Scenario: A plugin that the user settings turn off shows no counts and is never recommended from usage
+    Given the folder has the plugin manifest of the plugin "plug"
+    And the folder has the file "plugin/skills/alpha/SKILL.md" with the text "Skill text."
+    And the settings of the home turn off the plugin "plug@market"
+    And a session "s1" of another project calls the skill "plug:alpha" on day 2
+    When I audit the folder
+    Then the usage row of "alpha" says "plugin disabled in settings: it cannot run, so zero calls does not mean unused"
+    And the usage row of "alpha" shows no counts
+    And the recommendation row of "plugin/skills/alpha/SKILL.md" says "Undecided"
+
   @RD1
   Scenario: A sentence that is equal in two components is a duplicate
     Given the folder has the file "CLAUDE.md" with the text "- Always run the full test suite before you push."

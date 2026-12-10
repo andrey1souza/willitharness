@@ -3,6 +3,7 @@ import re
 import tempfile
 from pathlib import Path
 
+import pytest
 from audit_fixtures import copy_audit_fixture, file_hashes_of
 from cli_runner import run_cli
 from files import write_tree
@@ -241,3 +242,119 @@ def test_US5_the_audit_command_leaves_out_temp_sessions(tmp_path, capsys, monkey
     usage = out.split("## Usage")[1]
     assert row_of(usage, "alpha")[CALLS] == ["2"], f"the audit counted a temp folder session: {row_of(usage, 'alpha')}"
     assert left_out_line(len(TEMP_FOLDERS)) in usage, f"the audit does not count the left out sessions: {usage}"
+
+
+PLUGIN_NAME = "plug"
+PLUGIN_MANIFEST_PATH = "plugin/.claude-plugin/plugin.json"
+PLUGIN_HOOKS = {"hooks": {"PreToolUse": [{"matcher": "Edit", "hooks": [{"type": "command", "command": "python3 guard.py"}]}]}}
+PLUGIN_HOOK_NAME = "PreToolUse Edit"
+DISABLED_NOTE = "plugin disabled in settings: it cannot run, so zero calls does not mean unused"
+NOTE = -1
+LOCAL_RECOMMENDATION = "| skill | .claude/skills/local/SKILL.md | Keep | free signal, not measured |"
+NO_COUNTS = ["", "", "", "", ""]
+ALPHA_RECOMMENDATION = "| skill | plugin/skills/alpha/SKILL.md | {value} | {basis} |"
+SETTINGS_THAT_DO_NOT_DISABLE = {
+    "missing": None,
+    "not json": "{not json",
+    "not an object": "[]",
+    "no plugin key": json.dumps({"model": "x"}),
+    "plugins not an object": json.dumps({"enabledPlugins": ["plug@market"]}),
+    "enabled": json.dumps({"enabledPlugins": {"plug@market": True}}),
+    "other plugin disabled": json.dumps({"enabledPlugins": {"plug-two@market": False, "other@market": False}}),
+    "flag is text": json.dumps({"enabledPlugins": {"plug@market": "false"}}),
+    "flag is number": json.dumps({"enabledPlugins": {"plug@market": 0}}),
+    "one marketplace enabled": json.dumps({"enabledPlugins": {"plug@market": False, "plug@other": True}}),
+}
+DISABLED_SETTINGS = json.dumps({"enabledPlugins": {"plug@market": False}})
+ENABLED_SETTINGS = json.dumps({"enabledPlugins": {"plug@market": True}})
+UNREADABLE_MANIFESTS = (None, "{not json", "[]", json.dumps({"version": "1"}), json.dumps({"name": 3}), json.dumps({"name": ""}))
+
+
+def make_plugin_repo(tmp_path, manifest=json.dumps({"name": PLUGIN_NAME})):
+    repo = make_repo(tmp_path)
+    write_tree(repo, {"plugin/hooks/hooks.json": json.dumps(PLUGIN_HOOKS), **({} if manifest is None else {PLUGIN_MANIFEST_PATH: manifest})})
+    return repo
+
+
+def write_settings(home, config_folder, text):
+    if text is not None:
+        (home / config_folder).mkdir(parents=True, exist_ok=True)
+        (home / config_folder / "settings.json").write_text(text)
+
+
+def plugin_sessions(repo):
+    return [
+        (OTHER_PROJECT, "s1", [skill_call("toolu_1", "plug:alpha", 2), hook_run_line("toolu_h1", "PreToolUse:Edit", 3)]),
+        (encoded_folder_name(repo), "s2", [skill_call("toolu_2", "local", 4)]),
+    ]
+
+
+def plugin_usage(tmp_path, repo, settings_by_folder):
+    for config_folder, text in settings_by_folder.items():
+        write_settings(tmp_path / "home", config_folder, text)
+    return usage_of(tmp_path, repo, plugin_sessions(repo))
+
+
+def test_US6_a_disabled_plugin_shows_no_counts_and_the_note_on_every_plugin_row(tmp_path):
+    repo = make_plugin_repo(tmp_path)
+    report = plugin_usage(tmp_path, repo, {".claude": DISABLED_SETTINGS})
+    for name in ("alpha", PLUGIN_HOOK_NAME):
+        row = row_of(report, name)
+        assert row[NUMBERS] == NO_COUNTS and row[NOTE] == DISABLED_NOTE, f"the row of {name} of a disabled plugin is {row}. Fix: show no counts and the disabled note."
+    local = row_of(report, "local")
+    assert local[CALLS] == ["1"] and local[NOTE] == "", f"a disabled plugin changed the row of a repo skill: {local}"
+
+
+def test_US6_the_second_config_folder_can_disable_the_plugin(tmp_path):
+    repo = make_plugin_repo(tmp_path)
+    report = plugin_usage(tmp_path, repo, {".claude-thoughtworks": DISABLED_SETTINGS})
+    assert row_of(report, "alpha")[NOTE] == DISABLED_NOTE, f"the settings of .claude-thoughtworks were not read: {row_of(report, 'alpha')}"
+
+
+def test_US6_a_plugin_enabled_in_one_config_folder_counts_even_when_another_disables_it(tmp_path):
+    repo = make_plugin_repo(tmp_path)
+    report = plugin_usage(tmp_path, repo, {".claude": DISABLED_SETTINGS, ".claude-thoughtworks": ENABLED_SETTINGS})
+    assert row_of(report, "alpha")[CALLS] == ["1"] and row_of(report, "alpha")[NOTE] == "", f"an enabled plugin was shown as disabled: {row_of(report, 'alpha')}"
+
+
+@pytest.mark.parametrize("case", sorted(SETTINGS_THAT_DO_NOT_DISABLE))
+def test_US6_settings_that_do_not_disable_the_plugin_leave_the_rows_as_before(tmp_path, case):
+    repo = make_plugin_repo(tmp_path)
+    report = plugin_usage(tmp_path, repo, {".claude": SETTINGS_THAT_DO_NOT_DISABLE[case]})
+    alpha, hook = row_of(report, "alpha"), row_of(report, PLUGIN_HOOK_NAME)
+    assert alpha[CALLS] == ["1"] and alpha[NOTE] == "", f"the case {case!r} changed the row of alpha: {alpha}"
+    assert hook[CALLS] == ["1"] and hook[NOTE] == "", f"the case {case!r} changed the row of the plugin hook: {hook}"
+
+
+@pytest.mark.parametrize("manifest", UNREADABLE_MANIFESTS)
+def test_US6_a_plugin_with_no_readable_name_is_never_disabled(tmp_path, manifest):
+    repo = make_plugin_repo(tmp_path, manifest)
+    report = plugin_usage(tmp_path, repo, {".claude": DISABLED_SETTINGS})
+    assert row_of(report, "alpha")[CALLS] == ["1"] and row_of(report, "alpha")[NOTE] == "", f"the manifest {manifest!r} gave a disabled plugin: {row_of(report, 'alpha')}"
+
+
+def run_plugin_audit(tmp_path, capsys, monkeypatch, settings):
+    repo = make_plugin_repo(tmp_path)
+    home = tmp_path / "home"
+    write_settings(home, ".claude", settings)
+    for folder, session, lines in plugin_sessions(repo):
+        write_session(home, folder, session, lines)
+    monkeypatch.setenv("HOME", str(home))
+    code, out, err = run_cli(capsys, ["audit", str(repo)])
+    assert code == EXIT_OK and err == "", f"got {code} {err!r}"
+    return out
+
+
+def test_US6_the_audit_command_shows_the_note_and_does_not_recommend_from_a_free_signal_for_a_disabled_plugin(tmp_path, capsys, monkeypatch):
+    out = run_plugin_audit(tmp_path, capsys, monkeypatch, DISABLED_SETTINGS)
+    usage = out.split("## Usage")[1]
+    assert row_of(usage, "alpha")[NOTE] == DISABLED_NOTE, f"the audit did not show the disabled note: {row_of(usage, 'alpha')}"
+    assert ALPHA_RECOMMENDATION.format(value="Undecided", basis="table policy") in out, f"a disabled plugin skill is not Undecided: {out}"
+    assert LOCAL_RECOMMENDATION in out, f"a disabled plugin changed the recommendation of a repo skill: {out}"
+
+
+def test_US6_the_audit_command_keeps_an_enabled_plugin_skill_with_a_free_signal(tmp_path, capsys, monkeypatch):
+    out = run_plugin_audit(tmp_path, capsys, monkeypatch, ENABLED_SETTINGS)
+    usage = out.split("## Usage")[1]
+    assert row_of(usage, "alpha")[CALLS] == ["1"] and row_of(usage, "alpha")[NOTE] == "", f"an enabled plugin changed: {row_of(usage, 'alpha')}"
+    assert ALPHA_RECOMMENDATION.format(value="Keep", basis="free signal, not measured") in out, f"an enabled plugin skill with a call is not Keep: {out}"

@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from willitharness.inventory import CELL_BAR, KIND_GIT_HOOK, KIND_HOOK, KIND_HOOKIFY, KIND_SKILL, PROSE_SUFFIX, build_inventory
+from willitharness.load_report import LoadRefused, read_file
 
 CLAUDE_TRANSCRIPT_FOLDERS = (Path(".claude") / "projects", Path(".claude-thoughtworks") / "projects")
 OTHER_TOOL_FOLDERS = (Path(".cursor") / "projects",)
@@ -15,6 +16,11 @@ FOLDER_NAME_UNSAFE = re.compile(r"[^A-Za-z0-9]")
 FOLDER_NAME_FILLER = "-"
 FOLDER_NAME_LEFTOVER = re.compile(r"[^A-Za-z0-9-]")
 PLUGIN_FOLDER_NAME = "plugin"
+PLUGIN_MANIFEST = Path(PLUGIN_FOLDER_NAME) / ".claude-plugin" / "plugin.json"
+PLUGIN_NAME_KEY = "name"
+SETTINGS_FILE_NAME = "settings.json"
+ENABLED_PLUGINS_KEY = "enabledPlugins"
+ENABLED_PLUGIN_SEPARATOR = "@"
 PLUGIN_SEPARATOR = ":"
 HOOK_NAME_SEPARATOR = ":"
 MATCH_ALL_MATCHERS = ("", "*")
@@ -35,6 +41,7 @@ KIND_COMMAND = "command"
 KIND_CHANNELS = {KIND_SKILL: (CHANNEL_SKILL, CHANNEL_SLASH), KIND_COMMAND: (CHANNEL_SKILL, CHANNEL_SLASH), KIND_AGENT: (CHANNEL_AGENT,), KIND_HOOK: (CHANNEL_HOOK,)}
 CALL_CHANNELS = (CHANNEL_SKILL, CHANNEL_AGENT, CHANNEL_HOOK)
 NOT_OBSERVABLE = "not observable"
+PLUGIN_DISABLED_NOTE = "plugin disabled in settings: it cannot run, so zero calls does not mean unused"
 UNOBSERVED = "unobserved in {sessions} sessions"
 UNOBSERVED_WINDOW = " ({oldest} to {newest})"
 NOT_FOUND = "folder not found"
@@ -76,6 +83,7 @@ class Reading:
     not_read: list = field(default_factory=list)
     seen: set = field(default_factory=set)
     left_out: set = field(default_factory=set)
+    plugin_disabled: bool = False
 
 
 def encoded_folder_name(root):
@@ -194,9 +202,45 @@ def read_transcript(reading, path, in_repo, session):
     assert reading.unreadable_lines >= 0 and reading.unreadable_files >= 0, f"a count went below zero: {reading!r}"
 
 
+def plugin_name(root):
+    assert isinstance(root, Path), f"plugin_name needs a Path, got {root!r}."
+    if not root.is_dir():
+        return None
+    try:
+        manifest = json.loads(read_file(root, PLUGIN_MANIFEST))
+    except (LoadRefused, ValueError):
+        return None
+    name = manifest.get(PLUGIN_NAME_KEY) if isinstance(manifest, dict) else None
+    result = name if isinstance(name, str) and name else None
+    assert result != "", f"plugin_name returned an empty name for {root!r}"
+    return result
+
+
+def enabled_flags(config_folder, name):
+    assert isinstance(config_folder, Path) and isinstance(name, str) and name, f"enabled_flags needs a Path and a plugin name, got {config_folder!r} and {name!r}."
+    try:
+        settings = json.loads((config_folder / SETTINGS_FILE_NAME).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    plugins = settings.get(ENABLED_PLUGINS_KEY) if isinstance(settings, dict) else None
+    flags = [flag for key, flag in plugins.items() if key.startswith(name + ENABLED_PLUGIN_SEPARATOR) and isinstance(flag, bool)] if isinstance(plugins, dict) else []
+    assert all(isinstance(flag, bool) for flag in flags), f"enabled_flags gave a non-flag: {flags!r}"
+    return flags
+
+
+def plugin_is_disabled(root, folders):
+    assert isinstance(root, Path) and isinstance(folders, tuple), f"plugin_is_disabled needs a Path and a tuple, got {root!r} and {folders!r}."
+    name = plugin_name(root)
+    flags = [flag for folder in folders for flag in enabled_flags(folder.parent, name)] if name else []
+    disabled = bool(flags) and not any(flags)
+    assert disabled in (True, False), f"plugin_is_disabled computed {disabled!r} for {root!r}"
+    assert not disabled or name, f"plugin_is_disabled named no plugin for {root!r}"
+    return disabled
+
+
 def read_folders(root, folders):
     assert isinstance(root, Path) and isinstance(folders, tuple), f"read_folders needs a Path and a tuple, got {root!r} and {folders!r}."
-    reading = Reading()
+    reading = Reading(plugin_disabled=plugin_is_disabled(root, folders))
     own = encoded_folder_name(root)
     prefixes = temp_prefixes(Path(tempfile.gettempdir()).resolve())
     parent_names = [folder.parent.name for folder in folders]
@@ -283,13 +327,25 @@ def merged_stats(item, reading):
     return merged
 
 
+def fixed_note_row(item, shipped, reading):
+    assert shipped in (True, False) and isinstance(reading, Reading), f"fixed_note_row needs a flag and a Reading, got {shipped!r} and {reading!r}."
+    row = []
+    if shipped and reading.plugin_disabled:
+        row = [item.kind, item.name.replace("|", CELL_BAR), "", "", "", "", "", SCOPE_ALL, PLUGIN_DISABLED_NOTE]
+    elif item.kind in (KIND_GIT_HOOK, KIND_HOOKIFY) or (item.kind == KIND_HOOK and item.note):
+        row = [item.kind, item.name, "", "", "", "", "", SCOPE_ALL if shipped else SCOPE_REPO, NOT_OBSERVABLE]
+    assert len(row) in (0, len(TABLE_HEADER[1].strip("|").split("|"))), f"fixed_note_row gave {len(row)} cells for {item!r}"
+    return row
+
+
 def usage_row(item, reading):
     assert item.kind in (*KIND_CHANNELS, KIND_GIT_HOOK, KIND_HOOKIFY), f"usage_row got the unknown kind {item.kind!r}."
     assert isinstance(reading, Reading), f"usage_row needs a Reading, got {reading!r}."
     shipped = is_shipped(item)
     window = reading.windows[not shipped]
-    if item.kind in (KIND_GIT_HOOK, KIND_HOOKIFY) or (item.kind == KIND_HOOK and item.note):
-        return [item.kind, item.name, "", "", "", "", "", SCOPE_ALL if shipped else SCOPE_REPO, NOT_OBSERVABLE]
+    fixed = fixed_note_row(item, shipped, reading)
+    if fixed:
+        return fixed
     merged = merged_stats(item, reading)
     calls = sum(merged[channel].count for channel in CALL_CHANNELS)
     times = [time for stats in merged.values() for time in (stats.first, stats.last) if time]
