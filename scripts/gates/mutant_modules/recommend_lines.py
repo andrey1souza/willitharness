@@ -9,6 +9,9 @@ TESTS = (
 MUTANTS = (
     ('diff-splits-on-any-line-break', SOURCE, 'old = KEPT_LINE.findall(text)', 'old = text.splitlines(keepends=True)'),
     ('duplicates-numbered-on-any-line-break', SOURCE, 'enumerate(text_lines(texts[path]), start=1)', 'enumerate(texts[path].splitlines(), start=1)'),
-    ('pointer-lines-split-on-any-line-break', SOURCE, 'text_lines(piece.text) for piece', 'piece.text.splitlines() for piece'),
+    ('pointer-lines-split-on-any-line-break', SOURCE, 'text_lines(piece.text) for piece in pieces}\n    found = {}', 'piece.text.splitlines() for piece in pieces}\n    found = {}'),
+    ('deletable-lines-split-on-any-line-break', SOURCE, 'text_lines(piece.text) for piece in pieces}\n    found = {\n', 'piece.text.splitlines() for piece in pieces}\n    found = {\n'),
+    ('delete-in-on-demand-file', SOURCE, 'if always[path] and SHELL_INJECTION not in', 'if SHELL_INJECTION not in'),
+    ('delete-shell-injection-line', SOURCE, 'if always[path] and SHELL_INJECTION not in lines[path][number - 1]', 'if always[path]'),
     ('rules-numbered-on-any-line-break', RULE_CLASS, 'enumerate(text_lines(text), start=1)', 'enumerate(text.splitlines(), start=1)'),
 )
