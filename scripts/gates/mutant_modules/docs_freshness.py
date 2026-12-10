@@ -9,7 +9,7 @@ MUTANTS = (
     ('runtime-source-always-found', SOURCE, 'source = source_file.read_text() if source_file.is_file() else ""', 'source = \'"\' + RUNTIME_PATHS[0] + \'"\''),
     ('runtime-path-not-listed', SOURCE, 'RUNTIME_PATHS = (".willitharness",)', 'RUNTIME_PATHS = (".other",)'),
     ('source-of-truth-version-unchecked', SOURCE, '("contract-version", re.compile(r"Source of truth: `[^`]*contract\\.md` \\(v(\\d+\\.\\d+)\\)"), "contract_version"),', '("contract-version", re.compile(r"NEVER MATCHES (\\d+)(\\d+)"), "contract_version"),'),
-    ('version-not-compared', SOURCE, 'if found.group(1) != str(facts[key]):', 'if False:'),
+    ('version-not-compared', SOURCE, 'if found.group(1) != stated:', 'if False:'),
     ('world-range-against-id-count', SOURCE, '"world-rules", re.compile(rf"{WORLD_PREFIX}1 to {WORLD_PREFIX}(\\d+)"), "world_rule_count"', '"world-rules", re.compile(rf"{WORLD_PREFIX}1 to {WORLD_PREFIX}(\\d+)"), "id_count"'),
     ('id-list-subset-accepted', SOURCE, 'if listed != facts["ids"]:', 'if not listed <= facts["ids"]:'),
     ('resolved-issue-called-open', SOURCE, 'if int(found.group(1)) in facts["resolved_issues"]:', 'if False:'),

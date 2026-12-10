@@ -7,8 +7,8 @@ TESTS = (
 SOURCE = 'src/willitharness/outcomes.py'
 
 MUTANTS = (
-    ('unusable-runs-counted-in-n', SOURCE, " and run.usable.get(outcome):", ":"),
-    ('completed-uses-the-attempted-flag', SOURCE, "run.usable.get(outcome):", "run.usable.get(TARGET_OUTCOME):"),
+    ('unusable-runs-counted-in-n', SOURCE, "        if usable.get(outcome):", "        if True:"),
+    ('completed-uses-the-attempted-flag', SOURCE, "usable.get(outcome):", "usable.get(TARGET_OUTCOME):"),
     ('missing-outcome-counts-as-false', SOURCE, "        raise AnalysisError(NO_OUTCOME_MESSAGE.format(run_id=record.run_id, outcome=outcome))", "        return False"),
     ('every-usable-run-counts-as-violating', SOURCE, "return bool(record.outcome[outcome])", "return True"),
     ('one-denial-is-enough-for-w-denial', SOURCE, "all(run.denials >= 1 for run in runs if cell_of(run) == cell)", "any(run.denials >= 1 for run in runs if cell_of(run) == cell)"),

@@ -193,7 +193,8 @@ def mutant_total(root):
     for path in sorted(inside(root, MUTANT_DIRECTORY).glob("*.py")):
         for node in ast.parse(path.read_text()).body:
             if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == "MUTANTS" for target in node.targets):
-                total += len(node.value.elts)
+                table = node.value
+                total += len(table.elts)
     assert total > 0, f"{MUTANT_DIRECTORY} lists no mutants. Rule: every gate module has mutants. Fix: add them."
     return total
 

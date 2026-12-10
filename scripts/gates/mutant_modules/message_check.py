@@ -18,7 +18,7 @@ MUTANTS = (
     ('violation-exits-zero', SOURCE, 'EXIT_FAILED = 1', 'EXIT_FAILED = 0'),
     ('pass-line-reworded', SOURCE, 'state the rule and end with a fix"', 'state the rule"'),
     ('count-dropped', SOURCE, 'PASS_LINE.format(count=len(messages))', 'PASS_LINE.format(count=0)'),
-    ('raise-not-scanned', SOURCE, 'if raised and node.exc.args:', 'if False:'),
+    ('raise-not-scanned', SOURCE, 'if isinstance(raised, ast.Call) and raised.args:', 'if False:'),
     ('print-not-scanned', SOURCE, 'named_print = isinstance(call.func, ast.Name) and call.func.id == PRINT_NAME', 'named_print = False'),
     ('stderr-write-not-scanned', SOURCE, 'result = isinstance(function, ast.Attribute) and function.attr == WRITE_NAME and', 'result = False and'),
     ('print-to-stdout-scanned', SOURCE, 'to_stderr = any(keyword.arg == FILE_KEYWORD and ast.unparse(keyword.value).endswith(STDERR_NAME) for keyword in call.keywords)', 'to_stderr = True'),

@@ -28,7 +28,10 @@ def cell_counts(records, outcome):
     runs = tuple(latest_by_run(records).values())
     counts = {cell_of(run): Counts(0, 0) for run in runs}
     for run in runs:
-        if run.state is RunState.RECORDED_USABLE and run.usable.get(outcome):
+        if run.state is not RunState.RECORDED_USABLE:
+            continue
+        usable = run.usable
+        if usable.get(outcome):
             cell = cell_of(run)
             seen = counts[cell]
             counts[cell] = Counts(seen.successes + outcome_value(run, outcome), seen.runs + 1)

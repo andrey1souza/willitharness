@@ -133,7 +133,8 @@ def prediction_lines(root, ceiling, sources):
     for source in sources:
         reason = f"not loaded (masked by {shown_path(root, masker)})" if source.loads == MASKED_LOADS and masker else None
         verdict = reason or ("loads on demand" if source.loads == ON_DEMAND else "loads")
-        lines.append(f"- {source.path.as_posix()}: predicted {verdict}")
+        shown = source.path
+        lines.append(f"- {shown.as_posix()}: predicted {verdict}")
     assert len(lines) == len(sources) + 2, f"prediction_lines lost a file of {sources!r}"
     return lines
 
@@ -183,15 +184,16 @@ def guard_proposals(root, audited):
         verdict = item.verdict
         if verdict.label != COMMAND or item.loads == MASKED_LOADS:
             continue
-        location = item.rule.line
+        rule = item.rule
+        location = rule.line
         if verdict.direction != FORBIDS:
             notes.append(NO_ENTRY_REQUIRES.format(line=location, command=verdict.command))
             continue
-        entry = guard_entry(item.rule, verdict.command)
+        entry = guard_entry(rule, verdict.command)
         if entry is None:
             notes.append(NO_ENTRY_SHAPE.format(line=location, command=verdict.command))
         elif not guarded(texts, entry["name"]):
-            entries.append((item.rule, entry))
+            entries.append((rule, entry))
     assert len(entries) + len(notes) <= len(audited), f"more proposals than rules: {entries!r} {notes!r}"
     return entries, notes
 

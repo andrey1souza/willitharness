@@ -58,7 +58,8 @@ def module_constants(tree):
     for statement in tree.body:
         single_name = isinstance(statement, ast.Assign) and len(statement.targets) == 1 and isinstance(statement.targets[0], ast.Name)
         if single_name and is_text(statement.value):
-            result[statement.targets[0].id] = statement.value.value
+            constant = statement.value
+            result[statement.targets[0].id] = constant.value
     assert all(isinstance(text, str) for text in result.values()), f"module_constants kept a non-text value in {result!r}"
     return result
 
@@ -116,9 +117,9 @@ def message_nodes(tree):
     assert isinstance(tree, ast.Module), f"message_nodes needs a parsed module, got {tree!r}. Fix: pass ast.parse output."
     result = []
     for node in ast.walk(tree):
-        raised = isinstance(node, ast.Raise) and isinstance(node.exc, ast.Call)
-        if raised and node.exc.args:
-            result.append((node.lineno, node.exc.args[0]))
+        raised = node.exc if isinstance(node, ast.Raise) else None
+        if isinstance(raised, ast.Call) and raised.args:
+            result.append((node.lineno, raised.args[0]))
         if isinstance(node, ast.Call) and node.args and (prints_to_stderr(node) or writes_to_stderr(node)):
             result.append((node.lineno, node.args[0]))
     assert all(isinstance(line, int) for line, _ in result), f"message_nodes lost a line number in {result!r}"

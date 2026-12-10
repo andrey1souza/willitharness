@@ -136,7 +136,8 @@ def pointer_edits(root, audited, pieces, duplicated):
     for item in audited:
         rule = item.rule
         place = (rule.source, rule.line)
-        if item.verdict.label != ENFORCED or rule.source not in lines:
+        verdict = item.verdict
+        if verdict.label != ENFORCED or rule.source not in lines:
             continue
         if recommend(Usage.NOT_OBSERVABLE, True, place in duplicated, None).value is not Recommendation.REPLACE_BY_SCRIPT:
             continue

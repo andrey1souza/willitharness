@@ -111,7 +111,8 @@ def row_warnings(rows):
     for row in rows:
         if row.pooled:
             lines.append(POOLED_WARNING)
-        if row.outcome == TARGET_OUTCOME and row.first_counts.runs >= 1 and row.first_counts.successes == 0:
+        first_counts = row.first_counts
+        if row.outcome == TARGET_OUTCOME and first_counts.runs >= 1 and first_counts.successes == 0:
             lines.append(SATURATED_WARNING.format(arm=row.first, task=row.task))
         if row.verdict is Verdict.INCONCLUSIVE and at_bound(row.first_counts, row.second_counts):
             lines.append(AT_BOUND_WARNING.format(outcome=row.outcome, task=row.task, first=row.first, second=row.second))
