@@ -7,8 +7,8 @@ import trace_check
 from repo_files import contract_text, features_without_tags
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CONTRACT_ID_COUNT = 99
-FREE_AUDIT_IDS = ("IN1", "IN2", "IN3", "IN4", "IN5", "US1", "US2", "US3", "US4", "US5", "RD1", "RD2", "PC1", "PC2", "PC3", "RC1", "RC2", "RC3", "RC4", "RC5", "RC6", "RC7", "RC8", "RO1", "RO2", "RO3", "RO4")
+CONTRACT_ID_COUNT = 100
+FREE_AUDIT_IDS = ("IN1", "IN2", "IN3", "IN4", "IN5", "US1", "US2", "US3", "US4", "US5", "US6", "RD1", "RD2", "PC1", "PC2", "PC3", "RC1", "RC2", "RC3", "RC4", "RC5", "RC6", "RC7", "RC8", "RO1", "RO2", "RO3", "RO4")
 PAID_STEP_IDS = ("SC1", "SC2", "SC3", "SC4", "SC5", "SC6")
 LEAN_IDS = frozenset(f"RC{number}" for number in range(1, 9))
 TLA_IDS = frozenset({"RO1", "RO3"})

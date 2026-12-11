@@ -74,6 +74,8 @@ def recommend(usage, backed, duplicate, evidence):
 
 def component_usage(item, reading):
     assert item.kind in PROSE_COMPONENT_KINDS, f"component_usage got the kind {item.kind!r}, which is not a prose component."
+    if reading.plugin_disabled and is_shipped(item):
+        return Usage.NOT_OBSERVABLE
     merged = merged_stats(item, reading)
     if sum(merged[channel].count for channel in (*CALL_CHANNELS, CHANNEL_SLASH)):
         return Usage.USED
