@@ -290,7 +290,7 @@ group of IDs. None of them needs an agent run.
 - RD2 "The same as prompting" is a measured claim. Only a paid three-arm run (TA1 to TA8) may state it. The free report never states it.
 - PC1 The prose cost of a component is its size in characters. The report splits always-loaded from on-demand.
 - PC2 The report shows the share of each source in the total prose cost, with user-level files in a separate line.
-- PC3 A prose proposal is one of two edits: delete a duplicate, or replace a script-backed rule with a pointer to its script. No other rewrite is proposed.
+- PC3 A prose proposal is one of two edits: delete a duplicate, or replace a script-backed rule with a pointer to its script. No other rewrite is proposed. A delete applies only to a copy in a file that loads every session. It never applies to a line that starts a shell injection.
 - RC1 The recommendation is a total, deterministic function of usage, backing, duplicate and measured evidence. The rule table is below.
 - RC2 A measured DeleteCandidate gives Remove.
 - RC3 A measured ReplaceWithPrompt gives Shrink.
