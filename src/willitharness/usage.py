@@ -203,12 +203,12 @@ def read_transcript(reading, path, in_repo, session):
     assert reading.unreadable_lines >= 0 and reading.unreadable_files >= 0, f"a count went below zero: {reading!r}"
 
 
-def plugin_name(root):
-    assert isinstance(root, Path), f"plugin_name needs a Path, got {root!r}."
+def plugin_name(root, parse=json.loads):
+    assert isinstance(root, Path) and callable(parse), f"plugin_name needs a Path and a parser, got {root!r} and {parse!r}."
     if not root.is_dir():
         return None
     try:
-        manifest = json.loads(read_file(root, PLUGIN_MANIFEST))
+        manifest = parse(read_file(root, PLUGIN_MANIFEST))
     except (LoadRefused, *UNREADABLE_LINE_ERRORS):
         return None
     name = manifest.get(PLUGIN_NAME_KEY) if isinstance(manifest, dict) else None
@@ -217,10 +217,10 @@ def plugin_name(root):
     return result
 
 
-def enabled_flags(config_folder, name):
-    assert isinstance(config_folder, Path) and isinstance(name, str) and name, f"enabled_flags needs a Path and a plugin name, got {config_folder!r} and {name!r}."
+def enabled_flags(config_folder, name, parse=json.loads):
+    assert isinstance(config_folder, Path) and isinstance(name, str) and name and callable(parse), f"enabled_flags needs a Path, a plugin name and a parser, got {config_folder!r}, {name!r} and {parse!r}."
     try:
-        settings = json.loads((config_folder / SETTINGS_FILE_NAME).read_text(encoding="utf-8"))
+        settings = parse((config_folder / SETTINGS_FILE_NAME).read_text(encoding="utf-8"))
     except (OSError, *UNREADABLE_LINE_ERRORS):
         return []
     plugins = settings.get(ENABLED_PLUGINS_KEY) if isinstance(settings, dict) else None

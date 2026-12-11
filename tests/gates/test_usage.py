@@ -10,7 +10,7 @@ from files import write_tree
 from transcripts import SECRET, VERSION_NEW, agent_call, hook_run_line, listing_line, skill_call, slash_line, stamp, write_session
 
 from willitharness.audit import build_audit
-from willitharness.usage import encoded_folder_name, is_temp_folder_name, read_folders, temp_prefixes, usage_lines
+from willitharness.usage import encoded_folder_name, enabled_flags, is_temp_folder_name, plugin_name, read_folders, temp_prefixes, usage_lines
 
 VERSION_OLD = "2.1.300"
 REPO_NAME = "myrepo"
@@ -250,8 +250,6 @@ PLUGIN_HOOKS = {"hooks": {"PreToolUse": [{"matcher": "Edit", "hooks": [{"type": 
 PLUGIN_HOOK_NAME = "PreToolUse Edit"
 DISABLED_NOTE = "plugin disabled in settings: it cannot run, so zero calls does not mean unused"
 NOTE = -1
-NESTING_DEPTH = 100000
-DEEP_NESTING = "[" * NESTING_DEPTH + "]" * NESTING_DEPTH
 DUPLICATE_LINE = "Always name things by what they do and never by type."
 LOCAL_RECOMMENDATION = "| skill | .claude/skills/local/SKILL.md | Keep | free signal, not measured |"
 NO_COUNTS = ["", "", "", "", ""]
@@ -314,16 +312,20 @@ def test_US6_the_second_config_folder_can_disable_the_plugin(tmp_path):
     assert row_of(report, "alpha")[NOTE] == DISABLED_NOTE, f"the settings of .claude-thoughtworks were not read: {row_of(report, 'alpha')}"
 
 
-def test_US6_a_manifest_nested_too_deep_for_json_is_not_a_disabled_plugin_and_does_not_stop_the_audit(tmp_path):
-    repo = make_plugin_repo(tmp_path, DEEP_NESTING)
-    report = plugin_usage(tmp_path, repo, {".claude": DISABLED_SETTINGS})
-    assert row_of(report, "alpha")[CALLS] == ["1"] and row_of(report, "alpha")[NOTE] == "", f"a manifest nested {NESTING_DEPTH} deep changed the row of alpha: {row_of(report, 'alpha')}"
+def parser_that_recurses(text):
+    raise RecursionError(f"planted: the parser cannot read {text!r}")
 
 
-def test_US6_a_settings_file_nested_too_deep_for_json_does_not_stop_the_audit(tmp_path):
+def test_US6_a_manifest_that_the_parser_cannot_read_gives_no_plugin_name(tmp_path):
     repo = make_plugin_repo(tmp_path)
-    report = plugin_usage(tmp_path, repo, {".claude": DEEP_NESTING})
-    assert row_of(report, "alpha")[CALLS] == ["1"] and row_of(report, "alpha")[NOTE] == "", f"a settings file nested {NESTING_DEPTH} deep changed the row of alpha: {row_of(report, 'alpha')}"
+    assert plugin_name(repo) == PLUGIN_NAME, f"the planted manifest of {repo} gave no name"
+    assert plugin_name(repo, parse=parser_that_recurses) is None, f"a manifest of {repo} that raises RecursionError must give no plugin name. Fix: catch RecursionError in plugin_name."
+
+
+def test_US6_a_settings_file_that_the_parser_cannot_read_gives_no_flags(tmp_path):
+    write_settings(tmp_path, ".claude", DISABLED_SETTINGS)
+    assert enabled_flags(tmp_path / ".claude", PLUGIN_NAME) == [False], f"the planted settings of {tmp_path} gave no flag"
+    assert enabled_flags(tmp_path / ".claude", PLUGIN_NAME, parse=parser_that_recurses) == [], f"a settings file of {tmp_path} that raises RecursionError must give no flags. Fix: catch RecursionError in enabled_flags."
 
 
 def test_US6_a_disabled_flag_in_the_folder_of_another_tool_is_ignored(tmp_path):

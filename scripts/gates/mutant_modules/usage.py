@@ -24,7 +24,7 @@ MUTANTS = (
     ('usage-plugin-key-ignores-the-name', SOURCE, 'key.startswith(name + ENABLED_PLUGIN_SEPARATOR) and isinstance(flag, bool)', 'isinstance(flag, bool)'),
     ('usage-plugin-flag-need-not-be-a-boolean', SOURCE, 'key.startswith(name + ENABLED_PLUGIN_SEPARATOR) and isinstance(flag, bool)', 'key.startswith(name + ENABLED_PLUGIN_SEPARATOR)'),
     ('usage-plugin-name-need-not-be-text', SOURCE, 'result = name if isinstance(name, str) and name else None', 'result = name'),
-    ('usage-plugin-manifest-not-read', SOURCE, 'manifest = json.loads(read_file(root, PLUGIN_MANIFEST))', 'manifest = {PLUGIN_NAME_KEY: "plug"}'),
+    ('usage-plugin-manifest-not-read', SOURCE, 'manifest = parse(read_file(root, PLUGIN_MANIFEST))', 'manifest = {PLUGIN_NAME_KEY: "plug"}'),
     ('usage-second-settings-file-not-read', SOURCE, 'for folder in claude_folders(folders) for flag in enabled_flags', 'for folder in claude_folders(folders)[:1] for flag in enabled_flags'),
     ('usage-repo-component-gets-the-disabled-note', SOURCE, 'if shipped and reading.plugin_disabled:', 'if reading.plugin_disabled:'),
     ('usage-disabled-row-has-no-note', SOURCE, 'SCOPE_ALL, PLUGIN_DISABLED_NOTE]', 'SCOPE_ALL, ""]'),
