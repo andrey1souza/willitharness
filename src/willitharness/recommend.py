@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from willitharness.inventory import SCRIPT_YES, build_inventory
+from willitharness.inventory import build_inventory
 from willitharness.load_report import FENCES, inside
 from willitharness.prose_cost import PROSE_COMPONENT_KINDS, duplicates_of
 from willitharness.rule_class import BULLET, ENFORCED, KEPT_LINE, existing_script, spans_of, text_lines
@@ -126,11 +126,13 @@ def deletable_lines(pieces, duplicated):
     return found
 
 
-def component_rows(root, pieces, reading):
+def component_rows(root, audited, pieces, reading):
     assert isinstance(root, Path) and root.is_dir(), f"component_rows needs the project folder, got {root!r}."
-    duplicated = {path for path, _ in duplicate_lines(pieces)}
+    changes, _ = proposed_edits(root, audited, pieces)
+    deleted = {path for path, lines in changes.items() if None in lines.values()}
+    pointed = {path for path, lines in changes.items() if any(replacement is not None for replacement in lines.values())}
     rows = [
-        (item, recommend(component_usage(item, reading), item.backed == SCRIPT_YES, item.path in duplicated, None))
+        (item, recommend(component_usage(item, reading), item.path in pointed, item.path in deleted, None))
         for item in build_inventory(root)
         if item.kind in PROSE_COMPONENT_KINDS and item.characters is not None
     ]
@@ -190,8 +192,8 @@ def raw_text(root, path):
     return text
 
 
-def edit_blocks(root, audited, pieces):
-    assert isinstance(root, Path) and root.is_dir(), f"edit_blocks needs the project folder, got {root!r}."
+def proposed_edits(root, audited, pieces):
+    assert isinstance(root, Path) and root.is_dir(), f"proposed_edits needs the project folder, got {root!r}."
     duplicated = duplicate_lines(pieces)
     pointers = pointer_edits(root, audited, pieces, duplicated)
     changes, reasons = {}, {}
@@ -202,6 +204,13 @@ def edit_blocks(root, audited, pieces):
         if number not in changes.get(path, {}):
             changes.setdefault(path, {})[number] = replacement
             reasons.setdefault(path, []).append((number, reason))
+    assert changes.keys() == reasons.keys(), f"proposed_edits gave changes and reasons for different files: {changes!r} and {reasons!r}."
+    return changes, reasons
+
+
+def edit_blocks(root, audited, pieces):
+    assert isinstance(root, Path) and root.is_dir(), f"edit_blocks needs the project folder, got {root!r}."
+    changes, reasons = proposed_edits(root, audited, pieces)
     texts = {path: raw_text(root, path) for path in changes}
     blocks = [
         [f"### Edit {path}", "", *[f"- {reason}" for _, reason in sorted(reasons[path])], "", "```diff", diff_of(path, texts[path], changes[path]).rstrip("\n"), "```"]
@@ -213,7 +222,7 @@ def edit_blocks(root, audited, pieces):
 
 def recommendation_blocks(root, audited, pieces, reading):
     assert isinstance(root, Path) and root.is_dir(), f"recommendation_blocks needs the project folder, got {root!r}."
-    rows = component_rows(root, pieces, reading)
+    rows = component_rows(root, audited, pieces, reading)
     blocks = [["### Recommendations", "", *table_lines(rows)]] if rows else []
     blocks += edit_blocks(root, audited, pieces)
     assert all(block[0].startswith("### ") for block in blocks), f"recommendation_blocks built a block with no heading: {blocks!r}"

@@ -223,6 +223,23 @@ Feature: Audit of a harness
       | Unobserved | ScriptBacked | NotTested    |
       | Used       | NoScript     | Inconclusive |
 
+  @RC5
+  Scenario: A component gets no Shrink from a duplicate when the report proposes no delete in it
+    Given the folder has the file "CLAUDE.md" with the text "- Always run the full test suite before you push."
+    And the folder has the file "plugin/skills/s/SKILL.md" with the text "- Always run the full test suite before you push."
+    When I audit the folder
+    Then the report says "is in: CLAUDE.md, plugin/skills/s/SKILL.md"
+    And the proposed changes hold no diff
+    And the recommendation row of "plugin/skills/s/SKILL.md" says "Undecided"
+
+  @RC6
+  Scenario: A component gets no ReplaceByScript from a script when the report proposes no pointer in it
+    Given the folder has the file "plugin/skills/s/SKILL.md" with the text "Run scripts/check.sh before every commit."
+    And the folder has the file "scripts/check.sh" with the text "echo ok"
+    When I audit the folder
+    Then the proposed changes hold no diff
+    And the recommendation row of "plugin/skills/s/SKILL.md" says "Undecided"
+
   @RC6
   Scenario Outline: A script-backed rule gives ReplaceByScript when no measurement decides
     Given a component with usage "<usage>", backing "ScriptBacked", duplicate "Unique" and evidence "<evidence>"

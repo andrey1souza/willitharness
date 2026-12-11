@@ -1,4 +1,5 @@
 from itertools import product
+from pathlib import Path
 
 import pytest
 from audit_fixtures import copy_audit_fixture, file_hashes_of
@@ -6,9 +7,12 @@ from cli_runner import run_cli
 from files import write_tree
 from transcripts import skill_call, write_session
 
-from willitharness.audit import build_audit
-from willitharness.recommend import FREE_LABEL, Recommendation, Usage, diff_of, recommend
-from willitharness.usage import encoded_folder_name
+from willitharness.audit import Source, audited_rules, build_audit
+from willitharness.inventory import KIND_SKILL
+from willitharness.load_report import LOADS
+from willitharness.prose_cost import KIND_RULE, Piece
+from willitharness.recommend import FREE_LABEL, Recommendation, Usage, component_rows, diff_of, recommend
+from willitharness.usage import encoded_folder_name, read_folders
 from willitharness.vocabulary import ArmVerdict
 
 pytestmark = pytest.mark.usefixtures("empty_home")
@@ -36,6 +40,9 @@ SCRIPT_RULE = "Run `scripts/check.sh` before every commit."
 SCRIPT_BODY = "#!/bin/sh\n"
 INJECTION_LINE = "Show the staged and unstaged diff here: !`git diff HEAD`"
 PLAIN_RULE = "Keep every function short and clear."
+SKILL_PATH = ".claude/skills/a/SKILL.md"
+RULE_PATH = ".claude/rules/b.md"
+BACKED_SKILL_RULE = "Run `scripts/check.sh` before every commit, as in scripts/check.sh."
 
 
 def expected_by_table(usage, backed, duplicate, evidence):
@@ -208,3 +215,34 @@ def test_a_fixture_copy_hashes_the_same_before_and_after_the_audit(tmp_path):
     report = build_audit(copy.resolve(), ceiling=copy.resolve(), homes=())
     assert "## Proposed changes" in report, f"got {report!r}"
     assert file_hashes_of(copy) == before, "the audit changed the folder"
+
+
+def skill_result(root, pieces, audited):
+    folder = root.resolve()
+    rows = component_rows(folder, audited, pieces, read_folders(folder, ()))
+    results = [result for item, result in rows if item.path == SKILL_PATH]
+    assert len(results) == 1, f"expected one row for {SKILL_PATH}, got {rows!r}"
+    return results[0]
+
+
+def piece_of(path, kind, always, text):
+    return Piece(path, kind, always, text, len(text))
+
+
+@pytest.mark.parametrize(("always", "expected"), ((True, Recommendation.SHRINK), (False, Recommendation.UNDECIDED)))
+def test_RC5_a_component_gets_shrink_only_when_the_report_deletes_a_duplicate_line_of_it(tmp_path, always, expected):
+    text = f"- {LONG_LINE}\n"
+    write_tree(tmp_path, {SKILL_PATH: text})
+    pieces = [piece_of(RULE_PATH, KIND_RULE, True, text), piece_of(SKILL_PATH, KIND_SKILL, always, text)]
+    got = skill_result(tmp_path, pieces, [])
+    assert got.value is expected, f"a skill with always={always} gave {got.value}, not {expected}. Fix: pass a duplicate only when deletable_lines holds a line of the component."
+
+
+@pytest.mark.parametrize(("with_rules", "expected"), ((True, Recommendation.REPLACE_BY_SCRIPT), (False, Recommendation.UNDECIDED)))
+def test_RC6_a_component_gets_replace_by_script_only_when_the_report_proposes_a_pointer_in_it(tmp_path, with_rules, expected):
+    text = f"- {BACKED_SKILL_RULE}\n"
+    write_tree(tmp_path, {SKILL_PATH: text, "scripts/check.sh": SCRIPT_BODY})
+    pieces = [piece_of(SKILL_PATH, KIND_SKILL, True, text)]
+    audited = audited_rules(tmp_path.resolve(), [Source(Path(SKILL_PATH), text, LOADS)]) if with_rules else []
+    got = skill_result(tmp_path, pieces, audited)
+    assert got.value is expected, f"a skill with audited rules {with_rules} gave {got.value}, not {expected}. Fix: pass backed only when pointer_edits holds a line of the component."

@@ -102,6 +102,7 @@ The function is `recommend`. Its inputs and values:
 | evidence | NotTested, KeepComponent, ReplaceWithPrompt, DeleteCandidate, Inconclusive, InsuranceKeep |
 
 The evidence values are the values of the three-arm verdict in the three-arm verdict section of the contract.
+For a component row, Duplicate means the report proposes to delete a line of that component file. ScriptBacked means the report proposes a pointer edit in that file. A component with no proposed edit gets Unique and NoScript.
 The output values: Keep, Remove, ReplaceByScript, Shrink, Undecided.
 The domain is the product of the value counts of the four inputs. The table holds one row for each input.
 

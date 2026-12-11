@@ -287,7 +287,7 @@ group of IDs. None of them needs an agent run.
 - US4 A line that cannot be read counts as an unreadable line in the report. It does not stop the audit.
 - US5 A session that ran in an operating-system temp folder does not count as use of a component. The report prints how many sessions it left out. A session of the audited folder always counts, even when that folder lies in a temp folder.
 - US6 A plugin that the user settings turn off cannot run. The `enabledPlugins` key `NAME@MARKETPLACE` is false, and NAME is the `name` in `plugin/.claude-plugin/plugin.json`. Every usage row of a plugin component then shows no counts and the note "plugin disabled in settings: it cannot run, so zero calls does not mean unused". Such a component gets no recommendation from usage: no Keep and no Remove. It is Undecided, unless a duplicate, a script or a measurement decides. Settings come only from the Claude config folders. A missing or unreadable settings file or manifest changes nothing.
-- RD1 Static redundancy has two classes. A duplicate is a sentence that is equal, after trimming and lower-casing, in two components. A script-backed rule names a script that exists in the folder.
+- RD1 Static redundancy has two classes. A duplicate is a sentence that is equal, after trimming and lower-casing, in two components. A script-backed rule names a script that exists in the folder. The recommendation table of a component uses these two words in a narrower way: see RC5 and RC6.
 - RD2 "The same as prompting" is a measured claim. Only a paid three-arm run (TA1 to TA8) may state it. The free report never states it.
 - PC1 The prose cost of a component is its size in characters. The report splits always-loaded from on-demand.
 - PC2 The report shows the share of each source in the total prose cost, with user-level files in a separate line.
@@ -296,8 +296,8 @@ group of IDs. None of them needs an agent run.
 - RC2 A measured DeleteCandidate gives Remove.
 - RC3 A measured ReplaceWithPrompt gives Shrink.
 - RC4 A measured KeepComponent or InsuranceKeep gives Keep. A free signal never overrides a measurement.
-- RC5 A duplicate gives Shrink, when no measurement decides.
-- RC6 A script-backed rule gives ReplaceByScript, when no measurement decides and it is not a duplicate.
+- RC5 A duplicate gives Shrink, when no measurement decides. A component is a duplicate only when the report proposes to delete a line of its file.
+- RC6 A script-backed rule gives ReplaceByScript, when no measurement decides and it is not a duplicate. A component is script-backed only when the report proposes a pointer edit in its file.
 - RC7 Unobserved usage with enough sessions gives Remove. Too few sessions or an unobservable kind gives Undecided.
 - RC8 Used, unique and not script-backed gives Keep. The report marks it "free signal, not measured".
 - RO1 After the audit, the hash of every file and the file list of the audited folder equal their values before.
@@ -308,6 +308,12 @@ group of IDs. None of them needs an agent run.
 Inputs of the recommendation: usage is Used, Unobserved, TooFewSessions or NotObservable.
 Backing is ScriptBacked or NoScript. Duplicate is Duplicate or Unique. Evidence is NotTested
 or a value of section 6a. NotTested and Inconclusive both mean no measurement.
+For a component row, Duplicate means the report proposes to delete a line of that component
+file. ScriptBacked means the report proposes a pointer edit in that file. One piece of code
+builds the proposed edits and these two inputs, so the table and the edits cannot disagree.
+A component with no proposed edit gets Unique and NoScript. Skills, agents and commands load
+on demand, so the report proposes no edit for them. Their rows follow usage only, until a
+measurement gives a value of section 6a.
 Values: Keep, Remove, ReplaceByScript, Shrink, Undecided.
 The table is a policy, like INSURANCE_MAX_RATE. It is not a measurement. The report says so.
 
