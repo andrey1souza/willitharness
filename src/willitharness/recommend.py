@@ -20,6 +20,7 @@ POINTER = "See `{script}`."
 NO_NEWLINE_MARK = "\\ No newline at end of file\n"
 DELETE_REASON = "line {line}: the same sentence is in {first}. Delete this copy."
 POINTER_REASON = "line {line}: a script checks this rule. Point to `{script}` instead."
+SHELL_INJECTION = "!`"
 KEEP_EVIDENCE = frozenset({ArmVerdict.KEEP_COMPONENT, ArmVerdict.INSURANCE_KEEP})
 
 
@@ -111,6 +112,20 @@ def duplicate_lines(pieces):
     return found
 
 
+def deletable_lines(pieces, duplicated):
+    assert isinstance(pieces, list), f"deletable_lines needs a list of pieces, got {pieces!r}."
+    assert isinstance(duplicated, dict), f"deletable_lines needs the dict of duplicate lines, got {duplicated!r}."
+    always = {piece.path: piece.always for piece in pieces}
+    lines = {piece.path: text_lines(piece.text) for piece in pieces}
+    found = {
+        (path, number): keeper
+        for (path, number), keeper in duplicated.items()
+        if always[path] and SHELL_INJECTION not in lines[path][number - 1]
+    }
+    assert all(always[path] for path, _ in found), f"deletable_lines kept a line of a file that loads on demand: {found!r}"
+    return found
+
+
 def component_rows(root, pieces, reading):
     assert isinstance(root, Path) and root.is_dir(), f"component_rows needs the project folder, got {root!r}."
     duplicated = {path for path, _ in duplicate_lines(pieces)}
@@ -180,7 +195,7 @@ def edit_blocks(root, audited, pieces):
     duplicated = duplicate_lines(pieces)
     pointers = pointer_edits(root, audited, pieces, duplicated)
     changes, reasons = {}, {}
-    for (path, number), first in duplicated.items():
+    for (path, number), first in deletable_lines(pieces, duplicated).items():
         changes.setdefault(path, {})[number] = None
         reasons.setdefault(path, []).append((number, DELETE_REASON.format(line=number, first=first)))
     for (path, number), (replacement, reason) in pointers.items():

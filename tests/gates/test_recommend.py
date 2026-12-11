@@ -34,6 +34,7 @@ TABLE = (
 LONG_LINE = "Always name things by what they do and never by type."
 SCRIPT_RULE = "Run `scripts/check.sh` before every commit."
 SCRIPT_BODY = "#!/bin/sh\n"
+INJECTION_LINE = "Show the staged and unstaged diff here: !`git diff HEAD`"
 PLAIN_RULE = "Keep every function short and clear."
 
 
@@ -114,10 +115,22 @@ def test_a_line_in_a_fenced_block_is_never_deleted_as_a_duplicate(tmp_path):
     assert "- line 4:" in section and "- line 2:" not in section, f"the deleted line must be line 4, not the fenced line 2: {section!r}"
 
 
-def test_the_copy_in_the_file_that_loads_every_session_is_the_one_that_stays(tmp_path):
+def test_PC3_a_copy_in_a_file_that_loads_on_demand_is_never_deleted(tmp_path):
     write_tree(tmp_path, {"CLAUDE.md": f"- {LONG_LINE}\n", ".claude/skills/x/SKILL.md": f"- {LONG_LINE}\n"})
     section = proposed_section(tmp_path)
-    assert "### Edit .claude/skills/x/SKILL.md" in section and "### Edit CLAUDE.md" not in section, f"got {section!r}"
+    assert "### Edit" not in section and "```diff" not in section, f"got {section!r}"
+
+
+def test_PC3_the_same_line_in_two_on_demand_files_is_never_deleted_from_either(tmp_path):
+    write_tree(tmp_path, {"plugin/commands/a.md": f"- {LONG_LINE}\n", "plugin/commands/b.md": f"- {LONG_LINE}\n"})
+    section = proposed_section(tmp_path)
+    assert "### Edit" not in section and "```diff" not in section, f"got {section!r}"
+
+
+def test_PC3_a_shell_injection_line_is_never_deleted_even_when_both_files_load_every_session(tmp_path):
+    write_tree(tmp_path, {"CLAUDE.md": f"- {INJECTION_LINE}\n- {PLAIN_RULE}\n", ".claude/rules/b.md": f"- {INJECTION_LINE}\n"})
+    section = proposed_section(tmp_path)
+    assert "### Edit" not in section and INJECTION_LINE not in section, f"got {section!r}"
 
 
 def test_a_diff_keeps_the_line_endings_of_the_file(tmp_path):
@@ -139,9 +152,15 @@ def test_a_diff_splits_lines_on_newline_only():
 
 
 def test_a_line_before_a_deleted_rule_that_holds_a_form_feed_keeps_the_line_number(tmp_path):
-    write_tree(tmp_path, {"CLAUDE.md": f"- {LONG_LINE}\n", ".claude/skills/x/SKILL.md": f"form\x0cfeed\n- {LONG_LINE}\n"})
+    write_tree(tmp_path, {".claude/rules/x.md": f"- {LONG_LINE}\n", "CLAUDE.md": f"form\x0cfeed\n- {LONG_LINE}\n"})
     section = proposed_section(tmp_path)
     assert "- line 2:" in section and "No newline at end of file" not in section, f"the rule is line 2 and the file ends with a newline: {section!r}"
+
+
+def test_PC3_a_shell_injection_line_after_a_form_feed_line_is_still_kept(tmp_path):
+    write_tree(tmp_path, {".claude/rules/x.md": f"- {INJECTION_LINE}\n", "CLAUDE.md": f"form\x0cfeed\n- {INJECTION_LINE}\n"})
+    section = proposed_section(tmp_path)
+    assert "### Edit" not in section, f"the injection line is line 2 of the file: {section!r}"
 
 
 def test_PC3_a_script_backed_rule_is_replaced_by_a_pointer_to_its_script(tmp_path):

@@ -153,9 +153,16 @@ Feature: Audit of a harness
   @PC3
   Scenario: A duplicate gets a proposal that deletes the copy
     Given the folder has the file "CLAUDE.md" with the text "- Always run the full test suite before you push."
-    And the folder has the file "plugin/agents/r.md" with the text "- Always run the full test suite before you push."
+    And the folder has the file ".claude/rules/r.md" with the text "- Always run the full test suite before you push."
     When I audit the folder
     Then the proposed changes say "Delete this copy."
+
+  @PC3
+  Scenario: A line that two on-demand components share gets no delete proposal
+    Given the folder has the file "plugin/commands/commit.md" with the text "- Show the staged and unstaged diff here: !`git diff HEAD`"
+    And the folder has the file "plugin/commands/commit-push-pr.md" with the text "- Show the staged and unstaged diff here: !`git diff HEAD`"
+    When I audit the folder
+    Then the proposed changes hold no diff
 
   @PC3
   Scenario: A script-backed rule gets a proposal that points to its script
