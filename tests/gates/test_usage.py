@@ -336,7 +336,7 @@ def test_US6_a_disabled_flag_in_the_folder_of_another_tool_is_ignored(tmp_path):
     assert not reading.plugin_disabled, f"the settings of {home / '.cursor'} disabled the plugin. Fix: read settings only from Claude folders."
 
 
-def test_US6_a_disabled_plugin_skill_that_duplicates_a_line_of_another_file_is_still_shrink(tmp_path, capsys, monkeypatch):
+def test_US6_a_disabled_plugin_skill_that_duplicates_a_line_of_another_file_is_undecided_because_no_edit_is_proposed(tmp_path, capsys, monkeypatch):
     repo = make_plugin_repo(tmp_path)
     write_tree(repo, {"CLAUDE.md": f"- {DUPLICATE_LINE}\n", "plugin/skills/alpha/SKILL.md": f"- {DUPLICATE_LINE}\n"})
     home = tmp_path / "home"
@@ -345,7 +345,7 @@ def test_US6_a_disabled_plugin_skill_that_duplicates_a_line_of_another_file_is_s
     code, out, err = run_cli(capsys, ["audit", str(repo)])
     assert code == EXIT_OK and err == "", f"got {code} {err!r}"
     assert row_of(out.split("## Usage")[1], "alpha")[NOTE] == DISABLED_NOTE, f"the plugin was not disabled: {out}"
-    assert ALPHA_RECOMMENDATION.format(value="Shrink", basis="table policy") in out, f"a disabled plugin skill that duplicates a line is not Shrink: {out}"
+    assert ALPHA_RECOMMENDATION.format(value="Undecided", basis="table policy") in out, f"a disabled plugin skill that duplicates a line must be Undecided, because the report proposes no edit for it. Fix: pass only proposed deletes as duplicates: {out}"
 
 
 def test_US6_a_plugin_enabled_in_one_config_folder_counts_even_when_another_disables_it(tmp_path):
