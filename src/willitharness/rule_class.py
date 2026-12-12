@@ -1,3 +1,4 @@
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,10 +23,14 @@ KEPT_LINE = re.compile(r"[^\n]*\n|[^\n]+")
 WHOLE_COMMAND = re.compile(r"^`([^`]+)`[.:]?$")
 FORBID_USE = re.compile(r"\b(?:never|do not|don't|must not) (?:use|run|call)$")
 SPAN_EDGE = "`"
+FOLDER_SEPARATOR = "/"
+SKIPPED_FOLDER_PREFIX = "."
+SKIPPED_FOLDERS = ("node_modules", "__pycache__")
 
 REASON_ENFORCED = "names {path}, which exists in the repo; a script already checks it"
 REASON_COMMAND = "{direction} the command `{command}`; a behaviour test can watch the calls"
 REASON_MISSING_PATH = "names `{path}`, which does not exist in the repo; no script backs it, and no command is named"
+REASON_SHARED_NAME = "names `{path}`, which more than one file of the repo has; no script is claimed"
 REASON_WHOLE_COMMAND = "the whole rule is the command `{command}`, so it requires that command; a behaviour test can watch the calls"
 REASON_SPAN_NOT_COMMAND = "its backticked text {spans} is not a command the rule forbids or requires; a behaviour test has no call to watch"
 REASON_PROSE = "names no command in backticks and no script that exists; a behaviour test has no call to watch"
@@ -99,12 +104,48 @@ def existing_script(root, span):
     candidate = script_candidate(span)
     if candidate is None:
         return None
+    if file_inside(root, candidate):
+        return candidate
+    return lone_file_named(root, candidate) if FOLDER_SEPARATOR not in candidate else None
+
+
+def file_inside(root, relative):
+    assert isinstance(root, Path) and root.is_dir(), f"file_inside needs the project folder, got {root!r}. Fix: pass the folder."
+    assert isinstance(relative, str) and relative, f"file_inside needs a path, got {relative!r}. Fix: pass the path from the folder."
     try:
-        found = inside(root, candidate).is_file()
+        found = inside(root, relative).is_file()
     except (PathOutsideRoot, OSError):
         found = False
-    assert found in (True, False), f"existing_script computed {found!r} for {candidate!r}. Rule: a file exists or it does not."
-    return candidate if found else None
+    assert found in (True, False), f"file_inside computed {found!r} for {relative!r}. Rule: a file exists or it does not."
+    return found
+
+
+def lone_file_named(root, name):
+    assert isinstance(root, Path) and root.is_dir(), f"lone_file_named needs the project folder, got {root!r}. Fix: pass the folder."
+    assert isinstance(name, str) and name, f"lone_file_named needs a name, got {name!r}. Fix: pass the script name."
+    found = files_named(root, name)
+    assert isinstance(found, list) and all(isinstance(path, str) for path in found), f"lone_file_named got {found!r} for {name!r}. Rule: paths are text."
+    return found[0] if len(found) == 1 else None
+
+
+def shares_bare_name(root, candidate):
+    assert isinstance(root, Path) and root.is_dir(), f"shares_bare_name needs the project folder, got {root!r}. Fix: pass the folder."
+    assert isinstance(candidate, str) and candidate, f"shares_bare_name needs a name, got {candidate!r}. Fix: pass the script name."
+    return FOLDER_SEPARATOR not in candidate and len(files_named(root, candidate)) > 1
+
+
+def files_named(root, name):
+    assert isinstance(root, Path) and root.is_dir(), f"files_named needs the project folder, got {root!r}. Fix: pass the folder."
+    assert isinstance(name, str) and name and FOLDER_SEPARATOR not in name, f"files_named needs a bare name, got {name!r}. Rule: a name with a folder part keeps the path lookup."
+    found = []
+    for folder, folders, files in os.walk(root):
+        folders[:] = [kept for kept in folders if not kept.startswith(SKIPPED_FOLDER_PREFIX) and kept not in SKIPPED_FOLDERS]
+        if name in files:
+            relative = (Path(folder) / name).relative_to(root).as_posix()
+            if file_inside(root, relative):
+                found.append(relative)
+    assert all(path.endswith(f"{FOLDER_SEPARATOR}{name}") or path == name for path in found), f"files_named returned {found!r} for {name!r}. Rule: every path ends with the name."
+    return found
 
 
 def script_like_paths(spans):
@@ -153,7 +194,16 @@ def classify_rule(text, root):
         direction = direction_of(text, start, span)
         if direction:
             return Classification(COMMAND, REASON_COMMAND.format(direction=direction, command=span), direction, span)
+    return Classification(NOT_TESTABLE, unclaimed_reason(root, spans), None, None)
+
+
+def unclaimed_reason(root, spans):
+    assert isinstance(root, Path) and root.is_dir(), f"unclaimed_reason needs the project folder, got {root!r}. Fix: pass the folder."
+    assert isinstance(spans, list), f"unclaimed_reason needs a list of spans, got {spans!r}. Fix: pass the output of spans_of."
     missing = script_like_paths(spans)
     shown = ", ".join(f"`{span}`" for _, span in spans)
     reason = REASON_MISSING_PATH.format(path=missing[0]) if missing else REASON_SPAN_NOT_COMMAND.format(spans=shown) if spans else REASON_PROSE
-    return Classification(NOT_TESTABLE, reason, None, None)
+    shared = [name for name in missing if shares_bare_name(root, name)]
+    reason = REASON_SHARED_NAME.format(path=shared[0]) if shared else reason
+    assert reason.strip(), f"unclaimed_reason built an empty reason for {spans!r}. Rule: every verdict has a reason."
+    return reason
