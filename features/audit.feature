@@ -115,6 +115,51 @@ Feature: Audit of a harness
     Then the report says "Script-backed rules:"
     And the report says "CLAUDE.md:1"
 
+  @RD1
+  Scenario: A rule that names a script without its folder is script-backed when one file has that name
+    Given the folder has the file "CLAUDE.md" with the text "- Run `check.sh` before every commit."
+    And the folder has the file "bin/check.sh" with the text "echo ok"
+    When I audit the folder
+    Then the report says "names bin/check.sh, which exists in the repo"
+    And the report says "Script-backed rules:"
+    And the report does not say "which does not exist in the repo"
+    And the proposed changes say "+- See `bin/check.sh`."
+
+  @RD1
+  Scenario: A rule that names a script without its folder gets no claim when two files have that name
+    Given the folder has the file "CLAUDE.md" with the text "- Run `check.sh` before every commit."
+    And the folder has the file "bin/check.sh" with the text "echo ok"
+    And the folder has the file "tools/check.sh" with the text "echo ok"
+    When I audit the folder
+    Then the report says "names `check.sh`, which more than one file of the repo has; no script is claimed"
+    And the report says "No rule names a script that exists."
+    And the report does not say "does not exist in the repo"
+    And the report does not say "which exists in the repo"
+    And the proposed changes hold no diff
+
+  @RD1
+  Scenario: A rule that names a script without its folder keeps the missing-file reason when no file has that name
+    Given the folder has the file "CLAUDE.md" with the text "- Run `check.sh` before every commit."
+    And the folder has the file "bin/other.sh" with the text "echo ok"
+    When I audit the folder
+    Then the report says "names `check.sh`, which does not exist in the repo"
+    And the report says "No rule names a script that exists."
+
+  @RD1
+  Scenario Outline: A script that sits only in a skipped folder gives no claim
+    Given the folder has the file "CLAUDE.md" with the text "- Run `check.sh` before every commit."
+    And the folder has the file "<path>" with the text "echo ok"
+    When I audit the folder
+    Then the report says "No rule names a script that exists."
+    And the report does not say "which exists in the repo"
+    And the proposed changes hold no diff
+
+    Examples:
+      | path                      |
+      | .venv/bin/check.sh        |
+      | node_modules/pkg/check.sh |
+      | __pycache__/check.sh      |
+
   @RD2
   Scenario Outline: The free report never says that a component is the same as prompting
     Given a copy of the audit fixture "<fixture>"
