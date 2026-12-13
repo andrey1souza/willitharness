@@ -8,6 +8,7 @@ from audit_fixtures import copy_audit_fixture
 from files import write_tree
 
 from willitharness.audit import build_audit
+from willitharness.hook_code import module_closure
 
 pytestmark = pytest.mark.usefixtures("empty_home")
 
@@ -84,12 +85,6 @@ def test_a_skill_that_names_a_script_that_exists_is_script_backed_and_one_that_d
     backed = {row[1]: row[4] for row in rows}
     assert backed["plugin/skills/beta/SKILL.md"] == "yes" and backed["plugin/skills/alpha/SKILL.md"] == "no", f"got {backed}"
     assert backed[".githooks/pre-commit"] == "yes", f"a git hook is a script, got {backed}"
-
-
-def test_IN3_a_hooks_file_in_another_layout_is_listed_as_unsupported_format_with_its_size(tmp_path):
-    copy = copy_audit_fixture(tmp_path, REGISTRY_REPO)
-    rows, _ = components_of(audit_of(copy))
-    assert rows == [["hook", "hooks/hooks.json", "hooks.json", str(size_of(copy, "hooks/hooks.json")), "no", "unsupported format"]], f"got {rows}"
 
 
 OTHER_AGENT_HOOKS_PATH = ".codex/hooks.json"
@@ -232,3 +227,162 @@ def test_IN5_the_report_runs_with_a_hookify_rule_and_a_link_and_proposes_nothing
     usage = report.split("## Usage")[1].split("\n## ")[0]
     assert "hookify" not in proposals, f"the proposals must say nothing about a hookify rule, got {proposals!r}"
     assert f"| {HOOKIFY_KIND} | {HOOKIFY_NAME} |" in usage and "not observable" in usage, f"the usage table must list the rule as not observable, got {usage!r}"
+
+
+UNKNOWN_LAYOUT_REPO = "unknown-layout-repo"
+SHARED_REPO = "shared-modules-repo"
+LINK_REPO = "link-modules-repo"
+ODD_REPO = "odd-modules-repo"
+BOTH_KEYS_REPO = "both-keys-repo"
+MOD_GUARD_REPO = "mod-guard-repo"
+MOD_KIND = "mod module"
+CODE_NOTE = "code size, not context cost"
+HOOKS_FILE = "hooks/hooks.json"
+CLAUDE_HOOKS_FILE = ".claude/hooks/hooks.json"
+REGISTRY_FILES = ("hooks/register.ts", "hooks/first.ts", "hooks/deep.ts", "hooks/left.ts", "hooks/right.ts", "hooks/shared.ts", "hooks/lib/index.ts")
+SHARED_FILES = ("hooks/one.ts", "hooks/two.ts", "hooks/common.ts")
+HOOK_COMMAND = "echo checked"
+OUTSIDE_CODE = "export const outside = 1;\n"
+SUFFIXES = (".ts", ".tsx", ".js", ".mjs", ".cjs")
+CYCLE_A = 'import { b } from "./b";\n'
+CYCLE_B = 'import { a } from "./a";\n'
+SENTENCE = "Always name things by what they do and never by type."
+PKILL_GUARD_HOOKS = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 guard.py pkill"}]}]}, "modules": ["./guard.ts"]}
+GUARD_ENTRY_HEADING = "### Guard entry for CLAUDE.md:1"
+OTHER_AGENT_LIMIT = "Files of other agents are not listed. Claude Code only."
+MOD_GUARD_LIMIT = "A mod's code is not read by the guard check, so a rule that a mod enforces is not seen as guarded."
+NOT_UTF8_MODULE = "hooks/bad.ts"
+
+
+def mod_rows_of(folder):
+    rows, _ = components_of(audit_of(folder))
+    return [row for row in rows if row[0] == MOD_KIND]
+
+
+def texts_of(closure):
+    return list(closure.texts.values())
+
+
+def union_size(folder, names):
+    return sum(size_of(folder, name) for name in names)
+
+
+def closure_of(root, files, specifier):
+    write_tree(root, files)
+    return module_closure(root, Path("."), specifier, {})
+
+
+def test_IN3_a_hooks_file_with_neither_layout_is_listed_as_unsupported_format_with_its_size(tmp_path):
+    copy = copy_audit_fixture(tmp_path, UNKNOWN_LAYOUT_REPO)
+    rows, _ = components_of(audit_of(copy))
+    assert rows == [["hook", HOOKS_FILE, "hooks.json", str(size_of(copy, HOOKS_FILE)), "no", "unsupported format"]], f"got {rows}"
+
+
+def test_IN6_a_module_row_is_sized_by_the_union_of_its_relative_imports(tmp_path):
+    copy = copy_audit_fixture(tmp_path, REGISTRY_REPO)
+    rows = mod_rows_of(copy)
+    expected = [[MOD_KIND, HOOKS_FILE, "./register.ts", str(union_size(copy, REGISTRY_FILES)), "yes", CODE_NOTE]]
+    assert rows == expected, f"the import cycle, the diamond, the index file and the second level must count once each, and a dynamic import not at all: got {rows}"
+
+
+def test_IN6_a_specifier_resolves_by_exact_name_then_suffix_then_index(tmp_path):
+    exact = closure_of(tmp_path / "exact", {"m": "exact", "m.ts": "suffix"}, "./m")
+    suffix = closure_of(tmp_path / "suffix", {"m.ts": "suffix", "m/index.ts": "index"}, "./m")
+    assert (texts_of(exact), texts_of(suffix)) == (["exact"], ["suffix"]), f"got {exact} and {suffix}"
+    for number, extension in enumerate(SUFFIXES):
+        by_suffix = closure_of(tmp_path / f"suffix{number}", {f"m{extension}": extension}, "./m")
+        by_index = closure_of(tmp_path / f"index{number}", {f"m/index{extension}": extension}, "./m")
+        assert (texts_of(by_suffix), texts_of(by_index)) == ([extension], [extension]), f"{extension} must resolve by suffix and by index file: got {by_suffix} and {by_index}"
+
+
+def test_IN6_an_import_cycle_ends_and_counts_each_file_once(tmp_path):
+    closure = closure_of(tmp_path, {"a.ts": CYCLE_A, "b.ts": CYCLE_B}, "./a")
+    assert sorted(texts_of(closure)) == sorted([CYCLE_A, CYCLE_B]), f"a imports b and b imports a, so each file counts once: got {closure}"
+
+
+def test_IN6_a_file_reached_by_two_modules_is_counted_once_and_a_repeated_module_is_already_counted(tmp_path):
+    copy = copy_audit_fixture(tmp_path, SHARED_REPO)
+    rows = [row for row in mod_rows_of(copy) if row[1] == HOOKS_FILE]
+    sizes = [int(row[3]) for row in rows]
+    assert sizes == [union_size(copy, ("hooks/one.ts", "hooks/common.ts")), size_of(copy, "hooks/two.ts"), 0], f"the shared file must count in the first row only: got {rows}"
+    assert sum(sizes) == union_size(copy, SHARED_FILES), f"the rows must add up to the union of the files: got {sizes}"
+    assert [row[5] for row in rows] == [CODE_NOTE, CODE_NOTE, f"already counted in {HOOKS_FILE} ./one.ts; {CODE_NOTE}"], f"got {rows}"
+
+
+def test_IN6_two_hooks_files_that_list_the_same_module_give_two_rows_told_apart_by_path_and_count_apart(tmp_path):
+    copy = copy_audit_fixture(tmp_path, SHARED_REPO)
+    rows = mod_rows_of(copy)
+    named = [row[:4] for row in rows if row[2] == "./one.ts" and row[3] != "0"]
+    assert named == [[MOD_KIND, HOOKS_FILE, "./one.ts", str(union_size(copy, ("hooks/one.ts", "hooks/common.ts")))], [MOD_KIND, CLAUDE_HOOKS_FILE, "./one.ts", str(size_of(copy, ".claude/hooks/one.ts"))]], f"got {rows}"
+    shared = [row[3] for row in rows if row[1] == CLAUDE_HOOKS_FILE and row[2] != "./one.ts"]
+    assert shared == [str(size_of(copy, "hooks/common.ts"))], f"a file counted in another hooks file counts again here: got {rows}"
+
+
+def test_IN6_a_link_inside_the_folder_is_read_and_a_link_that_leaves_it_is_refused(tmp_path):
+    copy = copy_audit_fixture(tmp_path, LINK_REPO)
+    outside = tmp_path / "outside.ts"
+    outside.write_text(OUTSIDE_CODE)
+    (copy / "hooks" / "inner.ts").symlink_to(copy / "hooks" / "real.ts")
+    (copy / "hooks" / "outer.ts").symlink_to(outside)
+    rows = mod_rows_of(copy)
+    expected = [[MOD_KIND, HOOKS_FILE, "./inner.ts", str(size_of(copy, "hooks/real.ts")), "yes", CODE_NOTE], [MOD_KIND, HOOKS_FILE, "./outer.ts", "", "no", "module outside the folder"]]
+    assert rows == expected, f"got {rows}"
+
+
+def test_IN6_a_module_that_is_not_text_says_not_readable_and_the_audit_goes_on(tmp_path):
+    write_tree(tmp_path, {HOOKS_FILE: json.dumps({"modules": ["./bad.ts"]})})
+    (tmp_path / NOT_UTF8_MODULE).write_bytes(NOT_UTF8)
+    rows = mod_rows_of(tmp_path)
+    assert rows == [[MOD_KIND, HOOKS_FILE, "./bad.ts", "", "no", "module not readable"]], f"got {rows}"
+
+
+def test_IN6_a_mod_module_gets_no_recommendation_and_no_edit_while_a_skill_does(tmp_path):
+    write_tree(tmp_path, {
+        "CLAUDE.md": f"- {SENTENCE}\n",
+        ".claude/rules/b.md": f"- {SENTENCE}\n",
+        ".claude/skills/a/SKILL.md": "Skill text.\n",
+        HOOKS_FILE: json.dumps({"modules": ["./m.ts"]}),
+        "hooks/m.ts": f'export const text = "{SENTENCE}";\n',
+    })
+    section = audit_of(tmp_path).split("## Proposed changes")[1].split("## Prose")[0]
+    assert "### Edit CLAUDE.md" in section and "| skill | .claude/skills/a/SKILL.md |" in section, f"the prose files must get their rows and edits: {section!r}"
+    assert MOD_KIND not in section and "### Edit hooks" not in section and "m.ts" not in section, f"a mod module must get no recommendation and no edit: {section!r}"
+
+
+def test_IN7_a_modules_list_that_is_missing_outside_empty_or_of_the_wrong_shape_gives_a_named_row(tmp_path):
+    copy = copy_audit_fixture(tmp_path, ODD_REPO)
+    (tmp_path / "outside.ts").write_text(OUTSIDE_CODE)
+    rows = mod_rows_of(copy)
+    expected = [
+        [MOD_KIND, "hooks.json", "modules", "", "no", "unsupported format"],
+        [MOD_KIND, HOOKS_FILE, "./missing.ts", "", "no", "module not found"],
+        [MOD_KIND, HOOKS_FILE, "../../outside.ts", "", "no", "module outside the folder"],
+        [MOD_KIND, CLAUDE_HOOKS_FILE, "modules", "", "no", "no module listed"],
+    ]
+    assert rows == expected, f"got {rows}"
+
+
+def test_IN7_a_hooks_file_with_both_keys_gives_hook_rows_and_module_rows(tmp_path):
+    copy = copy_audit_fixture(tmp_path, BOTH_KEYS_REPO)
+    rows, _ = components_of(audit_of(copy))
+    expected = [
+        ["hook", HOOKS_FILE, "PreToolUse Bash", str(len(HOOK_COMMAND)), "no", ""],
+        [MOD_KIND, HOOKS_FILE, "./mod.ts", str(size_of(copy, "hooks/mod.ts")), "yes", CODE_NOTE],
+    ]
+    assert rows == expected, f"got {rows}"
+
+
+def test_IN8_a_modules_file_of_another_agent_is_not_listed_and_the_limits_say_so(tmp_path):
+    write_tree(tmp_path, {OTHER_AGENT_HOOKS_PATH: json.dumps({"modules": ["./a.ts"]}), ".codex/a.ts": "export {};\n"})
+    report = audit_of(tmp_path)
+    assert mod_rows_of(tmp_path) == [], f"{OTHER_AGENT_HOOKS_PATH} belongs to another agent, so no mod module may come from it"
+    assert OTHER_AGENT_LIMIT in report.split("## Limits")[1], f"the limits must say that files of other agents are not listed: {report!r}"
+
+
+def test_IN9_a_command_that_only_a_mod_names_is_not_seen_as_guarded_and_a_hook_command_is(tmp_path):
+    copy = copy_audit_fixture(tmp_path, MOD_GUARD_REPO)
+    report = audit_of(copy)
+    assert GUARD_ENTRY_HEADING in report and MOD_GUARD_LIMIT in report.split("## Limits")[1], f"mod code that names pkill must not guard the rule: {report!r}"
+    (copy / HOOKS_FILE).write_text(json.dumps(PKILL_GUARD_HOOKS))
+    guarded = audit_of(copy)
+    assert GUARD_ENTRY_HEADING not in guarded, f"a hook command that names pkill guards the rule, so no entry follows: {guarded!r}"

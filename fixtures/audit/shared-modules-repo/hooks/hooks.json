@@ -1,0 +1,1 @@
+{ "modules": ["./one.ts", "./two.ts", "./one.ts"] }

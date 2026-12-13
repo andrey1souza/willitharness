@@ -1,5 +1,6 @@
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 from willitharness.load_report import SETTINGS_FOLDER, LoadRefused, configured_hooks, read_file
@@ -14,6 +15,12 @@ VARIABLE_PREFIX = re.compile(r"^\$\{?\w+\}?/")
 RELATIVE_IMPORT = re.compile(r"""(?:from|import|require\()\s*['"](\.{1,2}/[^'"]+)['"]""")
 HOOKS_KEY = "hooks"
 COMMAND_KEY = "command"
+MODULES_KEY = "modules"
+MODULE_SUFFIXES = (".ts", ".tsx", ".js", ".mjs", ".cjs")
+MODULE_INDEX_FILES = tuple(f"index{suffix}" for suffix in MODULE_SUFFIXES)
+MODULE_NOT_FOUND = "module not found"
+MODULE_OUTSIDE = "module outside the folder"
+MODULE_UNREADABLE = "module not readable"
 
 
 def skipped(relative):
@@ -96,3 +103,80 @@ def guard_texts(root):
             texts += script_code(root, bases, name)
     assert all(isinstance(text, str) for text in texts), f"guard_texts found non-text: {texts!r}"
     return texts
+
+
+@dataclass(frozen=True)
+class ModuleClosure:
+    problem: str
+    texts: dict
+    owner: str
+
+
+def module_candidates(exact):
+    assert isinstance(exact, Path), f"module_candidates needs a Path, got {exact!r}. Fix: pass the path as written in the specifier."
+    found = [exact, *(Path(f"{exact}{suffix}") for suffix in MODULE_SUFFIXES), *(exact / name for name in MODULE_INDEX_FILES)]
+    assert found[0] == exact, f"module_candidates lost the exact name of {exact!r}: {found!r}"
+    return found
+
+
+def module_file(root, base, specifier):
+    assert isinstance(root, Path) and root.is_dir(), f"module_file needs the project folder, got {root!r}. Fix: pass the folder."
+    assert isinstance(specifier, str) and specifier, f"module_file needs a specifier, got {specifier!r}. Fix: pass the text of the path."
+    found = None
+    for candidate in module_candidates(base / specifier):
+        resolved = inside(root, candidate)
+        if resolved.is_file():
+            found = resolved
+            break
+    assert found is None or found.is_file(), f"module_file returned a non-file: {found!r}"
+    return found
+
+
+def relative_module_imports(root, folder, text):
+    assert isinstance(text, str), f"relative_module_imports needs the module text, got {text!r}. Fix: pass text."
+    found = []
+    for specifier in RELATIVE_IMPORT.findall(text):
+        try:
+            path = module_file(root, folder, specifier)
+        except PathOutsideRoot:
+            continue
+        if path is not None:
+            found.append(path)
+    assert all(path.is_file() for path in found), f"relative_module_imports returned a non-file: {found!r}"
+    return found
+
+
+def module_file_text(root, path):
+    assert isinstance(root, Path) and root.is_dir(), f"module_file_text needs the project folder, got {root!r}. Fix: pass the folder."
+    try:
+        text = inside(root, path).read_text(encoding="utf-8")
+    except (PathOutsideRoot, OSError, UnicodeDecodeError):
+        text = None
+    assert text is None or isinstance(text, str), f"module_file_text returned {text!r}. Rule: text or None."
+    return text
+
+
+def module_closure(root, base, specifier, owners):
+    assert isinstance(root, Path) and root.is_dir(), f"module_closure needs the project folder, got {root!r}. Fix: pass the folder."
+    assert isinstance(owners, dict), f"module_closure needs the dict of owned files, got {owners!r}. Fix: pass a dict from file to owner."
+    try:
+        entry = module_file(root, base, specifier)
+    except PathOutsideRoot:
+        return ModuleClosure(MODULE_OUTSIDE, {}, "")
+    if entry is None:
+        return ModuleClosure(MODULE_NOT_FOUND, {}, "")
+    if entry in owners:
+        return ModuleClosure("", {}, owners[entry])
+    entry_text = module_file_text(root, entry)
+    if entry_text is None:
+        return ModuleClosure(MODULE_UNREADABLE, {}, "")
+    texts = {entry: entry_text}
+    pending = list(reversed(relative_module_imports(root, entry.parent, entry_text)))
+    while pending:
+        path = pending.pop()
+        text = None if path in owners or path in texts else module_file_text(root, path)
+        if text is not None:
+            texts[path] = text
+            pending += reversed(relative_module_imports(root, path.parent, text))
+    assert entry in texts, f"module_closure lost the text of {specifier}: {texts!r}"
+    return ModuleClosure("", texts, "")

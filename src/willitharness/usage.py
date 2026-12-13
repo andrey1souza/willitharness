@@ -4,7 +4,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from willitharness.inventory import CELL_BAR, KIND_GIT_HOOK, KIND_HOOK, KIND_HOOKIFY, KIND_SKILL, PROSE_SUFFIX, build_inventory
+from willitharness.inventory import CELL_BAR, KIND_GIT_HOOK, KIND_HOOK, KIND_HOOKIFY, KIND_MOD, KIND_SKILL, PROSE_SUFFIX, build_inventory
 from willitharness.load_report import LoadRefused, read_file
 from willitharness.stream import UNREADABLE_LINE_ERRORS
 
@@ -340,14 +340,14 @@ def fixed_note_row(item, shipped, reading):
     row = []
     if shipped and reading.plugin_disabled:
         row = [item.kind, item.name.replace("|", CELL_BAR), "", "", "", "", "", SCOPE_ALL, PLUGIN_DISABLED_NOTE]
-    elif item.kind in (KIND_GIT_HOOK, KIND_HOOKIFY) or (item.kind == KIND_HOOK and item.note):
-        row = [item.kind, item.name, "", "", "", "", "", SCOPE_ALL if shipped else SCOPE_REPO, NOT_OBSERVABLE]
+    elif item.kind in (KIND_GIT_HOOK, KIND_HOOKIFY, KIND_MOD) or (item.kind == KIND_HOOK and item.note):
+        row = [item.kind, item.name.replace("|", CELL_BAR), "", "", "", "", "", SCOPE_ALL if shipped else SCOPE_REPO, NOT_OBSERVABLE]
     assert len(row) in (0, len(TABLE_HEADER[1].strip("|").split("|"))), f"fixed_note_row gave {len(row)} cells for {item!r}"
     return row
 
 
 def usage_row(item, reading):
-    assert item.kind in (*KIND_CHANNELS, KIND_GIT_HOOK, KIND_HOOKIFY), f"usage_row got the unknown kind {item.kind!r}."
+    assert item.kind in (*KIND_CHANNELS, KIND_GIT_HOOK, KIND_HOOKIFY, KIND_MOD), f"usage_row got the unknown kind {item.kind!r}."
     assert isinstance(reading, Reading), f"usage_row needs a Reading, got {reading!r}."
     shipped = is_shipped(item)
     window = reading.windows[not shipped]

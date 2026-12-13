@@ -49,7 +49,11 @@ LIMITS = (
     "Paid tests are not run. They are a separate step.",
     "The class of a rule comes from its text. Only a behaviour test shows what an agent does.",
     "Hooks are not run. Hook code is read as text and never run.",
-    "A hook guard is found when its command or the code it names mentions the command. Imports are followed one level.",
+    "A hook guard is found when its command or the code it names mentions the command. Hook scripts follow imports one level.",
+    "Mod modules follow relative imports to the end. They try the extensions .ts, .tsx, .js, .mjs and .cjs, then an index file.",
+    "Not followed in a mod: dynamic import(), bare package names, path aliases and a .js specifier for a .ts file. A missing import, or one outside the folder, is skipped.",
+    "Files of other agents are not listed. Claude Code only.",
+    "A mod's code is not read by the guard check, so a rule that a mod enforces is not seen as guarded.",
     "Skills are counted, not read for rules.",
 )
 

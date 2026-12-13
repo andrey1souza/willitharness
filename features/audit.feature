@@ -22,8 +22,8 @@ Feature: Audit of a harness
     And the hook "PreToolUse Bash" has the size of the command of "plugin/hooks/hooks.json" plus the script "plugin/hooks/guard-bash.mjs"
 
   @IN3
-  Scenario: A hooks file in another layout is listed as unsupported format
-    Given a copy of the audit fixture "registry-repo"
+  Scenario: A hooks file with neither the Claude Code layout nor a modules list is listed as unsupported format
+    Given a copy of the audit fixture "unknown-layout-repo"
     When I audit the folder
     Then the components table marks "hooks/hooks.json" as "unsupported format" with the size of its file text
 
@@ -33,6 +33,83 @@ Feature: Audit of a harness
     And the hook script "plugin/hooks/guard-bash.mjs" would write the marker "ran.txt" if it ran
     When I audit the folder
     Then the marker "ran.txt" does not exist
+
+  @IN4
+  Scenario: The inventory runs no code of a mod module
+    Given a copy of the audit fixture "registry-repo"
+    And the hook script "hooks/register.ts" would write the marker "ran.txt" if it ran
+    When I audit the folder
+    Then the marker "ran.txt" does not exist
+
+  @IN6
+  Scenario: A mod module is sized by the union of the files that its relative imports reach
+    Given a copy of the audit fixture "registry-repo"
+    When I audit the folder
+    Then the mod row 1 of "hooks/hooks.json" is "./register.ts" with the size of the files "hooks/register.ts, hooks/first.ts, hooks/deep.ts, hooks/left.ts, hooks/right.ts, hooks/shared.ts, hooks/lib/index.ts" and the note "code size, not context cost"
+
+  @IN6
+  Scenario: A file that two modules reach is counted once and a repeated module is already counted
+    Given a copy of the audit fixture "shared-modules-repo"
+    When I audit the folder
+    Then the mod row 1 of "hooks/hooks.json" is "./one.ts" with the size of the files "hooks/one.ts, hooks/common.ts" and the note "code size, not context cost"
+    And the mod row 2 of "hooks/hooks.json" is "./two.ts" with the size of the files "hooks/two.ts" and the note "code size, not context cost"
+    And the mod row 3 of "hooks/hooks.json" is "./one.ts" with size 0 and the note "already counted in hooks/hooks.json ./one.ts; code size, not context cost"
+
+  @IN6
+  Scenario: Two hooks files that list the same module give two rows told apart by path
+    Given a copy of the audit fixture "shared-modules-repo"
+    When I audit the folder
+    Then the mod row 1 of ".claude/hooks/hooks.json" is "./one.ts" with the size of the files ".claude/hooks/one.ts" and the note "code size, not context cost"
+    And the mod row 2 of ".claude/hooks/hooks.json" is "../../hooks/common.ts" with the size of the files "hooks/common.ts" and the note "code size, not context cost"
+
+  @IN6
+  Scenario: A link that stays inside the folder is read and a link that leaves it is refused
+    Given a copy of the audit fixture "link-modules-repo"
+    And the folder has a link "hooks/inner.ts" to the file "hooks/real.ts" of the folder
+    And the folder has a link "hooks/outer.ts" to a file outside the folder with the text "export const outside = 1;"
+    When I audit the folder
+    Then the mod row 1 of "hooks/hooks.json" is "./inner.ts" with the size of the files "hooks/real.ts" and the note "code size, not context cost"
+    And the mod row 2 of "hooks/hooks.json" is "./outer.ts" with no size and the note "module outside the folder"
+    And the report does not say "export const outside"
+
+  @IN6
+  Scenario: A mod module shows as not observable in the usage table and the audit goes on
+    Given a copy of the audit fixture "registry-repo"
+    When I audit the folder
+    Then the components table lists the path "hooks/hooks.json"
+    And the usage row of "./register.ts" says "not observable"
+    And the usage row of "./register.ts" shows no counts
+    And the proposed changes hold no diff
+
+  @IN7
+  Scenario: A modules list that is missing, outside, empty or of the wrong shape gives a named row
+    Given a copy of the audit fixture "odd-modules-repo"
+    When I audit the folder
+    Then the mod row 1 of "hooks.json" is "modules" with no size and the note "unsupported format"
+    And the mod row 1 of "hooks/hooks.json" is "./missing.ts" with no size and the note "module not found"
+    And the mod row 2 of "hooks/hooks.json" is "../../outside.ts" with no size and the note "module outside the folder"
+    And the mod row 1 of ".claude/hooks/hooks.json" is "modules" with no size and the note "no module listed"
+
+  @IN7
+  Scenario: A hooks file with both keys gives hook rows and module rows
+    Given a copy of the audit fixture "both-keys-repo"
+    When I audit the folder
+    Then the components table lists "hook" "PreToolUse Bash" with the size of the hook command "echo checked"
+    And the mod row 1 of "hooks/hooks.json" is "./mod.ts" with the size of the files "hooks/mod.ts" and the note "code size, not context cost"
+
+  @IN8
+  Scenario: A hooks file of another agent is not listed and the limits say so
+    Given the folder has the file ".codex/hooks.json" with the text "{}"
+    When I audit the folder
+    Then the components table lists no path with ".codex"
+    And the report says "Files of other agents are not listed. Claude Code only."
+
+  @IN9
+  Scenario: A command that only a mod's code names is not seen as guarded
+    Given a copy of the audit fixture "mod-guard-repo"
+    When I audit the folder
+    Then the proposed changes say "### Guard entry for CLAUDE.md:1"
+    And the report says "A mod's code is not read by the guard check, so a rule that a mod enforces is not seen as guarded."
 
   @IN5
   Scenario: A hookify rule file is a component and a link is listed and never read
@@ -319,11 +396,15 @@ Feature: Audit of a harness
     Then the folder has the same files and hashes as before
 
     Examples:
-      | fixture       |
-      | plugin-repo   |
-      | agents-only   |
-      | masked        |
-      | registry-repo |
+      | fixture             |
+      | plugin-repo         |
+      | agents-only         |
+      | masked              |
+      | registry-repo       |
+      | shared-modules-repo |
+      | both-keys-repo      |
+      | odd-modules-repo    |
+      | unknown-layout-repo |
 
   @RO2
   Scenario: The free audit starts no process and opens no network connection

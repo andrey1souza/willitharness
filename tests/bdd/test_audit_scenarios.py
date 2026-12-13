@@ -35,6 +35,8 @@ TRAP_NOTE = "the trap fired on a process or a connection"
 OUTPUT_OPTION = "--output"
 OUTPUT_FILE = "report.md"
 OUTSIDE_FOLDER = "out"
+MOD_KIND = "mod module"
+FILE_LIST_SEPARATOR = ", "
 USAGE_SECTION = "## Usage"
 NEXT_SECTION = "\n## "
 
@@ -263,6 +265,46 @@ def components_list_kind_with_link_note(world, kind, name):
     rows = [row for row in audit_component_rows(world["report"]) if row[0] == kind and row[2] == name]
     assert len(rows) == 1, f"expected one {kind} row named {name}, got {rows}"
     assert rows[0][3] == "" and "predicted, not verified" in rows[0][5] and "ECC" in rows[0][5], f"wrong link row for {name}: {rows}"
+
+
+def audit_mod_row(report, path, number):
+    rows = [row for row in audit_component_rows(report) if row[0] == MOD_KIND and row[1] == path]
+    assert len(rows) >= number, f"expected mod row {number} of {path}, got {rows}"
+    return rows[number - 1]
+
+
+def characters_of_files(folder, files):
+    return sum(len((folder / name).read_text()) for name in files.split(FILE_LIST_SEPARATOR))
+
+
+@then(parsers.parse('the mod row {number:d} of "{path}" is "{name}" with the size of the files "{files}" and the note "{note}"'))
+def mod_row_has_size_of_files(world, folder, number, path, name, files, note):
+    row = audit_mod_row(world["report"], path, number)
+    assert [row[2], row[3], row[5]] == [name, str(characters_of_files(folder, files)), note], f"wrong mod row {number} of {path}: {row}"
+
+
+@then(parsers.parse('the mod row {number:d} of "{path}" is "{name}" with size 0 and the note "{note}"'))
+def mod_row_has_size_zero(world, number, path, name, note):
+    row = audit_mod_row(world["report"], path, number)
+    assert [row[2], row[3], row[5]] == [name, "0", note], f"wrong mod row {number} of {path}: {row}"
+
+
+@then(parsers.parse('the mod row {number:d} of "{path}" is "{name}" with no size and the note "{note}"'))
+def mod_row_has_no_size(world, number, path, name, note):
+    row = audit_mod_row(world["report"], path, number)
+    assert [row[2], row[3], row[5]] == [name, "", note], f"wrong mod row {number} of {path}: {row}"
+
+
+@then(parsers.parse('the components table lists "{kind}" "{name}" with the size of the hook command "{command}"'))
+def components_list_hook_with_command_size(world, kind, name, command):
+    rows = [row for row in audit_component_rows(world["report"]) if row[0] == kind and row[2] == name]
+    assert [row[3] for row in rows] == [str(len(command))], f"wrong size for {kind} {name}: {rows}"
+
+
+@given(parsers.parse('the folder has a link "{path}" to the file "{target}" of the folder'))
+def folder_has_link_to_inner_file(folder, path, target):
+    (folder / path).symlink_to(folder / target)
+    assert (folder / path).read_text() == (folder / target).read_text(), f"the link {path} does not lead to {target}"
 
 
 @then(parsers.parse('the marker "{marker}" does not exist'))
