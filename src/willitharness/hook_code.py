@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -126,10 +127,9 @@ def module_file(root, base, specifier):
     for candidate in module_candidates(base / specifier) if specifier else []:
         try:
             resolved = inside(root, candidate)
-            is_module = resolved.is_file()
-        except (OSError, ValueError):
+        except ValueError:
             continue
-        if is_module:
+        if os.path.isfile(resolved):
             found = resolved
             break
     assert found is None or found.is_file(), f"module_file returned a non-file: {found!r}"

@@ -17,8 +17,7 @@ MUTANTS = (
     ('hook-code-modules-suffix-list-misses-cjs', SOURCE, SUFFIX_LINE, 'MODULE_SUFFIXES = (".ts", ".tsx", ".js", ".mjs")'),
     ('hook-code-modules-follow-a-dynamic-import', SOURCE, r"(?:from|import|require\()", r"(?:from|import\(?|require\()"),
     ('hook-code-modules-count-an-unreadable-entry', SOURCE, "    if entry_text is None:", "    if False:"),
-    ('hook-code-modules-lookup-oserror-is-not-caught', SOURCE, "        except (OSError, ValueError):", "        except ValueError:"),
-    ('hook-code-modules-lookup-valueerror-is-not-caught', SOURCE, "        except (OSError, ValueError):", "        except OSError:"),
+    ('hook-code-modules-lookup-valueerror-is-not-caught', SOURCE, "        except ValueError:", "        except OSError:"),
     ('hook-code-modules-empty-specifier-is-looked-up', SOURCE, "for candidate in module_candidates(base / specifier) if specifier else []:", "for candidate in module_candidates(base / specifier):"),
     ('hook-code-modules-ignore-the-owner-of-the-entry', SOURCE, "    if entry in owners:", "    if False:"),
 )
