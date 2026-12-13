@@ -121,11 +121,15 @@ def module_candidates(exact):
 
 def module_file(root, base, specifier):
     assert isinstance(root, Path) and root.is_dir(), f"module_file needs the project folder, got {root!r}. Fix: pass the folder."
-    assert isinstance(specifier, str) and specifier, f"module_file needs a specifier, got {specifier!r}. Fix: pass the text of the path."
+    assert isinstance(specifier, str), f"module_file needs a specifier, got {specifier!r}. Fix: pass the text of the path."
     found = None
-    for candidate in module_candidates(base / specifier):
-        resolved = inside(root, candidate)
-        if resolved.is_file():
+    for candidate in module_candidates(base / specifier) if specifier else []:
+        try:
+            resolved = inside(root, candidate)
+            is_module = resolved.is_file()
+        except (OSError, ValueError):
+            continue
+        if is_module:
             found = resolved
             break
     assert found is None or found.is_file(), f"module_file returned a non-file: {found!r}"

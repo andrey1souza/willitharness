@@ -386,3 +386,65 @@ def test_IN9_a_command_that_only_a_mod_names_is_not_seen_as_guarded_and_a_hook_c
     (copy / HOOKS_FILE).write_text(json.dumps(PKILL_GUARD_HOOKS))
     guarded = audit_of(copy)
     assert GUARD_ENTRY_HEADING not in guarded, f"a hook command that names pkill guards the rule, so no entry follows: {guarded!r}"
+
+
+EMPTY_HOOKS_FILES = ({"hooks": {}}, {"hooks": {"PreToolUse": []}})
+LONG_NAME_LENGTH = 5000
+LONG_IMPORT_LENGTH = 300
+NOT_FOUND_NOTE = "module not found"
+NON_ASCII_TEXT = "é€"
+NON_ASCII_CHARACTERS = 2
+LINE_BREAK_MODULES = ["./a\nb.ts", "./c\rd.ts"]
+SHARED_FILE_LIMIT = "Two hooks files count a shared file once each."
+
+
+def module_rows_for(folder, modules, files=None):
+    write_tree(folder, {HOOKS_FILE: json.dumps({"modules": modules}), **(files or {})})
+    return mod_rows_of(folder)
+
+
+def test_IN7_a_hooks_file_with_an_empty_hooks_object_gives_no_row_and_does_not_crash(tmp_path):
+    for number, document in enumerate(EMPTY_HOOKS_FILES):
+        folder = tmp_path / str(number)
+        write_tree(folder, {HOOKS_FILE: json.dumps(document)})
+        rows, _ = components_of(audit_of(folder))
+        assert rows == [], f"{document} holds no hook, so it gives no row: got {rows}"
+
+
+def test_IN7_a_modules_entry_that_cannot_be_looked_up_gives_module_not_found(tmp_path):
+    entries = {"empty": "", "long": "x" * LONG_NAME_LENGTH, "nul": "a\x00b"}
+    for name, entry in entries.items():
+        rows = module_rows_for(tmp_path / name, [entry], {"hooks/index.ts": NON_ASCII_TEXT})
+        assert [row[3:] for row in rows] == [["", "no", NOT_FOUND_NOTE]], f"the {name} entry must give module not found, got {rows}"
+
+
+def test_IN6_an_import_that_cannot_be_looked_up_is_skipped(tmp_path):
+    imports = {"long": f'import "./{"y" * LONG_IMPORT_LENGTH}";\n', "nul": 'import "./a\x00b";\n'}
+    for name, text in imports.items():
+        rows = module_rows_for(tmp_path / name, ["./m.ts"], {"hooks/m.ts": text})
+        assert [row[3:] for row in rows] == [[str(len(text)), "yes", CODE_NOTE]], f"the {name} import must be skipped, got {rows}"
+
+
+def test_IN6_the_size_counts_characters_and_not_bytes(tmp_path):
+    folder = tmp_path / "repo"
+    write_tree(folder, {HOOKS_FILE: json.dumps({"modules": ["./m.ts"]})})
+    (folder / "hooks" / "m.ts").write_bytes(NON_ASCII_TEXT.encode("utf-8"))
+    rows = mod_rows_of(folder)
+    assert [row[3] for row in rows] == [str(NON_ASCII_CHARACTERS)], f"{NON_ASCII_TEXT!r} is {NON_ASCII_CHARACTERS} characters and {len(NON_ASCII_TEXT.encode('utf-8'))} bytes: got {rows}"
+
+
+def test_IN7_a_line_break_in_a_module_name_never_splits_a_table_row(tmp_path):
+    write_tree(tmp_path, {HOOKS_FILE: json.dumps({"modules": LINE_BREAK_MODULES})})
+    report = audit_of(tmp_path)
+    kinds = [line for line in report.splitlines() if line.startswith(f"| {MOD_KIND} |")]
+    assert len(kinds) == len(LINE_BREAK_MODULES) * 2, f"each module needs one row in the components table and one in the usage table: got {kinds}"
+    assert all(line.endswith(" |") for line in kinds), f"a row was cut by a line break: {kinds}"
+    assert [row[2] for row in mod_rows_of(tmp_path)] == ["./a\\nb.ts", "./c\\rd.ts"], f"the line breaks must show as \\n and \\r"
+
+
+def test_IN6_the_limits_say_two_hooks_files_count_a_shared_file_once_each(tmp_path):
+    copy = copy_audit_fixture(tmp_path, SHARED_REPO)
+    report = audit_of(copy)
+    assert SHARED_FILE_LIMIT in report.split("## Limits")[1], f"the limits must say it: {report!r}"
+    common = [row[3] for row in mod_rows_of(copy) if row[2] == "../../hooks/common.ts"]
+    assert common == [str(size_of(copy, "hooks/common.ts"))], f"hooks/common.ts counts again in the second hooks file: got {common}"

@@ -26,6 +26,7 @@ CODE_SIZE_NOTE = "code size, not context cost"
 NOTE_SEPARATOR = "; "
 HOOKIFY_LINK_NOTE = "symbolic link, not read; predicted, not verified: the ECC hookify plugin does not load it"
 CELL_BAR = "\\|"
+CELL_LINE_BREAKS = (("\n", "\\n"), ("\r", "\\r"))
 NOT_READABLE = "not readable ({reason})"
 SCRIPT_YES = "yes"
 SCRIPT_NO = "no"
@@ -42,6 +43,15 @@ class Component:
     characters: int | None
     backed: str
     note: str
+
+
+def table_cell(text):
+    assert isinstance(text, str), f"table_cell needs text, got {text!r}."
+    cell = text.replace("|", CELL_BAR)
+    for mark, shown in CELL_LINE_BREAKS:
+        cell = cell.replace(mark, shown)
+    assert not any(mark in cell for mark, _ in CELL_LINE_BREAKS), f"table_cell left a line break in {cell!r}. Rule: a table row is one line."
+    return cell
 
 
 def refusal_note(error):
@@ -139,7 +149,7 @@ def hook_components(root, relative):
         found += claude_hook_components(root, relative, text)
     if MODULES_KEY in document:
         found += module_components(root, relative, document[MODULES_KEY])
-    assert found, f"hook_components gave no row for {relative}. Rule: a hooks file is never skipped without a line."
+    assert isinstance(found, list), f"hook_components returned {found!r}. Rule: a list of components."
     return found
 
 
@@ -218,7 +228,7 @@ def inventory_lines(root, above):
     lines = list(EMPTY_REPORT)
     if components:
         header = ["| Kind | Path | Name | Characters | Script-backed | Note |", "|---|---|---|---|---|---|"]
-        rows = [f"| {item.kind} | {item.path} | {item.name.replace('|', CELL_BAR)} | {'' if item.characters is None else item.characters} | {item.backed} | {item.note} |" for item in components]
+        rows = [f"| {item.kind} | {table_cell(item.path)} | {table_cell(item.name)} | {'' if item.characters is None else item.characters} | {item.backed} | {table_cell(item.note)} |" for item in components]
         total = sum(item.characters or 0 for item in components)
         lines = [*header, *rows, "", TOTAL_LINE.format(count=len(components), characters=total)]
     if above:

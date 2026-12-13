@@ -28,6 +28,9 @@ MUTANTS = (
     ('inventory-mod-code-size-note-is-dropped', INVENTORY, "parts = ([reason] if reason else []) + ([] if closure.problem else [CODE_SIZE_NOTE])", "parts = [reason] if reason else []"),
     ('inventory-mod-modules-key-is-ignored-beside-hooks', INVENTORY, "    if MODULES_KEY in document:", "    if MODULES_KEY in document and HOOKS_KEY not in document:"),
     ('inventory-mod-hooks-key-is-ignored-beside-modules', INVENTORY, "    if HOOKS_KEY in document or MODULES_KEY not in document:", "    if MODULES_KEY not in document:"),
+    ('inventory-mod-size-counts-bytes', INVENTORY, "sum(map(len, closure.texts.values()))", "sum(len(text.encode()) for text in closure.texts.values())"),
+    ('inventory-table-cell-keeps-line-breaks', INVENTORY, "    for mark, shown in CELL_LINE_BREAKS:", "    for mark, shown in ():"),
+    ('inventory-a-hooks-file-with-no-row-is-refused', INVENTORY, '    assert isinstance(found, list), f"hook_components returned', '    assert found, f"hook_components returned'),
     ('inventory-mod-empty-modules-list-is-silent', INVENTORY, "        return [Component(KIND_MOD, path, MODULES_KEY, None, SCRIPT_NO, NO_MODULE_LISTED)]", "        return []"),
     ('inventory-mod-wrong-shape-modules-gets-a-size', INVENTORY, "        return [Component(KIND_MOD, path, MODULES_KEY, None, SCRIPT_NO, UNSUPPORTED)]", "        return [Component(KIND_MOD, path, MODULES_KEY, 0, SCRIPT_NO, UNSUPPORTED)]"),
 )
