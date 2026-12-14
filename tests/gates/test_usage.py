@@ -10,7 +10,8 @@ from files import write_tree
 from transcripts import SECRET, VERSION_NEW, agent_call, hook_run_line, listing_line, skill_call, slash_line, stamp, write_session
 
 from willitharness.audit import build_audit
-from willitharness.usage import encoded_folder_name, enabled_flags, is_temp_folder_name, plugin_name, read_folders, temp_prefixes, usage_lines
+from willitharness.plugin_state import enabled_flags, plugin_name
+from willitharness.usage import encoded_folder_name, is_temp_folder_name, read_folders, temp_prefixes, usage_lines
 
 VERSION_OLD = "2.1.300"
 REPO_NAME = "myrepo"
@@ -318,8 +319,8 @@ def parser_that_recurses(text):
 
 def test_US6_a_manifest_that_the_parser_cannot_read_gives_no_plugin_name(tmp_path):
     repo = make_plugin_repo(tmp_path)
-    assert plugin_name(repo) == PLUGIN_NAME, f"the planted manifest of {repo} gave no name"
-    assert plugin_name(repo, parse=parser_that_recurses) is None, f"a manifest of {repo} that raises RecursionError must give no plugin name. Fix: catch RecursionError in plugin_name."
+    assert plugin_name(repo, Path(PLUGIN_MANIFEST_PATH)) == PLUGIN_NAME, f"the planted manifest of {repo} gave no name"
+    assert plugin_name(repo, Path(PLUGIN_MANIFEST_PATH), parse=parser_that_recurses) is None, f"a manifest of {repo} that raises RecursionError must give no plugin name. Fix: catch RecursionError in plugin_name."
 
 
 def test_US6_a_settings_file_that_the_parser_cannot_read_gives_no_flags(tmp_path):
