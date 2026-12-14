@@ -214,3 +214,18 @@ def test_L10_run_on_a_complete_plan_says_there_is_nothing_to_resume(tmp_path):
     assert "nothing to resume" in message, f"got {message!r}"
     assert read_state(folder_of(site)) is PlanState.COMPLETE, f"got {read_state(folder_of(site))}"
 
+
+
+def test_A_FP_an_overlay_edit_in_two_arms_names_both_files_in_one_list(tmp_path):
+    site = stop_at_budget(ready_site(tmp_path, replace(TIGHT, arm_count=2)))
+    edit_overlay(site, 0)
+    edit_overlay(site, 1)
+    message = refusal_of(with_budget(site, 0.10), resume_plan)
+    assert "A.md/rule.txt, B.md/rule.txt" in message, f"the message must list both changed files, got {message!r}"
+
+
+def test_a_plan_that_is_running_is_not_marked_as_ended_in_a_changed_world(tmp_path):
+    site = ready_site(tmp_path, SMALL)
+    start_running(site)
+    record = read_resume(folder_of(site))
+    assert record.ended_in_changed_world is False, f"a plan that has not ended cannot have ended in a changed world, got {record}"

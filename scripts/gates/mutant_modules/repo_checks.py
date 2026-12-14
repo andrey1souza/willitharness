@@ -4,6 +4,7 @@ TABLE = 'scripts/gates/top_table_docs.py'
 
 TESTS = (
     'tests/gates/test_data_statement.py',
+    'tests/gates/test_mutant_coverage.py',
     'tests/gates/test_result_detector.py',
     'tests/gates/test_home_path_check.py',
     'tests/gates/test_ignored_fixtures.py',
@@ -46,7 +47,8 @@ MUTANTS = (
     ('ignored-fixtures-not-listed', SOURCE, '"--others", "--ignored", "--exclude-standard"', '"--others", "--exclude-standard"'),
     ('ignored-fixture-rule-dropped', SOURCE, 'Rule: a file under', 'A file under'),
     ('ignored-fixture-fix-dropped', SOURCE, 'Fix: git add -f it, or delete it.', 'Delete it.'),
-    ('logo-check-not-registered', SOURCE, '(audit_docs, experiment_results, formal_checks, logo_docs, paid_docs,', '(audit_docs, experiment_results, formal_checks, paid_docs,'),
+    ('logo-check-not-registered', SOURCE, '(audit_docs, experiment_results, formal_checks, logo_docs, mutant_coverage, paid_docs,', '(audit_docs, experiment_results, formal_checks, mutant_coverage, paid_docs,'),
+    ('mutant-coverage-check-not-registered-with-the-repository-checks', SOURCE, 'logo_docs, mutant_coverage, paid_docs,', 'logo_docs, paid_docs,'),
     ('logo-link-not-required', LOGO, 'errors = [] if LOGO_LINK.search(opening) else', 'errors = [] if True else'),
     ('logo-link-searched-in-the-whole-readme', LOGO, '.split(SECTION_START, 1)[0]', ''),
     ('logo-link-without-description-accepted', LOGO, r'r"!\[[^\]]+\]\("', r'r"!\[[^\]]*\]\("'),

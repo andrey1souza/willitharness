@@ -138,3 +138,26 @@ def test_RD2_the_free_report_never_says_a_component_is_the_same_as_prompting(tmp
 
 def test_the_phrase_check_can_fail():
     assert [phrase for phrase in FORBIDDEN_PHRASES if phrase in "This rule is the same as prompting.".lower()], f"the phrase check must catch one of {FORBIDDEN_PHRASES}"
+
+
+def test_a_sentence_of_exactly_the_minimum_length_counts_and_one_character_less_does_not():
+    assert prose_sentences_of("Always run all tests.\n") == ["always run all tests."], "a sentence of 20 characters must count"
+    assert prose_sentences_of("Always run all test.\n") == [], "a sentence of 19 characters must not count"
+
+
+def test_a_sentence_with_extra_spaces_and_tabs_equals_the_same_sentence_with_single_spaces():
+    found = prose_sentences_of("Always run  the full\ttest suite before you push.\n")
+    assert found == ["always run the full test suite before you push."], f"got {found}"
+
+
+def test_a_sentence_in_three_components_lists_all_three_paths(tmp_path):
+    write_tree(tmp_path, {"CLAUDE.md": f"- {LONG_A}\n", "plugin/agents/r.md": f"{LONG_A}\n", "plugin/agents/s.md": f"{LONG_A}\n"})
+    section, _ = prose_of(tmp_path)
+    assert listed_duplicates(section) == {LONG_A.lower(): ["CLAUDE.md", "plugin/agents/r.md", "plugin/agents/s.md"]}, f"got {section!r}"
+
+
+def test_a_masked_file_is_not_counted_and_is_reported_as_not_counted(tmp_path):
+    write_tree(tmp_path, {"CLAUDE.md": f"- {LONG_A}\n", "AGENTS.md": f"- {LONG_B}\n"})
+    section, _ = prose_of(tmp_path)
+    assert [line["path"] for line in source_lines(section)] == ["CLAUDE.md"], f"a masked file must not be a source line, got {section!r}"
+    assert "Not counted: 1 masked files" in section, f"got {section!r}"
