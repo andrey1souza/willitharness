@@ -1,16 +1,20 @@
+import os
 import subprocess
 import sys
 
 import pytest
 
+PYTHON_PATH_VARIABLE = "PYTHONPATH"
 COMMAND_TIMEOUT_SECONDS = 60
 EXIT_OK = 0
 EXIT_PLAN_UNREADABLE = 1
 
 
 def exit_code_of_module(arguments):
+    same_code_as_this_run = {**os.environ, PYTHON_PATH_VARIABLE: os.pathsep.join(path for path in sys.path if path)}
     done = subprocess.run(
         [sys.executable, "-m", "willitharness", *arguments],
+        env=same_code_as_this_run,
         capture_output=True,
         text=True,
         timeout=COMMAND_TIMEOUT_SECONDS,
