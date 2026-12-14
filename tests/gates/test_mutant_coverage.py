@@ -10,7 +10,7 @@ MUTANT_OF_LOGIC = {"demo": ((), (("flip", "src/willitharness/a.py", "return 1", 
 def test_a_source_file_with_no_mutant_row_is_reported_with_its_path(tmp_path):
     write_tree(tmp_path, {"src/willitharness/a.py": LOGIC_SOURCE, "src/willitharness/b.py": LOGIC_SOURCE})
     errors = mutant_coverage.unmutated_source_errors(tmp_path, MUTANT_OF_LOGIC)
-    assert len(errors) == 1 and errors[0].startswith("src/willitharness/b.py holds logic and has no mutant row"), f"got {errors}"
+    assert errors == ["src/willitharness/b.py holds logic and has no mutant row. Rule: every source file has a row in the mutant table. Fix: add a row for it in scripts/gates/mutant_modules."], f"got {errors}"
 
 
 def test_source_files_that_each_have_a_mutant_row_have_no_errors(tmp_path):

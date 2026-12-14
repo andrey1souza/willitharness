@@ -224,7 +224,7 @@ def test_A_FP_an_overlay_edit_in_two_arms_names_both_files_in_one_list(tmp_path)
     assert "A.md/rule.txt, B.md/rule.txt" in message, f"the message must list both changed files, got {message!r}"
 
 
-def test_L12_a_plan_that_is_running_is_not_marked_as_ended_in_a_changed_world(tmp_path):
+def test_a_plan_that_is_running_is_not_marked_as_ended_in_a_changed_world(tmp_path):
     site = ready_site(tmp_path, SMALL)
     start_running(site)
     record = read_resume(folder_of(site))

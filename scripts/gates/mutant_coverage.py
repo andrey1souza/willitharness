@@ -25,7 +25,7 @@ def unmutated_source_errors(root, modules):
         if relative in NO_LOGIC_FILES and not holds_only_constants(path.read_text()):
             errors.append(f"{relative} is exempt as a file with {NO_LOGIC_FILES[relative]!r}, but it holds logic. Rule: only a file of constants is exempt. Fix: remove it from NO_LOGIC_FILES and add a mutant row.")
         if relative not in NO_LOGIC_FILES and relative not in mutated:
-            errors.append(f"{relative} holds logic and has no mutant row. Rule: every source file has a mutant that the tests kill. Fix: add a row for it in {MUTANT_FOLDER}.")
+            errors.append(f"{relative} holds logic and has no mutant row. Rule: every source file has a row in the mutant table. Fix: add a row for it in {MUTANT_FOLDER}.")
     assert all(isinstance(error, str) for error in errors), f"errors must be text, got {errors!r}"
     return errors
 
