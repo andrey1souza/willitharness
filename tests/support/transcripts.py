@@ -34,6 +34,11 @@ def hook_run_line(tool_id, hook_name, second):
     return line_of({"type": "attachment", "version": VERSION_NEW, "timestamp": stamp(second), "attachment": attachment})
 
 
+def plugin_note_line(row_id, plugin, second, fields=None):
+    attachment = {"type": "plugin_note", "plugin": plugin, "rowUuid": row_id, "content": [SECRET], **(fields or {})}
+    return line_of({"type": "attachment", "version": VERSION_NEW, "timestamp": stamp(second), "attachment": attachment})
+
+
 def listing_line(second):
     shape = {"tools": [{"name": "Skill", "input_schema": {"skill": SECRET}}]}
     offered = {"name": "Skill", "input": {"skill": "local"}}

@@ -177,6 +177,55 @@ Feature: Audit of a harness
     And the usage row of "alpha" shows no counts
     And the recommendation row of "plugin/skills/alpha/SKILL.md" says "Undecided"
 
+  @US7 @US8
+  Scenario: A mod counts each delivered note once in every folder when the user settings turn its plugin on
+    Given a copy of the audit fixture "mod-usage-repo"
+    And the settings of the home turn on the plugin "modplug@market"
+    And a session "s1" of the audited folder holds the plugin note "u1" of the plugin "modplug" on day 3
+    And a session "s1" of the audited folder holds the plugin note "u1" of the plugin "modplug" on day 3
+    And a session "s2" of another project holds the plugin note "u2" of the plugin "modplug" on day 7
+    And a session "s3" of another project holds the plugin note "u3" of the plugin "otherplug" on day 8
+    When I audit the folder
+    Then the usage row of "./register.ts" shows 2 calls and 2 sessions from day 3 to day 7
+    And the usage row of "./register.ts" has the scope "all folders"
+    And the report holds none of the private text of the sessions
+
+  @US8
+  Scenario: A mod counts only the notes of this folder when the user settings do not turn its plugin on
+    Given a copy of the audit fixture "mod-usage-repo"
+    And a session "s1" of the audited folder holds the plugin note "u1" of the plugin "modplug" on day 3
+    And a session "s2" of another project holds the plugin note "u2" of the plugin "modplug" on day 7
+    When I audit the folder
+    Then the usage row of "./register.ts" shows 1 calls and 1 sessions from day 3 to day 3
+    And the usage row of "./register.ts" has the scope "this repo"
+
+  @US8
+  Scenario: A mod in the folder .claude and a git hook count only the sessions of this folder
+    Given a copy of the audit fixture "mod-usage-repo"
+    And the settings of the home turn on the plugin "modplug@market"
+    And a session "s1" of the audited folder holds the plugin note "u1" of the plugin "modplug" on day 3
+    When I audit the folder
+    Then the usage row of "./local.ts" has the scope "this repo"
+    And the usage row of "pre-commit" has the scope "this repo"
+
+  @US6 @US8
+  Scenario: A mod of a plugin that the user settings turn off shows no counts
+    Given a copy of the audit fixture "mod-usage-repo"
+    And the settings of the home turn off the plugin "modplug@market"
+    And a session "s1" of the audited folder holds the plugin note "u1" of the plugin "modplug" on day 3
+    When I audit the folder
+    Then the usage row of "./register.ts" says "plugin disabled in settings: it cannot run, so zero calls does not mean unused"
+    And the usage row of "./register.ts" shows no counts
+
+  @US9
+  Scenario: A mod with no note says that a mod can stay silent and never says unobserved
+    Given a copy of the audit fixture "mod-usage-repo"
+    And a session "s1" of the audited folder calls the skill "alpha" on day 2
+    When I audit the folder
+    Then the usage row of "./register.ts" says "no note seen; a mod can stay silent"
+    And the usage row of "./register.ts" does not say "unobserved in"
+    And the proposed changes hold no diff
+
   @RD1
   Scenario: A sentence that is equal in two components is a duplicate
     Given the folder has the file "CLAUDE.md" with the text "- Always run the full test suite before you push."
