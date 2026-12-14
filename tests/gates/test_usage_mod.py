@@ -18,6 +18,7 @@ ALL_FOLDERS = "all folders"
 THIS_REPO = "this repo"
 SCOPE = -2
 NO_NOTE_SEEN = "no note seen; a mod can stay silent"
+FIRST_OTHER_PROJECT = "-aaa-other"
 ROOT_MOD = "./register.ts"
 CLAUDE_MOD = "./local.ts"
 SHIPPED_MOD = "./shipped.ts"
@@ -30,6 +31,8 @@ MANIFESTS_OF_HOOKS_FILES = {
     "hooks/hooks.json": ROOT_MANIFEST,
     "plugin/hooks.json": PLUGIN_ROOT_MANIFEST,
     "plugin/hooks/hooks.json": PLUGIN_ROOT_MANIFEST,
+    ".claude/hooks.json": None,
+    ".claude/hooks/hooks.json": None,
 }
 
 
@@ -104,7 +107,8 @@ def test_US8_each_mod_row_uses_the_manifest_of_its_own_hooks_file(tmp_path):
 
 @pytest.mark.parametrize("hooks_file", sorted(MANIFESTS_OF_HOOKS_FILES))
 def test_US8_the_manifest_of_a_hooks_file_is_the_nearest_one(hooks_file):
-    assert mod_manifest(Path(hooks_file)).as_posix() == MANIFESTS_OF_HOOKS_FILES[hooks_file], f"wrong manifest for {hooks_file}"
+    manifest = mod_manifest(Path(hooks_file))
+    assert (manifest and manifest.as_posix()) == MANIFESTS_OF_HOOKS_FILES[hooks_file], f"wrong manifest {manifest} for {hooks_file}"
 
 
 @pytest.mark.parametrize("plugin, disabled_rows, counting_rows", [
@@ -166,3 +170,34 @@ def test_US3_a_note_text_never_reaches_the_report(tmp_path):
     audit = build_audit(repo, ceiling=repo, homes=homes_of(home))
     assert row_of(audit.split("## Usage")[1], ROOT_MOD)[CALLS] == ["1"], f"the planted note was not read: {audit}"
     assert SECRET not in audit, f"the audit holds the text of a plugin note: {audit}"
+
+
+def test_US8_a_manifest_in_the_claude_folder_gives_no_plugin_to_its_mod(tmp_path):
+    repo = mod_repo(tmp_path)
+    (repo / ".claude" / ".claude-plugin").mkdir()
+    (repo / ".claude" / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": MOD_PLUGIN}))
+    report = mod_usage(tmp_path, repo, enabled_in_settings([MOD_PLUGIN]), note_sessions(repo))
+    row = row_of(report, CLAUDE_MOD)
+    assert row[SCOPE:] == [THIS_REPO, "not observable"] and row[NUMBERS] == NO_COUNTS, f"a manifest in .claude gave a plugin to the mod of .claude: {row}. Fix: give no plugin to a hooks file in .claude."
+
+
+def test_US4_a_row_id_that_is_a_list_or_an_object_is_counted_and_never_stops_the_audit(tmp_path):
+    repo = mod_repo(tmp_path)
+    own = encoded_folder_name(repo)
+    sessions = [(own, "s1", [plugin_note_line("u1", MOD_PLUGIN, 2), plugin_note_line("x", MOD_PLUGIN, 3, {"rowUuid": ["a"]}), plugin_note_line("x", MOD_PLUGIN, 4, {"rowUuid": {"a": 1}})])]
+    report = mod_usage(tmp_path, repo, None, sessions)
+    assert row_of(report, ROOT_MOD)[CALLS] == ["3"], f"a note with a row id that is not text must count once for each line: {row_of(report, ROOT_MOD)}"
+
+
+def test_US7_two_plugins_with_the_same_row_id_both_count(tmp_path):
+    repo = mod_repo(tmp_path)
+    sessions = [(encoded_folder_name(repo), "s1", [plugin_note_line("r1", MOD_PLUGIN, 2), plugin_note_line("r1", SHIPPED_PLUGIN, 3)])]
+    report = mod_usage(tmp_path, repo, None, sessions)
+    assert row_of(report, ROOT_MOD)[CALLS] == ["1"] and row_of(report, SHIPPED_MOD)[CALLS] == ["1"], f"a note hid the note of another plugin with the same row id: {row_of(report, ROOT_MOD)} and {row_of(report, SHIPPED_MOD)}"
+
+
+def test_US7_a_row_id_in_another_folder_does_not_hide_the_same_row_id_of_this_repo(tmp_path):
+    repo = mod_repo(tmp_path)
+    sessions = [(FIRST_OTHER_PROJECT, "s0", [plugin_note_line("r1", MOD_PLUGIN, 2)]), (encoded_folder_name(repo), "s1", [plugin_note_line("r1", MOD_PLUGIN, 3)])]
+    report = mod_usage(tmp_path, repo, None, sessions)
+    assert row_of(report, ROOT_MOD)[NUMBERS] == ["1", "", stamp(3), stamp(3), "1"], f"a note of another folder hid the note of this repo: {row_of(report, ROOT_MOD)}"

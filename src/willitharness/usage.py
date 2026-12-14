@@ -51,7 +51,7 @@ SCOPE_ALL = "all folders"
 SCOPE_REPO = "this repo"
 NO_COMPONENTS = "No components found."
 LEFT_OUT_LINE = "- left out: {count} sessions that ran in temp folders. They are test runs, not use."
-SCOPE_RULE = "A plugin component counts calls from every project folder. A component of this repository counts only the sessions of the project folder {folder}. A component in `.claude` or `.githooks` always counts only the sessions of this folder. This scope rule is Inferred. It is not tested on real data."
+SCOPE_RULE = "A plugin component counts calls from every project folder. A component of this repository counts only the sessions of the project folder {folder}. A mod row of a plugin that the user settings enable is the exception: it counts every project folder. A component in `.claude` or `.githooks` always counts only the sessions of this folder. This scope rule is Inferred. It is not tested on real data."
 HOOK_RULE = "A hook counts the runs whose event and matcher fit its name. Two hooks with the same name show the same count."
 PRIVACY_RULE = "The reader keeps names, counts, times and versions. It keeps no message text."
 TABLE_HEADER = ("| Kind | Name | Calls | Slash | First | Last | Sessions | Scope | Note |", "|---|---|---|---|---|---|---|---|---|")
@@ -150,9 +150,19 @@ def note_events(record):
     attachment = record.get("attachment")
     if not isinstance(attachment, dict) or attachment.get("type") != NOTE_ATTACHMENT or not isinstance(attachment.get(NOTE_PLUGIN_KEY), str) or not attachment.get(NOTE_CONTENT_KEY):
         return []
-    events = [(CHANNEL_NOTE, attachment[NOTE_PLUGIN_KEY], (NOTE_KEY_MARK, attachment.get(NOTE_ROW_KEY)))]
+    plugin, row = attachment[NOTE_PLUGIN_KEY], attachment.get(NOTE_ROW_KEY)
+    row_id = row if isinstance(row, str) else None
+    events = [(CHANNEL_NOTE, plugin, (NOTE_KEY_MARK, row_id, plugin))]
     assert all(len(event) == 3 for event in events), f"note_events gave a malformed event: {events!r}"
     return events
+
+
+def seen_key(channel, key, in_repo):
+    assert channel in (CHANNEL_SKILL, CHANNEL_AGENT, CHANNEL_HOOK, CHANNEL_SLASH, CHANNEL_NOTE), f"seen_key got the unknown channel {channel!r}."
+    assert isinstance(key, tuple) and in_repo in (True, False), f"seen_key needs a key and a flag, got {key!r} and {in_repo!r}."
+    result = (*key, in_repo) if channel == CHANNEL_NOTE else key
+    assert result[:len(key)] == key, f"seen_key changed the key {key!r}: {result!r}"
+    return result
 
 
 def events_of(record):
@@ -180,9 +190,10 @@ def take(reading, record, in_repo, session):
             window.oldest = min(filter(None, (window.oldest, timestamp)))
             window.newest = max(filter(None, (window.newest, timestamp)))
     for channel, name, key in events_of(record):
-        if key[1] is not None and key in reading.seen:
+        scoped = seen_key(channel, key, in_repo)
+        if key[1] is not None and scoped in reading.seen:
             continue
-        reading.seen.add(key)
+        reading.seen.add(scoped)
         stats = reading.stats.setdefault((channel, name, in_repo), Stats())
         stats.count += 1
         stats.sessions.add(session)

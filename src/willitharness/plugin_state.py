@@ -12,6 +12,7 @@ PLUGIN_FOLDER_NAME = "plugin"
 MANIFEST_IN_PLUGIN = Path(".claude-plugin") / "plugin.json"
 PLUGIN_MANIFEST = Path(PLUGIN_FOLDER_NAME) / MANIFEST_IN_PLUGIN
 HOOKS_FOLDER_NAME = "hooks"
+CLAUDE_FOLDER = Path(".claude")
 PLUGIN_NAME_KEY = "name"
 SETTINGS_FILE_NAME = "settings.json"
 ENABLED_PLUGINS_KEY = "enabledPlugins"
@@ -73,13 +74,21 @@ def plugin_state(root, folders, manifest_path):
 def mod_manifest(relative):
     assert isinstance(relative, Path) and not relative.is_absolute(), f"mod_manifest needs a path relative to the project, got {relative!r}."
     folder = relative.parent.parent if relative.parent.name == HOOKS_FOLDER_NAME else relative.parent
-    manifest = folder / MANIFEST_IN_PLUGIN
-    assert manifest.name == MANIFEST_IN_PLUGIN.name, f"mod_manifest gave {manifest!r} for {relative!r}"
+    manifest = None if folder == CLAUDE_FOLDER else folder / MANIFEST_IN_PLUGIN
+    assert manifest is None or manifest.name == MANIFEST_IN_PLUGIN.name, f"mod_manifest gave {manifest!r} for {relative!r}"
     return manifest
+
+
+def hooks_file_state(root, folders, relative):
+    assert isinstance(root, Path) and isinstance(folders, tuple) and isinstance(relative, Path), f"hooks_file_state needs a Path, a tuple and a Path, got {root!r}, {folders!r} and {relative!r}."
+    manifest = mod_manifest(relative)
+    state = PluginState() if manifest is None else plugin_state(root, folders, manifest)
+    assert manifest is not None or state.name is None, f"hooks_file_state gave {state!r} to {relative!r}, which has no plugin"
+    return state
 
 
 def mod_plugin_states(root, folders):
     assert isinstance(root, Path) and isinstance(folders, tuple), f"mod_plugin_states needs a Path and a tuple, got {root!r} and {folders!r}."
-    states = {relative.as_posix(): plugin_state(root, folders, mod_manifest(relative)) for relative in HOOKS_FILE_PATHS}
+    states = {relative.as_posix(): hooks_file_state(root, folders, relative) for relative in HOOKS_FILE_PATHS}
     assert len(states) == len(HOOKS_FILE_PATHS), f"mod_plugin_states lost a hooks file of {HOOKS_FILE_PATHS!r}"
     return states
