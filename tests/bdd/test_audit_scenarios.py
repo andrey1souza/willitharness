@@ -9,7 +9,7 @@ from cli_runner import run_cli
 from files import write_tree
 from pytest_bdd import given, parsers, scenarios, then, when
 from spawn_trap import traps_installed
-from transcripts import SECRET, skill_call, stamp, write_session
+from transcripts import SECRET, plugin_note_line, skill_call, stamp, write_session
 
 from willitharness.audit import build_audit
 from willitharness.recommend import FREE_LABEL, Recommendation, Usage, recommend
@@ -124,6 +124,23 @@ def home_settings_turn_off_plugin(empty_home, key):
     (empty_home / ".claude").mkdir(parents=True, exist_ok=True)
     (empty_home / ".claude" / "settings.json").write_text(json.dumps({"enabledPlugins": {key: False}}))
     assert (empty_home / ".claude" / "settings.json").is_file(), f"the settings of {key} were not written"
+
+
+@given(parsers.parse('the settings of the home turn on the plugin "{key}"'))
+def home_settings_turn_on_plugin(empty_home, key):
+    (empty_home / ".claude").mkdir(parents=True, exist_ok=True)
+    (empty_home / ".claude" / "settings.json").write_text(json.dumps({"enabledPlugins": {key: True}}))
+    assert (empty_home / ".claude" / "settings.json").is_file(), f"the settings of {key} were not written"
+
+
+@given(parsers.parse('a session "{session}" of the audited folder holds the plugin note "{row_id}" of the plugin "{plugin}" on day {day:d}'))
+def audited_session_holds_note(world, folder, session, row_id, plugin, day):
+    session_lines_of(world, encoded_folder_name(folder.resolve()), session).append(plugin_note_line(row_id, plugin, day))
+
+
+@given(parsers.parse('a session "{session}" of another project holds the plugin note "{row_id}" of the plugin "{plugin}" on day {day:d}'))
+def other_session_holds_note(world, session, row_id, plugin, day):
+    session_lines_of(world, OTHER_PROJECT, session).append(plugin_note_line(row_id, plugin, day))
 
 
 @given(parsers.parse('the session "{session}" of the audited folder also holds the line "{line}"'))
@@ -322,6 +339,18 @@ def usage_row_shows(world, name, calls, sessions, first, last):
 def usage_row_says(world, name, text):
     row = audit_usage_row(world["report"], name)
     assert text in row[-1], f"the usage row of {name} lacks {text!r}: {row}"
+
+
+@then(parsers.parse('the usage row of "{name}" has the scope "{scope}"'))
+def usage_row_has_scope(world, name, scope):
+    row = audit_usage_row(world["report"], name)
+    assert row[-2] == scope, f"the usage row of {name} has the scope {row[-2]!r}, expected {scope!r}: {row}"
+
+
+@then(parsers.parse('the usage row of "{name}" does not say "{text}"'))
+def usage_row_does_not_say(world, name, text):
+    row = audit_usage_row(world["report"], name)
+    assert text not in row[-1], f"the usage row of {name} says {text!r}: {row}"
 
 
 @then(parsers.parse('the usage row of "{name}" shows no counts'))

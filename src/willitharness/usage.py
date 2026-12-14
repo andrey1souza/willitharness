@@ -5,23 +5,19 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from willitharness.inventory import KIND_GIT_HOOK, KIND_HOOK, KIND_HOOKIFY, KIND_MOD, KIND_SKILL, PROSE_SUFFIX, build_inventory, table_cell
-from willitharness.load_report import LoadRefused, read_file
-from willitharness.stream import UNREADABLE_LINE_ERRORS
+from willitharness.plugin_state import OTHER_TOOL_FOLDERS, OTHER_TOOL_PARENTS, PLUGIN_FOLDER_NAME, PLUGIN_MANIFEST, PluginState, mod_plugin_states, plugin_state
 
 CLAUDE_TRANSCRIPT_FOLDERS = (Path(".claude") / "projects", Path(".claude-thoughtworks") / "projects")
-OTHER_TOOL_FOLDERS = (Path(".cursor") / "projects",)
-OTHER_TOOL_PARENTS = frozenset(folder.parent.name for folder in OTHER_TOOL_FOLDERS)
 TRANSCRIPT_PATTERN = "*/*.jsonl"
 TEMP_FOLDERS = (Path("/tmp"), Path("/private/tmp"), Path("/var/folders"), Path("/private/var/folders"))
 FOLDER_NAME_UNSAFE = re.compile(r"[^A-Za-z0-9]")
 FOLDER_NAME_FILLER = "-"
 FOLDER_NAME_LEFTOVER = re.compile(r"[^A-Za-z0-9-]")
-PLUGIN_FOLDER_NAME = "plugin"
-PLUGIN_MANIFEST = Path(PLUGIN_FOLDER_NAME) / ".claude-plugin" / "plugin.json"
-PLUGIN_NAME_KEY = "name"
-SETTINGS_FILE_NAME = "settings.json"
-ENABLED_PLUGINS_KEY = "enabledPlugins"
-ENABLED_PLUGIN_SEPARATOR = "@"
+NOTE_ATTACHMENT = "plugin_note"
+NOTE_PLUGIN_KEY = "plugin"
+NOTE_ROW_KEY = "rowUuid"
+NOTE_CONTENT_KEY = "content"
+NOTE_KEY_MARK = "note"
 PLUGIN_SEPARATOR = ":"
 HOOK_NAME_SEPARATOR = ":"
 MATCH_ALL_MATCHERS = ("", "*")
@@ -37,6 +33,7 @@ CHANNEL_SKILL = "skill"
 CHANNEL_AGENT = "agent"
 CHANNEL_HOOK = "hook"
 CHANNEL_SLASH = "slash"
+CHANNEL_NOTE = "note"
 KIND_AGENT = "agent"
 KIND_COMMAND = "command"
 KIND_CHANNELS = {KIND_SKILL: (CHANNEL_SKILL, CHANNEL_SLASH), KIND_COMMAND: (CHANNEL_SKILL, CHANNEL_SLASH), KIND_AGENT: (CHANNEL_AGENT,), KIND_HOOK: (CHANNEL_HOOK,)}
@@ -45,6 +42,8 @@ NOT_OBSERVABLE = "not observable"
 PLUGIN_DISABLED_NOTE = "plugin disabled in settings: it cannot run, so zero calls does not mean unused"
 UNOBSERVED = "unobserved in {sessions} sessions"
 UNOBSERVED_WINDOW = " ({oldest} to {newest})"
+NO_NOTE_SEEN = "no note seen; a mod can stay silent"
+NOTES_COUNTED = "the count is delivered notes of the plugin, one for each row id"
 NOT_FOUND = "folder not found"
 NOT_CLAUDE = "not Claude Code transcripts"
 NONE_TIME = "none"
@@ -52,7 +51,7 @@ SCOPE_ALL = "all folders"
 SCOPE_REPO = "this repo"
 NO_COMPONENTS = "No components found."
 LEFT_OUT_LINE = "- left out: {count} sessions that ran in temp folders. They are test runs, not use."
-SCOPE_RULE = "A plugin component counts calls from every project folder. A component of this repository counts only the sessions of the project folder {folder}. This scope rule is Inferred. It is not tested on real data."
+SCOPE_RULE = "A plugin component counts calls from every project folder. A component of this repository counts only the sessions of the project folder {folder}. A component in `.claude` or `.githooks` always counts only the sessions of this folder. This scope rule is Inferred. It is not tested on real data."
 HOOK_RULE = "A hook counts the runs whose event and matcher fit its name. Two hooks with the same name show the same count."
 PRIVACY_RULE = "The reader keeps names, counts, times and versions. It keeps no message text."
 TABLE_HEADER = ("| Kind | Name | Calls | Slash | First | Last | Sessions | Scope | Note |", "|---|---|---|---|---|---|---|---|---|")
@@ -85,6 +84,7 @@ class Reading:
     seen: set = field(default_factory=set)
     left_out: set = field(default_factory=set)
     plugin_disabled: bool = False
+    mod_plugins: dict = field(default_factory=dict)
 
 
 def encoded_folder_name(root):
@@ -145,9 +145,19 @@ def tool_events(record):
     return events
 
 
+def note_events(record):
+    assert isinstance(record, dict), f"note_events needs an object, got {record!r}."
+    attachment = record.get("attachment")
+    if not isinstance(attachment, dict) or attachment.get("type") != NOTE_ATTACHMENT or not isinstance(attachment.get(NOTE_PLUGIN_KEY), str) or not attachment.get(NOTE_CONTENT_KEY):
+        return []
+    events = [(CHANNEL_NOTE, attachment[NOTE_PLUGIN_KEY], (NOTE_KEY_MARK, attachment.get(NOTE_ROW_KEY)))]
+    assert all(len(event) == 3 for event in events), f"note_events gave a malformed event: {events!r}"
+    return events
+
+
 def events_of(record):
     assert isinstance(record, dict), f"events_of needs an object, got {record!r}."
-    events = tool_events(record)
+    events = tool_events(record) + note_events(record)
     if record.get("type") == "user":
         events += [(CHANNEL_SLASH, name, ("slash", record.get("uuid"))) for text in message_texts(record) for name in COMMAND_TAG.findall(text)]
     attachment = record.get("attachment")
@@ -203,52 +213,9 @@ def read_transcript(reading, path, in_repo, session):
     assert reading.unreadable_lines >= 0 and reading.unreadable_files >= 0, f"a count went below zero: {reading!r}"
 
 
-def plugin_name(root, parse=json.loads):
-    assert isinstance(root, Path) and callable(parse), f"plugin_name needs a Path and a parser, got {root!r} and {parse!r}."
-    if not root.is_dir():
-        return None
-    try:
-        manifest = parse(read_file(root, PLUGIN_MANIFEST))
-    except (LoadRefused, *UNREADABLE_LINE_ERRORS):
-        return None
-    name = manifest.get(PLUGIN_NAME_KEY) if isinstance(manifest, dict) else None
-    result = name if isinstance(name, str) and name else None
-    assert result != "", f"plugin_name returned an empty name for {root!r}"
-    return result
-
-
-def enabled_flags(config_folder, name, parse=json.loads):
-    assert isinstance(config_folder, Path) and isinstance(name, str) and name and callable(parse), f"enabled_flags needs a Path, a plugin name and a parser, got {config_folder!r}, {name!r} and {parse!r}."
-    try:
-        settings = parse((config_folder / SETTINGS_FILE_NAME).read_text(encoding="utf-8"))
-    except (OSError, *UNREADABLE_LINE_ERRORS):
-        return []
-    plugins = settings.get(ENABLED_PLUGINS_KEY) if isinstance(settings, dict) else None
-    flags = [flag for key, flag in plugins.items() if key.startswith(name + ENABLED_PLUGIN_SEPARATOR) and isinstance(flag, bool)] if isinstance(plugins, dict) else []
-    assert all(isinstance(flag, bool) for flag in flags), f"enabled_flags gave a non-flag: {flags!r}"
-    return flags
-
-
-def claude_folders(folders):
-    assert isinstance(folders, tuple), f"claude_folders needs a tuple, got {folders!r}."
-    kept = tuple(folder for folder in folders if folder.parent.name not in OTHER_TOOL_PARENTS)
-    assert set(kept) <= set(folders), f"claude_folders made a folder that is not in {folders!r}: {kept!r}"
-    return kept
-
-
-def plugin_is_disabled(root, folders):
-    assert isinstance(root, Path) and isinstance(folders, tuple), f"plugin_is_disabled needs a Path and a tuple, got {root!r} and {folders!r}."
-    name = plugin_name(root)
-    flags = [flag for folder in claude_folders(folders) for flag in enabled_flags(folder.parent, name)] if name else []
-    disabled = bool(flags) and not any(flags)
-    assert disabled in (True, False), f"plugin_is_disabled computed {disabled!r} for {root!r}"
-    assert not disabled or name, f"plugin_is_disabled named no plugin for {root!r}"
-    return disabled
-
-
 def read_folders(root, folders):
     assert isinstance(root, Path) and isinstance(folders, tuple), f"read_folders needs a Path and a tuple, got {root!r} and {folders!r}."
-    reading = Reading(plugin_disabled=plugin_is_disabled(root, folders))
+    reading = Reading(plugin_disabled=plugin_state(root, folders, PLUGIN_MANIFEST).disabled, mod_plugins=mod_plugin_states(root, folders))
     own = encoded_folder_name(root)
     prefixes = temp_prefixes(Path(tempfile.gettempdir()).resolve())
     parent_names = [folder.parent.name for folder in folders]
@@ -307,7 +274,7 @@ def matcher_fits(matcher, actual):
 
 
 def counts_for(item, channel, seen, in_repo):
-    assert channel in (CHANNEL_SKILL, CHANNEL_AGENT, CHANNEL_HOOK, CHANNEL_SLASH), f"counts_for got the unknown channel {channel!r}."
+    assert channel in (CHANNEL_SKILL, CHANNEL_AGENT, CHANNEL_HOOK, CHANNEL_SLASH, CHANNEL_NOTE), f"counts_for got the unknown channel {channel!r}."
     assert isinstance(seen, str) and isinstance(in_repo, bool), f"counts_for needs a name and a flag, got {seen!r} and {in_repo!r}."
     shipped = is_shipped(item)
     if channel not in KIND_CHANNELS[item.kind] or not (shipped or in_repo):
@@ -320,35 +287,82 @@ def counts_for(item, channel, seen, in_repo):
     return fits
 
 
+def absorb(target, stats):
+    assert isinstance(target, Stats) and isinstance(stats, Stats), f"absorb needs two Stats, got {target!r} and {stats!r}."
+    target.count += stats.count
+    target.sessions |= stats.sessions
+    target.first = min(filter(None, (target.first, stats.first)), default=None)
+    target.last = max(filter(None, (target.last, stats.last)), default=None)
+    assert target.count >= stats.count, f"absorb lost a count: {target!r} after {stats!r}"
+
+
 def merged_stats(item, reading):
     assert isinstance(reading, Reading), f"merged_stats needs a Reading, got {reading!r}."
     assert item.kind in KIND_CHANNELS, f"merged_stats got the kind {item.kind!r}, which has no channel."
     merged = {channel: Stats() for channel in (CHANNEL_SKILL, CHANNEL_AGENT, CHANNEL_HOOK, CHANNEL_SLASH)}
     for (channel, seen, in_repo), stats in reading.stats.items():
         if counts_for(item, channel, seen, in_repo):
-            target = merged[channel]
-            target.count += stats.count
-            target.sessions |= stats.sessions
-            target.first = min(filter(None, (target.first, stats.first)), default=None)
-            target.last = max(filter(None, (target.last, stats.last)), default=None)
+            absorb(merged[channel], stats)
     assert all(stats.count >= 0 for stats in merged.values()), f"merged_stats gave a negative count: {merged!r}"
     return merged
+
+
+def note_stats(reading, plugin, everywhere):
+    assert isinstance(reading, Reading) and isinstance(plugin, str), f"note_stats needs a Reading and a plugin name, got {reading!r} and {plugin!r}."
+    assert everywhere in (True, False), f"note_stats needs a flag, got {everywhere!r}."
+    merged = Stats()
+    for (channel, seen, in_repo), stats in reading.stats.items():
+        if channel == CHANNEL_NOTE and seen == plugin and (everywhere or in_repo):
+            absorb(merged, stats)
+    assert merged.count >= 0, f"note_stats gave a negative count: {merged!r}"
+    return merged
+
+
+def plain_row(item, scope, note):
+    assert scope in (SCOPE_ALL, SCOPE_REPO) and note, f"plain_row needs a scope and a note, got {scope!r} and {note!r}."
+    row = [item.kind, table_cell(item.name), "", "", "", "", "", scope, note]
+    assert len(row) == len(TABLE_HEADER[1].strip("|").split("|")), f"plain_row gave {len(row)} cells for {item!r}"
+    return row
+
+
+def disabled_row(item):
+    assert item.kind and item.name, f"disabled_row needs a component with a kind and a name, got {item!r}."
+    row = plain_row(item, SCOPE_ALL, PLUGIN_DISABLED_NOTE)
+    assert row[-1] == PLUGIN_DISABLED_NOTE, f"disabled_row lost the note for {item!r}: {row!r}"
+    return row
 
 
 def fixed_note_row(item, shipped, reading):
     assert shipped in (True, False) and isinstance(reading, Reading), f"fixed_note_row needs a flag and a Reading, got {shipped!r} and {reading!r}."
     row = []
     if shipped and reading.plugin_disabled:
-        row = [item.kind, table_cell(item.name), "", "", "", "", "", SCOPE_ALL, PLUGIN_DISABLED_NOTE]
-    elif item.kind in (KIND_GIT_HOOK, KIND_HOOKIFY, KIND_MOD) or (item.kind == KIND_HOOK and item.note):
-        row = [item.kind, table_cell(item.name), "", "", "", "", "", SCOPE_ALL if shipped else SCOPE_REPO, NOT_OBSERVABLE]
+        row = disabled_row(item)
+    elif item.kind in (KIND_GIT_HOOK, KIND_HOOKIFY) or (item.kind == KIND_HOOK and item.note):
+        row = plain_row(item, SCOPE_ALL if shipped else SCOPE_REPO, NOT_OBSERVABLE)
     assert len(row) in (0, len(TABLE_HEADER[1].strip("|").split("|"))), f"fixed_note_row gave {len(row)} cells for {item!r}"
+    return row
+
+
+def mod_row(item, reading):
+    assert item.kind == KIND_MOD and isinstance(reading, Reading), f"mod_row needs a mod row and a Reading, got {item!r} and {reading!r}."
+    state = reading.mod_plugins.get(item.path, PluginState())
+    if state.name is None:
+        return plain_row(item, SCOPE_ALL if is_shipped(item) else SCOPE_REPO, NOT_OBSERVABLE)
+    if state.disabled:
+        return disabled_row(item)
+    stats = note_stats(reading, state.name, state.enabled)
+    note = NO_NOTE_SEEN if not stats.count else NOTES_COUNTED
+    cells = [item.kind, table_cell(item.name), stats.count, "", stats.first or "", stats.last or "", len(stats.sessions), SCOPE_ALL if state.enabled else SCOPE_REPO, note]
+    row = [str(cell) for cell in cells]
+    assert len(row) == len(TABLE_HEADER[1].strip("|").split("|")), f"mod_row gave {len(row)} cells for {item!r}"
     return row
 
 
 def usage_row(item, reading):
     assert item.kind in (*KIND_CHANNELS, KIND_GIT_HOOK, KIND_HOOKIFY, KIND_MOD), f"usage_row got the unknown kind {item.kind!r}."
     assert isinstance(reading, Reading), f"usage_row needs a Reading, got {reading!r}."
+    if item.kind == KIND_MOD:
+        return mod_row(item, reading)
     shipped = is_shipped(item)
     window = reading.windows[not shipped]
     fixed = fixed_note_row(item, shipped, reading)
