@@ -32,7 +32,7 @@ The dated results of EX1 to EX6 are in `10-free-experiments-result-2026-12-03.md
 Notes on the free experiments:
 - Verified on 2026-11-25 by a file walk: gated-delivery holds skills, agent files, command files and one hooks file in its plugin folder. EX1 lists them.
 - Verified: its `hooks.json` runs `usage-log.mjs` after Skill, Bash, Task and Agent calls. EX2 can compare the transcript count with that log. Inferred: the log exists on disk. Check first.
-- Verified: the hooks file of overwatch holds the key modules with one TypeScript path. It is not the Claude Code layout. EX1 tests IN3 on it.
+- Verified: the hooks file of overwatch holds the key `modules` with one TypeScript path. IN6 lists that path as a `mod module` row.
 - Verified: zanity has a pre-commit git hook and no instruction file. It has no usage signal in transcripts (Inferred: no transcript event names a git hook).
 - Verified: overwatch has many folders under `.claude/worktrees`. Each holds a copy of its plugin files. IN1 skips that folder so the copies do not count many times.
 
@@ -58,7 +58,7 @@ Pass criteria and decisions of the paid runs:
 | PX4 | Same as PX3 | Whether the `@AGENTS.md` proposal helps the user of commonsense |
 
 Not planned:
-- Overwatch hooks. They are TypeScript modules in a registry, not command hooks. The paid hook test does not apply (Inferred). EX1 confirms the format first.
+- Overwatch hooks. They are TypeScript modules in a registry, not command hooks. The paid hook test does not apply (Inferred). IN6 lists them as `mod module` rows with a code size.
 - Zanity git hooks. A git hook runs when the agent runs `git`. No v1 paid test measures it.
 
 ## What would change the plan

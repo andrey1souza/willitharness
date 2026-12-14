@@ -4,7 +4,7 @@ import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from willitharness.inventory import CELL_BAR, KIND_GIT_HOOK, KIND_HOOK, KIND_HOOKIFY, KIND_SKILL, PROSE_SUFFIX, build_inventory
+from willitharness.inventory import KIND_GIT_HOOK, KIND_HOOK, KIND_HOOKIFY, KIND_MOD, KIND_SKILL, PROSE_SUFFIX, build_inventory, table_cell
 from willitharness.load_report import LoadRefused, read_file
 from willitharness.stream import UNREADABLE_LINE_ERRORS
 
@@ -339,15 +339,15 @@ def fixed_note_row(item, shipped, reading):
     assert shipped in (True, False) and isinstance(reading, Reading), f"fixed_note_row needs a flag and a Reading, got {shipped!r} and {reading!r}."
     row = []
     if shipped and reading.plugin_disabled:
-        row = [item.kind, item.name.replace("|", CELL_BAR), "", "", "", "", "", SCOPE_ALL, PLUGIN_DISABLED_NOTE]
-    elif item.kind in (KIND_GIT_HOOK, KIND_HOOKIFY) or (item.kind == KIND_HOOK and item.note):
-        row = [item.kind, item.name, "", "", "", "", "", SCOPE_ALL if shipped else SCOPE_REPO, NOT_OBSERVABLE]
+        row = [item.kind, table_cell(item.name), "", "", "", "", "", SCOPE_ALL, PLUGIN_DISABLED_NOTE]
+    elif item.kind in (KIND_GIT_HOOK, KIND_HOOKIFY, KIND_MOD) or (item.kind == KIND_HOOK and item.note):
+        row = [item.kind, table_cell(item.name), "", "", "", "", "", SCOPE_ALL if shipped else SCOPE_REPO, NOT_OBSERVABLE]
     assert len(row) in (0, len(TABLE_HEADER[1].strip("|").split("|"))), f"fixed_note_row gave {len(row)} cells for {item!r}"
     return row
 
 
 def usage_row(item, reading):
-    assert item.kind in (*KIND_CHANNELS, KIND_GIT_HOOK, KIND_HOOKIFY), f"usage_row got the unknown kind {item.kind!r}."
+    assert item.kind in (*KIND_CHANNELS, KIND_GIT_HOOK, KIND_HOOKIFY, KIND_MOD), f"usage_row got the unknown kind {item.kind!r}."
     assert isinstance(reading, Reading), f"usage_row needs a Reading, got {reading!r}."
     shipped = is_shipped(item)
     window = reading.windows[not shipped]
@@ -363,7 +363,7 @@ def usage_row(item, reading):
         note = UNOBSERVED.format(sessions=len(window.sessions))
         if window.oldest:
             note += UNOBSERVED_WINDOW.format(oldest=window.oldest, newest=window.newest)
-    cells = [item.kind, item.name.replace("|", CELL_BAR), calls, merged[CHANNEL_SLASH].count, min(times, default=""), max(times, default=""), len(sessions), SCOPE_ALL if shipped else SCOPE_REPO, note]
+    cells = [item.kind, table_cell(item.name), calls, merged[CHANNEL_SLASH].count, min(times, default=""), max(times, default=""), len(sessions), SCOPE_ALL if shipped else SCOPE_REPO, note]
     row = [str(cell) for cell in cells]
     assert len(row) == len(TABLE_HEADER[1].strip("|").split("|")), f"usage_row gave {len(row)} cells for {item!r}"
     return row

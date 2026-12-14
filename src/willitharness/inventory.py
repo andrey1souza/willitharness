@@ -2,7 +2,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from willitharness.hook_code import COMMAND_KEY, HOOKS_KEY, script_candidates, script_code
+from willitharness.hook_code import COMMAND_KEY, HOOKS_KEY, MODULES_KEY, ModuleClosure, module_closure, script_candidates, script_code
 from willitharness.load_report import LoadRefused, read_file, shown_path
 
 BASE_FOLDERS = (Path("."), Path(".claude"), Path("plugin"))
@@ -18,9 +18,15 @@ KIND_HOOK = "hook"
 KIND_GIT_HOOK = "git hook"
 KIND_HOOKIFY = "hookify rule"
 KIND_SKILL = "skill"
+KIND_MOD = "mod module"
 UNSUPPORTED = "unsupported format"
+NO_MODULE_LISTED = "no module listed"
+ALREADY_COUNTED = "already counted in {owner}"
+CODE_SIZE_NOTE = "code size, not context cost"
+NOTE_SEPARATOR = "; "
 HOOKIFY_LINK_NOTE = "symbolic link, not read; predicted, not verified: the ECC hookify plugin does not load it"
 CELL_BAR = "\\|"
+CELL_LINE_BREAKS = (("\n", "\\n"), ("\r", "\\r"))
 NOT_READABLE = "not readable ({reason})"
 SCRIPT_YES = "yes"
 SCRIPT_NO = "no"
@@ -37,6 +43,15 @@ class Component:
     characters: int | None
     backed: str
     note: str
+
+
+def table_cell(text):
+    assert isinstance(text, str), f"table_cell needs text, got {text!r}."
+    cell = text.replace("|", CELL_BAR)
+    for mark, shown in CELL_LINE_BREAKS:
+        cell = cell.replace(mark, shown)
+    assert not any(mark in cell for mark, _ in CELL_LINE_BREAKS), f"table_cell left a line break in {cell!r}. Rule: a table row is one line."
+    return cell
 
 
 def refusal_note(error):
@@ -68,12 +83,8 @@ def hook_entries(text):
     return found
 
 
-def hook_components(root, relative):
-    assert isinstance(root, Path) and root.is_dir(), f"hook_components needs the project folder, got {root!r}."
-    try:
-        text = read_file(root, relative)
-    except LoadRefused as error:
-        return [unreadable(KIND_HOOK, relative, relative.name, error)]
+def claude_hook_components(root, relative, text):
+    assert isinstance(root, Path) and root.is_dir(), f"claude_hook_components needs the project folder, got {root!r}."
     try:
         entries = hook_entries(text)
     except (json.JSONDecodeError, AttributeError, KeyError, TypeError, AssertionError):
@@ -84,7 +95,61 @@ def hook_components(root, relative):
     for hook_name, (_, _, command) in zip(hook_names, entries):
         scripts = [texts[0] for name in script_candidates(command) if (texts := script_code(root, [root, folder, folder.parent], name))]
         found.append(Component(KIND_HOOK, relative.as_posix(), hook_name, len(command) + sum(map(len, scripts)), SCRIPT_YES if scripts else SCRIPT_NO, ""))
-    assert len(found) == len(entries), f"hook_components lost a hook of {entries!r}"
+    assert len(found) == len(entries), f"claude_hook_components lost a hook of {entries!r}"
+    return found
+
+
+def module_note(closure):
+    assert isinstance(closure, ModuleClosure), f"module_note needs a ModuleClosure, got {closure!r}."
+    reason = closure.problem or (ALREADY_COUNTED.format(owner=closure.owner) if closure.owner else "")
+    parts = ([reason] if reason else []) + ([] if closure.problem else [CODE_SIZE_NOTE])
+    note = NOTE_SEPARATOR.join(parts)
+    assert (CODE_SIZE_NOTE in note) == (not closure.problem), f"module_note gave {note!r} for {closure!r}. Rule: a row with a size says it is code size."
+    return note
+
+
+def module_components(root, relative, listed):
+    assert isinstance(root, Path) and root.is_dir(), f"module_components needs the project folder, got {root!r}."
+    path = relative.as_posix()
+    if not isinstance(listed, list) or not all(isinstance(item, str) for item in listed):
+        return [Component(KIND_MOD, path, MODULES_KEY, None, SCRIPT_NO, UNSUPPORTED)]
+    if not listed:
+        return [Component(KIND_MOD, path, MODULES_KEY, None, SCRIPT_NO, NO_MODULE_LISTED)]
+    owners = {}
+    found = []
+    for specifier in listed:
+        closure = module_closure(root, relative.parent, specifier, owners)
+        owners.update(dict.fromkeys(closure.texts, f"{path} {specifier}"))
+        size = None if closure.problem else sum(map(len, closure.texts.values()))
+        found.append(Component(KIND_MOD, path, specifier, size, SCRIPT_NO if closure.problem else SCRIPT_YES, module_note(closure)))
+    assert len(found) == len(listed), f"module_components lost a module of {listed!r}"
+    return found
+
+
+def parsed_object(text):
+    assert isinstance(text, str), f"parsed_object needs text, got {text!r}."
+    try:
+        document = json.loads(text)
+    except json.JSONDecodeError:
+        document = None
+    result = document if isinstance(document, dict) else {}
+    assert isinstance(result, dict), f"parsed_object returned {result!r}. Rule: an object."
+    return result
+
+
+def hook_components(root, relative):
+    assert isinstance(root, Path) and root.is_dir(), f"hook_components needs the project folder, got {root!r}."
+    try:
+        text = read_file(root, relative)
+    except LoadRefused as error:
+        return [unreadable(KIND_HOOK, relative, relative.name, error)]
+    document = parsed_object(text)
+    found = []
+    if HOOKS_KEY in document or MODULES_KEY not in document:
+        found += claude_hook_components(root, relative, text)
+    if MODULES_KEY in document:
+        found += module_components(root, relative, document[MODULES_KEY])
+    assert isinstance(found, list), f"hook_components returned {found!r}. Rule: a list of components."
     return found
 
 
@@ -163,7 +228,7 @@ def inventory_lines(root, above):
     lines = list(EMPTY_REPORT)
     if components:
         header = ["| Kind | Path | Name | Characters | Script-backed | Note |", "|---|---|---|---|---|---|"]
-        rows = [f"| {item.kind} | {item.path} | {item.name.replace('|', CELL_BAR)} | {'' if item.characters is None else item.characters} | {item.backed} | {item.note} |" for item in components]
+        rows = [f"| {item.kind} | {table_cell(item.path)} | {table_cell(item.name)} | {'' if item.characters is None else item.characters} | {item.backed} | {table_cell(item.note)} |" for item in components]
         total = sum(item.characters or 0 for item in components)
         lines = [*header, *rows, "", TOTAL_LINE.format(count=len(components), characters=total)]
     if above:
