@@ -46,3 +46,22 @@ def test_a_root_that_is_not_a_directory_is_an_error(tmp_path):
     with pytest.raises(AssertionError) as raised:
         inside(tmp_path / "missing", "a.json")
     assert "is not a directory" in str(raised.value), f"unexpected message {str(raised.value)!r}"
+
+
+def test_a_sibling_folder_that_shares_the_name_prefix_of_the_root_is_rejected(tmp_path):
+    root = tmp_path / "root"
+    root.mkdir()
+    sibling = tmp_path / "root-other"
+    sibling.mkdir()
+    with pytest.raises(PathOutsideRoot) as raised:
+        inside(root, str(sibling / "a.json"))
+    assert "outside" in str(raised.value), f"unexpected message {str(raised.value)!r}"
+
+
+def test_a_root_that_is_a_link_accepts_a_path_inside_its_target(tmp_path):
+    target = tmp_path / "target"
+    target.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(target)
+    resolved = inside(link, "a.json")
+    assert resolved == target.resolve() / "a.json", f"unexpected path {resolved}"

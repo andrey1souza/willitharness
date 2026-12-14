@@ -256,3 +256,10 @@ def test_every_rule_has_a_text_and_a_refusal_names_it():
     with pytest.raises(AssertionError) as unfixed:
         PipelineRefused("a detail", ORDER)
     assert "NOT-A-RULE" in str(unknown.value) and "lacks a rule or a fix" in str(unfixed.value), f"got {unknown.value} and {unfixed.value}. Fix: name the bad input."
+
+
+@pytest.mark.parametrize("message", ["detail. Rule: text.", "detail. Fix: step."])
+def test_a_refusal_that_lacks_its_rule_or_its_fix_is_itself_refused(message):
+    with pytest.raises(AssertionError) as raised:
+        PipelineRefused(message, ORDER)
+    assert "lacks a rule or a fix" in str(raised.value), f"unexpected message {str(raised.value)!r}"
