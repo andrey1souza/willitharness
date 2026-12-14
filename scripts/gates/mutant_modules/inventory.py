@@ -5,7 +5,8 @@ TESTS = (
 INVENTORY = 'src/willitharness/inventory.py'
 USAGE = 'src/willitharness/usage.py'
 PROSE = 'src/willitharness/prose_cost.py'
-USAGE_FIXED_LINE = "    elif item.kind in (KIND_GIT_HOOK, KIND_HOOKIFY, KIND_MOD) or"
+USAGE_FIXED_LINE = "    elif item.kind in (KIND_GIT_HOOK, KIND_HOOKIFY) or"
+USAGE_MOD_LINES = "    if item.kind == KIND_MOD:\n        return mod_row(item, reading)\n"
 LINK_LINE = "        if path.is_symlink():"
 FILE_LINE = "            found.append(file_component(root, KIND_HOOKIFY, relative, lambda text: SCRIPT_NO))"
 
@@ -19,8 +20,8 @@ MUTANTS = (
     ('inventory-hookify-file-gets-no-size', INVENTORY, FILE_LINE, "            found.append(Component(KIND_HOOKIFY, relative.as_posix(), relative.name, None, SCRIPT_NO, HOOKIFY_LINK_NOTE))"),
     ('inventory-hookify-note-drops-ecc', INVENTORY, "the ECC hookify plugin", "the hookify plugin"),
     ('inventory-hookify-note-claims-a-measurement', INVENTORY, "; predicted, not verified:", ":"),
-    ('inventory-hookify-usage-row-is-counted', USAGE, USAGE_FIXED_LINE, "    elif item.kind in (KIND_GIT_HOOK, KIND_MOD) or"),
-    ('inventory-mod-usage-row-is-counted', USAGE, USAGE_FIXED_LINE, "    elif item.kind in (KIND_GIT_HOOK, KIND_HOOKIFY) or"),
+    ('inventory-hookify-usage-row-is-counted', USAGE, USAGE_FIXED_LINE, "    elif item.kind in (KIND_GIT_HOOK,) or"),
+    ('inventory-mod-usage-row-is-counted', USAGE, USAGE_MOD_LINES, ""),
     ('inventory-mod-kind-is-missing-from-the-usage-allow-list', USAGE, "KIND_HOOKIFY, KIND_MOD), f\"usage_row", "KIND_HOOKIFY), f\"usage_row"),
     ('inventory-mod-modules-are-prose-components', PROSE, "PROSE_COMPONENT_KINDS = (KIND_SKILL, *", 'PROSE_COMPONENT_KINDS = (KIND_SKILL, "mod module", *'),
     ('inventory-mod-owned-files-are-never-recorded', INVENTORY, 'owners.update(dict.fromkeys(closure.texts, f"{path} {specifier}"))', 'owners.update({})'),
