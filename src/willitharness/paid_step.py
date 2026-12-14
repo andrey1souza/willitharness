@@ -9,7 +9,7 @@ from pathlib import Path
 
 from willitharness import claude_agent
 from willitharness.audit import run_free_stages
-from willitharness.claude_agent import AgentUnavailable
+from willitharness.agent import AgentUnavailable
 from willitharness.exit_codes import EXIT_AGENT_MISSING, EXIT_BUDGET_STOPPED, EXIT_CODES, EXIT_DOMAIN_FAILURE, EXIT_OK, EXIT_USAGE
 from willitharness.lifecycle import PRE_RUN_ORDER, LifecycleRefused, PlanState, RunSetup, execute_plan, lifecycle_dir, read_reach, read_state
 from willitharness.load_report import LoadRefused, project_folder

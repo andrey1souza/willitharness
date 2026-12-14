@@ -4,8 +4,9 @@ import sys
 from pathlib import Path
 
 from willitharness import claude_agent, fakeagent
+from willitharness.agent import AgentUnavailable
+from willitharness.agents import AGENTS
 from willitharness.audit import audit_and_save, audit_arguments, build_audit
-from willitharness.claude_agent import AgentUnavailable
 from willitharness.exit_codes import EXIT_AGENT_MISSING, EXIT_BUDGET_STOPPED, EXIT_CODES, EXIT_DOMAIN_FAILURE, EXIT_OK, EXIT_USAGE
 from willitharness.load_report import HOOK_TIMEOUT_SECONDS, LoadRefused, build_load_report, project_folder
 from willitharness.decide_plan import DecideRefused, decision_line, rule_decisions
@@ -39,8 +40,8 @@ from willitharness.plan_site import plan_site_from, site_tasks
 from willitharness.three_arm_report import is_three_arm, three_arm_decision_lines
 from willitharness.plan_builder import BuildOptions, BuildRefused, build_component_plan, hook_component, read_detector_file, read_task_file, skill_component
 from willitharness.report import ReportRefused, build_report, report_location
-from willitharness.real_runner import claude_runner, has_skill_arm, skill_names, system_prompt_file
-from willitharness.probe import DEFAULT_LABEL, PROMPT_TEMPLATE, ProbeRefused, check_requested_runs, parse_run, probe
+from willitharness.real_runner import has_skill_arm, skill_names, system_prompt_file
+from willitharness.probe import DEFAULT_LABEL, ProbeRefused, check_requested_runs, parse_run, probe
 from willitharness.store import latest_by_run, load_records, spent
 from willitharness.world import WorldError, store_validation, validate_world
 
@@ -96,16 +97,8 @@ def scripted_fake_runner(arguments, index):
     return fakeagent.run_agent(behavior, Location(arguments.directory, arguments.boundary), arguments.label, index)
 
 
-def claude_runner_for_cli(arguments, index):
-    assert index >= 0, f"index is {index}. Rule: runs are counted from 0."
-    assert arguments.directory.is_dir(), f"{arguments.directory} is not a directory. Rule: the agent starts in the directory under test."
-    prompt = PROMPT_TEMPLATE.format(label=arguments.label)
-    if arguments.skill_plan:
-        return claude_agent.run_command(arguments.directory, claude_agent.skill_probe_argv(prompt, arguments.model, arguments.run_budget_usd, arguments.skills))
-    return claude_agent.run_command(arguments.directory, claude_agent.probe_argv(prompt, arguments.model, arguments.run_budget_usd, arguments.system_prompt_file))
-
-
-RUNNERS = {"fake": scripted_fake_runner, "claude": claude_runner_for_cli}
+RUNNERS = {"fake": scripted_fake_runner, **{name: agent.probe_runner for name, agent in AGENTS.items()}}
+claude_runner_for_cli = RUNNERS["claude"]
 FAKE_NEEDS = "the fake agent needs --seed and --boundary. Rule: the fake agent walks up from a seeded start to a boundary. Fix: pass both."
 
 
@@ -209,7 +202,7 @@ def fake_cell_runner(cell, rep, attempt):
 
 
 RUN_RUNNERS = {"fake": fake_cell_runner}
-SETUP_RUNNERS = {"claude": claude_runner}
+SETUP_RUNNERS = {name: agent.setup_runner for name, agent in AGENTS.items()}
 
 
 def run_report(site, state):

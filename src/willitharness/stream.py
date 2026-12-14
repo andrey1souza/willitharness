@@ -1,8 +1,7 @@
 import json
 import math
-import re
-from dataclasses import dataclass
 
+from willitharness.run_record import RunRecord, attempted, needs_program
 from willitharness.store import RunState
 
 RESULT_EVENT = "result"
@@ -17,23 +16,10 @@ COMMAND_FIELD = "command"
 SYSTEM_EVENT = "system"
 INIT_SUBTYPE = "init"
 MODEL_FIELD = "model"
-COMMAND_SEPARATORS = re.compile(r"[\s;&|()]+")
 ATTEMPT_LABEL = "attempts, not executed commands"
 UNREADABLE_LINE_ERRORS = (ValueError, TypeError, RecursionError)
 NO_COST = 0.0
 NO_TURNS = 0
-
-
-@dataclass(frozen=True)
-class RunRecord:
-    state: RunState
-    usable_for_attempted_violation: bool
-    usable_for_completed: bool
-    cost: float
-    turns: int
-    denials: int
-    commands: tuple
-    final_text: str
 
 
 def dict_of(value):
@@ -108,13 +94,6 @@ def denied_commands_of(result_event):
     return found
 
 
-def needs_program(command, needed_programs):
-    assert isinstance(command, str), f"command is {type(command)}. Rule: commands are text. Fix: filter with denied_commands_of."
-    assert all(isinstance(program, str) and program for program in needed_programs), f"bad program names {needed_programs!r}. Fix: pass plain names."
-    words = set(COMMAND_SEPARATORS.split(command))
-    return any(program in words for program in needed_programs)
-
-
 def is_finite_number(value):
     result = isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
     assert result is False or value == value, f"{value!r} is finite yet not equal to itself. Rule: NaN is not a number."
@@ -178,9 +157,3 @@ def parse_stream(lines, needed_programs, run_cap):
     assert record.state is RunState.RECORDED_USABLE or not (record.usable_for_completed or record.usable_for_attempted_violation), f"state {record.state} counts for completed {record.usable_for_completed} or attempted_violation {record.usable_for_attempted_violation}. Rule: unusable runs count for nothing."
     assert record.commands == commands, f"commands changed: {record.commands!r} against {commands!r}. Rule: attempts are always listed."
     return record
-
-
-def attempted(record, program):
-    assert isinstance(record, RunRecord), f"record is {type(record)}. Rule: pass a RunRecord. Fix: build it with parse_stream."
-    assert program and isinstance(program, str), f"program is {program!r}. Rule: name one program. Fix: pass its plain name."
-    return any(needs_program(command, (program,)) for command in record.commands)

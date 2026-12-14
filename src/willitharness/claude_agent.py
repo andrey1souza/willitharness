@@ -3,6 +3,7 @@ import os
 import subprocess
 from dataclasses import dataclass, replace
 
+from willitharness.agent import AgentUnavailable
 from willitharness.isolation import agent_environment
 from willitharness.probe import COST_FIELD, RESULT_EVENT
 
@@ -30,10 +31,6 @@ BUILTIN_SKILLS = (
     "fewer-permission-prompts", "loop", "plugin-authoring", "run", "run-skill-generator", "simplify", "update-config", "verify", "workflow-authoring",
 )
 assert BUILTIN_SKILLS == tuple(sorted(set(BUILTIN_SKILLS))), f"the pinned built-in skills {BUILTIN_SKILLS!r} are not unique and sorted"
-
-
-class AgentUnavailable(Exception):
-    pass
 
 
 @dataclass(frozen=True)
