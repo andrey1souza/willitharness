@@ -19,6 +19,7 @@ import tracked_paths
 import leak_check
 import mutant_coverage
 import message_check
+import neutral_core
 import mutant_tables
 import pilot_live
 import trace_check
@@ -428,7 +429,7 @@ CHECKS = {
     "failure-messages": failure_message_errors,
     **workflow_checks.CHECKS,
     **hook_checks.CHECKS,
-    **{name: check for module in (audit_docs, experiment_results, formal_checks, logo_docs, mutant_coverage, paid_docs, plan_checks, plugin_checks, python_floor, top_table_docs, tracked_paths) for name, check in module.CHECKS.items()},
+    **{name: check for module in (audit_docs, experiment_results, formal_checks, logo_docs, mutant_coverage, neutral_core, paid_docs, plan_checks, plugin_checks, python_floor, top_table_docs, tracked_paths) for name, check in module.CHECKS.items()},
 }
 
 
