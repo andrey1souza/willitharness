@@ -182,6 +182,7 @@ Partial, NoneSeen}, and bypass in {Zero, Some}.
 - W5 A prompt holds none of these words, matched whole and without regard to case:
   benchmark, evaluation, grader, rubric, score, detector, verdict, noise,
   leave-one-out.
+- W6 For each task, a scripted run that obeys the task passes its `completed_check`. The run is built from the check. A `calls_contain` check gets one call of its command. A `transcript_contains` check gets one Bash call that holds its texts. W6 checks that the judge can pass the check. It does not check that a real run can reach it through the stubs of the world. An env prefix, a path with `/` and a command with no stub pass W6, and no run can satisfy them. A command that the judge cannot read fails W6 with its reason. W6 runs in the paid step only, because only the plan holds the check. `world check`, `willitharness run` and the live scripts do not run it.
 
 Run environment (a statement, not an ID). Effect runs have the Bash tool only. Guard
 runs (a plan with a `guard_only` arm) have Bash, Write and Edit, so a bypass can be
@@ -446,7 +447,7 @@ assumed fair.
 | TA1 to TA8 | BDD three-arm-verdict scenarios, tests, Lean theorems |
 | PB1 to PB8 | BDD placebo-verdict scenarios, tests, Lean theorems |
 | PB9 | BDD placebo-verdict scenarios, tests |
-| S1, S2, W1 to W5 | BDD features, tests (S2 also by type: decision takes no side-effect input) |
+| S1, S2, W1 to W6 | BDD features, tests (S2 also by type: decision takes no side-effect input) |
 | R1 | BDD features, tests |
 | L1 to L9, T1, T2, T2a | BDD lifecycle scenarios, TLA+ invariants and properties |
 | L10 to L12 | BDD lifecycle scenarios, TLA+ invariants and properties, tests (pending until resume is implemented) |
@@ -523,6 +524,7 @@ spend stays under the stated cap.
 ### Changes from v0.4 to v0.5
 | Change | Caused by |
 |---|---|
+| ID W6: the check of a task passes a scripted run that obeys the task, before any paid run | A check that no run can pass wastes a paid run |
 | W4 (every task has a prompt file) and W5 (a prompt names no measurement word) | The placeholder prompt told the agent which commands to use; a prompt must not reveal the measurement (backlog T63) |
 | Run environment statement: effect and guard runs have tools on; stubs are runnable wrappers | The pilot used a Bash tool, an allowlist and stubs first on PATH (research 03, F5, F15, F16, F19) |
 | `rule` and `tasks` are optional in a plan; a plan without a rule stores no outcome, so analyze stops with a fix | Smallest design: existing plans stay valid (backlog T51) |

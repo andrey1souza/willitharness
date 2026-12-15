@@ -9,6 +9,7 @@ from pathlib import Path
 
 from willitharness.audit import run_free_stages
 from willitharness.agent import Agent, AgentUnavailable
+from willitharness.completed_probe import check_completed_checks
 from willitharness.exit_codes import EXIT_AGENT_MISSING, EXIT_BUDGET_STOPPED, EXIT_CODES, EXIT_DOMAIN_FAILURE, EXIT_OK, EXIT_USAGE
 from willitharness.lifecycle import PRE_RUN_ORDER, LifecycleRefused, PlanState, RunSetup, execute_plan, lifecycle_dir, read_reach, read_state
 from willitharness.load_report import LoadRefused, project_folder
@@ -341,6 +342,7 @@ def close_and_report(session):
 def validate_site_world(site):
     assert hasattr(site, "world_dir"), f"validate_site_world needs a PlanSite, got {site!r}. Fix: build one with plan_site_from."
     validated = validate_world(site.world_dir)
+    check_completed_checks(site.plan)
     store_validation(site.root, site.world_dir, validated)
     assert validated, "a valid world has a hash"
 

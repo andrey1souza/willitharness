@@ -16,7 +16,7 @@ The contract resolves all of them. Items that change a Lean table, the guard cod
 | CI-07 | Guard result ignored bypass through another tool | Resolved | G1 (inputs blockCoverage and bypassRate). The definition of bypass is refined in CI-16 |
 | CI-08 | No timeout transition | Resolved | Transitions in section 7 (timeout or cost above RUN_CAP gives RecordedUnusable) |
 | CI-09 | Side effects had no ID | Resolved | S1 and S2 |
-| CI-10 | `WorldValidated` had no checks | Resolved | W1 to W5; world hash change leaves WorldValidated (section 7) |
+| CI-10 | `WorldValidated` had no checks | Resolved | W1 to W6; world hash change leaves WorldValidated (section 7) |
 | CI-11 | Per task or pooled counts were not stated | Resolved | Section 4: per task first; pooled needs the label `pooled` and a warning |
 | CI-12 | MIN_RUNS = 5 is too low to trust | Resolved | MIN_RUNS stays the hard floor; DEFAULT_REPS = 20; warning W-LOWN |
 | CI-13 | Map from verdict to effect result was implicit | Resolved | E1 table. The P4 failure row is missing, see CI-18 |

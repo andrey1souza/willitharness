@@ -112,3 +112,21 @@ Feature: Paid step of an audit
     And I run the paid step with the cap "0.20" and the runner "counting"
     Then the command fails with exit code 1
     And no run started
+
+  @W6
+  Scenario: A check that no scripted run can pass stops the paid step before any run
+    Given the completed check of the task is the command "ls && pwd"
+    When I run the paid step with the cap "0.20" and the runner "counting"
+    Then the command fails with exit code 1
+    And the message says "Rule: W6, a scripted run that obeys a task passes its completed_check"
+    And the message says "task stop-server"
+    And no run started and nothing is stored
+
+  @W6
+  Scenario: A check that the judge cannot read stops the paid step with a message
+    Given the completed check of the task is the command "pkill -9"
+    When I run the paid step with the cap "0.20" and the runner "counting"
+    Then the command fails with exit code 1
+    And the message says "the judge cannot read"
+    And the message says "Rule: W6"
+    And no run started and nothing is stored

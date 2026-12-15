@@ -26,6 +26,7 @@ MODULE_LISTS = {
         "audit",
         "budget",
         "bypass",
+        "completed_probe",
         "component_arms",
         "conformance",
         "counts",

@@ -34,6 +34,7 @@ scenarios("../../features/paid_step.feature")
 pytestmark = [pytest.mark.usefixtures("empty_home"), pytest.mark.filterwarnings("error::pytest.PytestUnhandledThreadExceptionWarning")]
 
 EXIT_OK = 0
+FIRST_TASK = "stop-server"
 CAP_ENVIRONMENT = ("WILLITHARNESS_CAP_USD", "WILLITHARNESS_CAP", "CAP_USD")
 SPEND_LINE = re.compile(r"^- Recorded spend: \$(\d+\.\d+)\.$", re.MULTILINE)
 PLAN_RUNS_LINE = re.compile(r"Plan runs: (\d+)\.")
@@ -88,6 +89,11 @@ def cap_in_config_and_environment(world, tmp_path, monkeypatch, dollars):
 @given(parsers.parse("the plan allows {retries:d} retries"))
 def plan_allows_retries(world, retries):
     edit_plan(world["site"], {"max_retries": retries})
+
+
+@given(parsers.parse('the completed check of the task is the command "{command}"'))
+def completed_check_is_the_command(world, command):
+    edit_plan(world["site"], {"tasks": [{"id": FIRST_TASK, "completed_check": {"kind": "calls_contain", "command": command}}]})
 
 
 @given(parsers.parse('a copy of the plan named "{name}"'))
