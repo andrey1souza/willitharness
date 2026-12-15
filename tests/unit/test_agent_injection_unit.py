@@ -1,8 +1,8 @@
-import ast
 import contextlib
 from decimal import Decimal
 from pathlib import Path
 
+import neutral_core
 import pytest
 from detector_streams import final_result_line
 from lifecycle_site import SiteSpec, make_site
@@ -41,37 +41,14 @@ SMALL_SITE = SiteSpec(arm_count=1, budget_usd=1.0, run_cap_usd=0.02, reps=1, max
 STARTED = Record("B/task/1#1", "B", "task", 1, 1, RunState.STARTED, {}, 0.0)
 
 
-def modules_named_by_imports(name):
-    tree = ast.parse((SOURCE_FOLDER / f"{name}.py").read_text())
-    found = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.ImportFrom) and node.module == PACKAGE:
-            found.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module and node.module.startswith(f"{PACKAGE}."):
-            found.add(node.module.split(".")[1])
-        elif isinstance(node, ast.Import):
-            found.update(alias.name.split(".")[1] for alias in node.names if alias.name.startswith(f"{PACKAGE}."))
-    return {module for module in found if (SOURCE_FOLDER / f"{module}.py").is_file()}
-
-
-def closure_of_imports(name):
-    seen, pending = set(), [name]
-    while pending:
-        module = pending.pop()
-        if module not in seen:
-            seen.add(module)
-            pending.extend(modules_named_by_imports(module))
-    return seen
-
-
 @pytest.mark.parametrize("module", NEUTRAL_MODULES)
 def test_a_neutral_module_has_no_claude_agent_in_its_closure_of_imports(module):
-    closure = closure_of_imports(module)
+    closure = neutral_core.closure_of_imports(SOURCE_FOLDER, module)
     assert CLAUDE_MODULE not in closure, f"{module} reaches {CLAUDE_MODULE} through {sorted(closure)}. Rule: a neutral module takes the agent cost from its caller. Fix: inject it."
 
 
 def test_the_check_of_the_closure_of_imports_can_fail():
-    closure = closure_of_imports("cli")
+    closure = neutral_core.closure_of_imports(SOURCE_FOLDER, "cli")
     assert CLAUDE_MODULE in closure, f"the closure of cli is {sorted(closure)}. Rule: the control must reach {CLAUDE_MODULE}, or the closure check proves nothing."
 
 
