@@ -4,6 +4,7 @@ from pathlib import Path
 
 PACKAGE = "willitharness"
 PACKAGE_PREFIX = f"{PACKAGE}."
+PACKAGE_LEVEL = 1
 SOURCE_FOLDER = Path("src") / PACKAGE
 LIST_NAMES = ("neutral", "adapter", "wiring", "debt")
 CHAIN_SEPARATOR = " -> "
@@ -96,27 +97,83 @@ MODULE_LISTS = {
 }
 
 
-def modules_named_by(node):
-    assert isinstance(node, ast.AST), f"modules_named_by needs a syntax node, got {type(node).__name__}. Fix: pass a node of ast.walk."
-    named = set()
-    if isinstance(node, ast.ImportFrom) and node.module == PACKAGE:
+class UnreadableModule(Exception):
+    pass
+
+
+class AboveThePackage(Exception):
+    pass
+
+
+def relative_names(node):
+    assert isinstance(node, ast.ImportFrom) and node.level, f"relative_names needs a relative import, got {ast.dump(node)}. Fix: pass a relative ImportFrom node."
+    if node.level > PACKAGE_LEVEL:
+        raise AboveThePackage(node.lineno)
+    if node.module is None:
         named = {alias.name for alias in node.names}
-    elif isinstance(node, ast.ImportFrom) and node.module and node.module.startswith(PACKAGE_PREFIX):
-        named = {node.module.split(".")[1]}
+    else:
+        named = {node.module.split(".")[0]}
+    assert all(isinstance(name, str) for name in named), f"the names of {node!r} must be text, got {named!r}"
+    return named
+
+
+def absolute_names(node):
+    assert isinstance(node, ast.AST), f"absolute_names needs a syntax node, got {type(node).__name__}. Fix: pass a node of ast.walk."
+    named = set()
+    if isinstance(node, ast.ImportFrom):
+        if node.module == PACKAGE:
+            named = {alias.name for alias in node.names}
+        elif node.module and node.module.startswith(PACKAGE_PREFIX):
+            named = {node.module.split(".")[1]}
     elif isinstance(node, ast.Import):
         named = {alias.name.split(".")[1] for alias in node.names if alias.name.startswith(PACKAGE_PREFIX)}
     assert all(isinstance(name, str) for name in named), f"the names of {node!r} must be text, got {named!r}"
     return named
 
 
-def modules_imported_by(source_folder, name):
+def modules_named_by(node):
+    assert isinstance(node, ast.AST), f"modules_named_by needs a syntax node, got {type(node).__name__}. Fix: pass a node of ast.walk."
+    named = relative_names(node) if isinstance(node, ast.ImportFrom) and node.level else absolute_names(node)
+    assert isinstance(named, set), f"the names of {node!r} must be a set, got {type(named).__name__}"
+    return named
+
+
+def parsed_module(source_folder, name):
+    assert source_folder.is_dir(), f"{source_folder} is not a folder. Fix: pass the package folder."
     assert (source_folder / f"{name}.py").is_file(), f"{name}.py is not in {source_folder}. Fix: pass a module of the package."
+    location = f"{SOURCE_FOLDER.as_posix()}/{name}.py"
+    try:
+        tree = ast.parse((source_folder / f"{name}.py").read_text())
+        assert isinstance(tree, ast.Module), f"{location} did not parse to a module"
+        return tree
+    except SyntaxError as error:
+        raise UnreadableModule(f"{location} cannot be parsed: {error.msg} at line {error.lineno}. Rule: every module under {SOURCE_FOLDER.as_posix()} is valid Python. Fix: correct the syntax.") from error
+
+
+def modules_imported_by(source_folder, name):
+    assert source_folder.is_dir(), f"{source_folder} is not a folder. Fix: pass the package folder."
+    tree = parsed_module(source_folder, name)
     found = set()
-    for node in ast.walk(ast.parse((source_folder / f"{name}.py").read_text())):
-        found |= modules_named_by(node)
+    try:
+        for node in ast.walk(tree):
+            found |= modules_named_by(node)
+    except AboveThePackage as error:
+        raise UnreadableModule(f"{SOURCE_FOLDER.as_posix()}/{name}.py has a relative import at line {error.args[0]} that climbs above the package {PACKAGE}. Rule: a module imports only from inside {PACKAGE}. Fix: import a module of {PACKAGE}.") from error
     imported = {module for module in found if (source_folder / f"{module}.py").is_file()}
     assert all((source_folder / f"{module}.py").is_file() for module in imported), f"{name} names a module with no file in {imported}"
     return imported
+
+
+def unreadable_module_errors(source_folder, files):
+    assert source_folder.is_dir(), f"{source_folder} is not a folder. Fix: pass the package folder."
+    errors = []
+    for name in sorted(files):
+        try:
+            modules_imported_by(source_folder, name)
+        except UnreadableModule as error:
+            errors.append(str(error))
+    assert all(isinstance(error, str) for error in errors), f"errors must be text, got {errors!r}"
+    return errors
 
 
 def import_paths(source_folder, name):
@@ -188,6 +245,9 @@ def neutral_core_errors(root, lists):
     coverage = list_coverage_errors(files, lists)
     if coverage:
         return coverage
+    unreadable = unreadable_module_errors(source_folder, files)
+    if unreadable:
+        return unreadable
     errors = reach_errors(source_folder, lists)
     assert all(isinstance(error, str) for error in errors), f"errors must be text, got {errors!r}"
     return errors

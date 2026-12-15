@@ -10,6 +10,10 @@ FORMS_OF_IMPORT = [
     "from willitharness.claude_agent import VALUE\n",
     "import willitharness.claude_agent\n",
 ]
+RELATIVE_FORMS_OF_IMPORT = [
+    "from . import claude_agent\n",
+    "from .claude_agent import VALUE\n",
+]
 LISTS = {"neutral": ("a", "b"), "adapter": ("claude_agent",), "wiring": ("wired",), "debt": ("owing",)}
 BASE_FILES = {"claude_agent": CLEAN, "a": CLEAN, "b": CLEAN, "wired": CLEAN, "owing": "import willitharness.claude_agent\n"}
 
@@ -91,6 +95,27 @@ def test_the_closure_of_a_module_holds_the_module_and_all_it_reaches(tmp_path):
     plant_package(tmp_path, {"a": "from willitharness import b\n", "b": FORMS_OF_IMPORT[1]})
     closure = neutral_core.closure_of_imports(tmp_path / "src" / "willitharness", "a")
     assert closure == {"a", "b", "claude_agent"}, f"got {closure}"
+
+
+@pytest.mark.parametrize("form", RELATIVE_FORMS_OF_IMPORT)
+def test_a_relative_import_of_a_claude_module_is_reported_with_the_chain(tmp_path, form):
+    errors = neutral_core.neutral_core_errors(plant_package(tmp_path, {"a": form}), LISTS)
+    assert [error.split(". Rule:")[0] for error in errors] == ["a is listed as neutral and reaches claude_agent through a -> claude_agent"], f"got {errors}"
+
+
+def test_a_relative_import_through_another_neutral_module_names_the_chain(tmp_path):
+    errors = neutral_core.neutral_core_errors(plant_package(tmp_path, {"a": "from . import b\n", "b": RELATIVE_FORMS_OF_IMPORT[1]}), LISTS)
+    assert [error.split(". Rule:")[0] for error in errors] == ["a is listed as neutral and reaches claude_agent through a -> b -> claude_agent", "b is listed as neutral and reaches claude_agent through b -> claude_agent"], f"got {errors}"
+
+
+def test_a_relative_import_that_climbs_above_the_package_is_reported_with_the_module(tmp_path):
+    errors = neutral_core.neutral_core_errors(plant_package(tmp_path, {"a": "VALUE = 1\nfrom .. import claude_agent\n"}), LISTS)
+    assert errors == ["src/willitharness/a.py has a relative import at line 2 that climbs above the package willitharness. Rule: a module imports only from inside willitharness. Fix: import a module of willitharness."], f"got {errors}"
+
+
+def test_a_module_with_a_syntax_error_is_reported_with_its_file(tmp_path):
+    errors = neutral_core.neutral_core_errors(plant_package(tmp_path, {"a": "def broken(:\n"}), LISTS)
+    assert len(errors) == 1 and errors[0].startswith("src/willitharness/a.py cannot be parsed: ") and errors[0].endswith("Fix: correct the syntax."), f"got {errors}"
 
 
 def test_the_real_tree_follows_the_lists():
