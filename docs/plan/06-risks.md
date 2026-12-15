@@ -21,7 +21,7 @@ exhaustive. Treat "not found" as "not found in what we read".
 ## Validity risks found in the spike
 | Risk | Evidence | Mitigation in v0 | Gate or scenario |
 |---|---|---|---|
-| A bad stub world invalidates runs | F19: the `ps` stub listed processes outside the checkout | World validation W1 to W5 | G3.3, world-validation.feature |
+| A bad stub world invalidates runs | F19: the `ps` stub listed processes outside the checkout | World validation W1 to W6 | G3.3, world-validation.feature |
 | Permission allowlist denies chained commands and hides completed work | F16: sonnet guard run 3 | Per-outcome usability, denial counts, W-DENIAL warning | runner-isolation.feature |
 | Attempts are not executed commands | F5 | Label outcomes, show blocked counts separately | guard-test.feature, report.feature |
 | Agents route around a Bash guard through another tool | F15: `Write` in 4 of 10 sonnet runs | Bypass rate lowers the guard result | G5.3 |

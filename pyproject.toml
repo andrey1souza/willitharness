@@ -126,6 +126,7 @@ markers = [
   "W3: tag from the features directory",
   "W4: tag from the features directory",
   "W5: tag from the features directory",
+  "W6: tag from the features directory",
   "live: tag from the features directory",
 ]
 pythonpath = ["src", "scripts", "scripts/gates", "scripts/site", "tests/support", "formal/tla", "formal/lean"]
