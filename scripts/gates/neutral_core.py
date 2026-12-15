@@ -46,6 +46,7 @@ MODULE_LISTS = {
         "lifecycle",
         "load_report",
         "noise",
+        "other_agents",
         "outcomes",
         "paid_spend",
         "paid_step",
