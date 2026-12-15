@@ -38,6 +38,7 @@ OUTSIDE_FOLDER = "out"
 MOD_KIND = "mod module"
 FILE_LIST_SEPARATOR = ", "
 USAGE_SECTION = "## Usage"
+OTHER_AGENTS_HEADING = "## Files of other agents (not audited)"
 NEXT_SECTION = "\n## "
 
 
@@ -242,6 +243,13 @@ def prose_section(report):
 def components_list_path(world, path):
     paths = [row[1] for row in audit_component_rows(world["report"])]
     assert path in paths, f"{path} is not among the listed paths {paths}"
+
+
+@then(parsers.parse('the section of other agents lists "{agent}" "{path}" with the size of its file text'))
+def other_agents_list_file(world, folder, agent, path):
+    section = audit_section_of(world["report"], OTHER_AGENTS_HEADING)
+    rows = [cells_of(line) for line in section.splitlines() if line.startswith("| ") and f"| {path} |" in line]
+    assert rows == [[agent, path, str(len((folder / path).read_text(encoding="utf-8"))), ""]], f"wrong row for {path} in {section!r}: {rows}"
 
 
 @then(parsers.parse('the components table lists no path with "{part}"'))

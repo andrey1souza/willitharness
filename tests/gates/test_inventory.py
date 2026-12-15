@@ -249,7 +249,7 @@ CYCLE_B = 'import { a } from "./a";\n'
 SENTENCE = "Always name things by what they do and never by type."
 PKILL_GUARD_HOOKS = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 guard.py pkill"}]}]}, "modules": ["./guard.ts"]}
 GUARD_ENTRY_HEADING = "### Guard entry for CLAUDE.md:1"
-OTHER_AGENT_LIMIT = "Files of other agents are not listed. Claude Code only."
+OTHER_AGENT_LIMIT = "Claude Code only is audited. Files of other agents are listed, not audited."
 MOD_GUARD_LIMIT = "A mod's code is not read by the guard check, so a rule that a mod enforces is not seen as guarded."
 NOT_UTF8_MODULE = "hooks/bad.ts"
 
@@ -376,7 +376,7 @@ def test_IN8_a_modules_file_of_another_agent_is_not_listed_and_the_limits_say_so
     write_tree(tmp_path, {OTHER_AGENT_HOOKS_PATH: json.dumps({"modules": ["./a.ts"]}), ".codex/a.ts": "export {};\n"})
     report = audit_of(tmp_path)
     assert mod_rows_of(tmp_path) == [], f"{OTHER_AGENT_HOOKS_PATH} belongs to another agent, so no mod module may come from it"
-    assert OTHER_AGENT_LIMIT in report.split("## Limits")[1], f"the limits must say that files of other agents are not listed: {report!r}"
+    assert OTHER_AGENT_LIMIT in report.split("## Limits")[1], f"the limits must say that files of other agents are listed, not audited: {report!r}"
 
 
 def test_IN9_a_command_that_only_a_mod_names_is_not_seen_as_guarded_and_a_hook_command_is(tmp_path):
