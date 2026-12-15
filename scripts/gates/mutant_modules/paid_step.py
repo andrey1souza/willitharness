@@ -33,7 +33,7 @@ MUTANTS = (
     ('paid-step-opt-in-is-not-the-cap-of-the-user', STEP, 'Decimal(arguments.cap_usd), arguments.agent', 'Decimal("1000"), arguments.agent'),
     ('paid-step-section-shows-the-cap-as-the-spend', STEP, '        f"- Recorded spend: {money(gate.spent)}.",', '        f"- Recorded spend: {money(gate.opt_cap)}.",'),
     ('paid-step-section-hides-the-denials', STEP, 'Denied: {gate.denials}.', 'Denied: 0.'),
-    ('spend-charge-is-not-clamped-to-the-run-cap', SPEND, '        charge = min(Decimal(str(transcript_cost(lines))), self.run_cap)', '        charge = Decimal(str(transcript_cost(lines)))'),
+    ('spend-charge-is-not-clamped-to-the-run-cap', SPEND, '        charge = min(Decimal(str(self.cost(lines))), self.run_cap)', '        charge = Decimal(str(self.cost(lines)))'),
     ('spend-failed-run-with-a-cost-is-free', SPEND, '            if ended_clean(lines) or charge > ZERO:', '            if ended_clean(lines):'),
     ('spend-denial-is-never-recorded', SPEND, '            if ended_clean(lines) or charge > ZERO:', '            if True:'),
     ('spend-timeout-counts-as-a-denial', SPEND, '        if result.timed_out:', '        if False:'),

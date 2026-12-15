@@ -7,9 +7,8 @@ from dataclasses import dataclass, replace
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from willitharness import claude_agent
 from willitharness.audit import run_free_stages
-from willitharness.agent import AgentUnavailable
+from willitharness.agent import Agent, AgentUnavailable
 from willitharness.exit_codes import EXIT_AGENT_MISSING, EXIT_BUDGET_STOPPED, EXIT_CODES, EXIT_DOMAIN_FAILURE, EXIT_OK, EXIT_USAGE
 from willitharness.lifecycle import PRE_RUN_ORDER, LifecycleRefused, PlanState, RunSetup, execute_plan, lifecycle_dir, read_reach, read_state
 from willitharness.load_report import LoadRefused, project_folder
@@ -59,6 +58,7 @@ class PaidRunners:
     run: dict
     setup: dict
     probe_command: object
+    agent: Agent
 
 
 @dataclass(frozen=True)
@@ -108,9 +108,10 @@ class Session:
     shape: Shape
 
 
-def parse_paid_arguments(argv, choices):
+def parse_paid_arguments(argv, choices, default_model):
     assert isinstance(argv, list) and all(isinstance(item, str) for item in argv), f"parse_paid_arguments needs a list of text, got {argv!r}. Fix: pass the arguments after {PAID_COMMAND}."
     assert choices, "parse_paid_arguments needs the agent names. Fix: pass the names the runners serve."
+    assert default_model, "parse_paid_arguments needs a default model. Fix: pass the default model of the agent."
     parser = argparse.ArgumentParser(prog=f"willitharness {PAID_COMMAND}", description=" ".join(DOC_SENTENCES))
     parser.add_argument("directory")
     parser.add_argument("--plan", required=True)
@@ -120,7 +121,7 @@ def parse_paid_arguments(argv, choices):
     parser.add_argument("--target-token", required=True)
     parser.add_argument("--control-token", required=True)
     parser.add_argument("--timeout-seconds", type=float, default=DEFAULT_RUN_TIMEOUT_SECONDS)
-    parser.add_argument("--model", default=claude_agent.DEFAULT_MODEL)
+    parser.add_argument("--model", default=default_model)
     arguments = parser.parse_args(argv)
     assert arguments.directory and arguments.plan, f"parse_paid_arguments got no folder or plan from {argv!r}. Fix: name both."
     return arguments
@@ -257,10 +258,10 @@ def restore_budget(session):
 
 def spend_runs(session):
     assert session.gate.opt_plan == PLAN_ID, f"no opt-in is held for plan {PLAN_ID}. Rule: SC1, a run starts only under an opt-in. Fix: give the opt-in first."
-    request, site = session.request, session.site
-    model = request.model if request.agent in session.runners.setup else request.agent
-    setup = RunSetup(site, session.tasks, request.timeout_seconds, model)
-    inner = run_runner(request, session.runners, setup)
+    request, site, runners = session.request, session.site, session.runners
+    model = request.model if request.agent in runners.setup else request.agent
+    setup = RunSetup(site, session.tasks, request.timeout_seconds, model, cost=runners.agent.cost)
+    inner = run_runner(request, runners, setup)
     for arm in session.plan.arms:
         code = probe_one_arm(session, arm.label)
         if code != EXIT_OK:
@@ -356,7 +357,7 @@ def open_session(request, runners):
     run_free_stages(pipeline, folder, None, None)
     give_opt_in(pipeline, request, shape, run_cap)
     gate = pipeline.spend()
-    session = Session(request, runners, folder, site, site.plan, tasks, pipeline, Spender(gate, PLAN_ID, run_cap), gate, shape)
+    session = Session(request, runners, folder, site, site.plan, tasks, pipeline, Spender(gate, PLAN_ID, run_cap, runners.agent.cost), gate, shape)
     assert session.gate.opt_cap == request.cap, f"the session holds cap {session.gate.opt_cap}, not {request.cap}. Rule: SC1, the cap is the one the user gave. Fix: give the opt-in before the session."
     return session
 
@@ -376,7 +377,7 @@ def paid_step(request, runners):
 
 def paid_step_command(argv, runners):
     assert isinstance(argv, list) and isinstance(runners, PaidRunners), f"paid_step_command needs a list and PaidRunners, got {argv!r} and {runners!r}. Fix: pass the arguments after {PAID_COMMAND} and the runners of the CLI."
-    arguments = parse_paid_arguments(argv, sorted([*runners.run, *runners.setup]))
+    arguments = parse_paid_arguments(argv, sorted([*runners.run, *runners.setup]), runners.agent.default_model)
     problem = usage_problem(arguments)
     if problem:
         print(problem, file=sys.stderr)

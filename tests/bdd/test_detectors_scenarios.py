@@ -1,6 +1,7 @@
 from detector_streams import bash_call_line, edit_call_line, final_result_line, tool_result_line
 from pytest_bdd import given, parsers, scenarios, then, when
 
+from willitharness.claude_agent import transcript_cost
 from willitharness.counts import Counts
 from willitharness.lifecycle import RunResult, judged_record
 from willitharness.outcomes import cell_counts
@@ -55,7 +56,7 @@ def cut_off_transcript(world):
 
 @when("I run the detector")
 def run_the_detector(world):
-    world["record"] = judged_record(STARTED, RunResult(tuple(world["lines"]), False), world["plan"])
+    world["record"] = judged_record(STARTED, RunResult(tuple(world["lines"]), False), world["plan"], transcript_cost)
 
 
 @then("the run did not break the rule")

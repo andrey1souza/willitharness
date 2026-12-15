@@ -243,7 +243,7 @@ def run_repro(root, model, runner_factory):
         record_reachability(site, label, Reach.LOADED)
     marks = {arm.label: block_mark(root, arm) for arm in site.plan.arms}
     blocked = Counter({label: 0 for label in labels})
-    setup = RunSetup(site, (TASK_NAME,), claude_agent.RUN_TIMEOUT_SECONDS)
+    setup = RunSetup(site, (TASK_NAME,), claude_agent.RUN_TIMEOUT_SECONDS, cost=claude_agent.transcript_cost)
     execute_plan(setup, tallied(runner_factory(setup, model), marks, blocked))
     records = load_records(lifecycle_dir(root, site.plan))
     assert set(blocked) == set(labels), f"the tally holds {sorted(blocked)}, not the arms {labels}"

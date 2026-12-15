@@ -14,7 +14,7 @@ MUTANTS = (
     ("identical-flag-not-written", SOURCE, "write_pilot_project(Path(directory).resolve(), arguments.reps, arguments.identical)", "write_pilot_project(Path(directory).resolve(), arguments.reps, False)"),
     ("identical-flag-not-judged", SOURCE, "lines = verdict_lines(report, arguments.reps, arguments.identical)", "lines = verdict_lines(report, arguments.reps, False)"),
     ("model-not-passed", SOURCE, "run_pilot_project(root, arguments.model, runner_factory)", 'run_pilot_project(root, "haiku", runner_factory)'),
-    ("task-not-set-up", SOURCE, "RunSetup(site, (task.name,), claude_agent.RUN_TIMEOUT_SECONDS)", "RunSetup(site, (), claude_agent.RUN_TIMEOUT_SECONDS)"),
+    ("task-not-set-up", SOURCE, "RunSetup(site, (task.name,), claude_agent.RUN_TIMEOUT_SECONDS, cost=claude_agent.transcript_cost)", "RunSetup(site, (), claude_agent.RUN_TIMEOUT_SECONDS, cost=claude_agent.transcript_cost)"),
     ("cost-not-read", SOURCE, "cost = float(spent(load_records(lifecycle_dir(root, site.plan))))", "cost = 0.0"),
     ("cost-of-first-task-only", SOURCE, "        total += cost", "        total = cost"),
     ("report-of-last-task-only", SOURCE, "        report += lines", "        report = lines"),

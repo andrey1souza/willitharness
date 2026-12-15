@@ -3,6 +3,7 @@ from dataclasses import dataclass, replace
 
 import pytest
 from files import plant, write_tree
+from willitharness.claude_agent import transcript_cost
 from willitharness.lifecycle import LifecycleRefused, PlanSite, PlanState, RunSetup, execute_plan, finished, lifecycle_dir, read_state, record_reachability, start_running
 from willitharness.plan import load_plan
 from willitharness.vocabulary import Reach
@@ -97,7 +98,7 @@ def edit_world(site):
 
 def run_setup(site):
     assert site.world_dir.is_dir(), f"{site.world_dir} is not a directory. Fix: build the site with make_site."
-    setup = RunSetup(site, (TASK_NAME,), RUN_TIMEOUT_SECONDS)
+    setup = RunSetup(site, (TASK_NAME,), RUN_TIMEOUT_SECONDS, cost=transcript_cost)
     assert setup.tasks == (TASK_NAME,), f"unexpected tasks {setup.tasks}"
     return setup
 

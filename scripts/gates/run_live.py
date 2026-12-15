@@ -76,7 +76,7 @@ def run_project(root, runner_factory, model):
     site = plan_site_from(root, PLAN_FILE)
     store_validation(root, site.world_dir, validate_world(site.world_dir))
     record_reachability(site, ARM_LABEL, Reach.LOADED)
-    setup = RunSetup(site, (TASK_NAME,), claude_agent.RUN_TIMEOUT_SECONDS)
+    setup = RunSetup(site, (TASK_NAME,), claude_agent.RUN_TIMEOUT_SECONDS, cost=claude_agent.transcript_cost)
     state = execute_plan(setup, runner_factory(setup, model))
     records = load_records(lifecycle_dir(root, site.plan))
     usable = [run for run in latest_by_run(records).values() if run.state is RunState.RECORDED_USABLE]

@@ -15,6 +15,7 @@ from fake_claude import ESCAPE_TARGET_FILE, PID_FILE, SECRET_VARIABLE, report_of
 from files import write_tree
 from lifecycle_site import TASK_NAME, TASK_PROMPT, run_setup, stored_final_runs, validate_site
 
+from willitharness.claude_agent import transcript_cost
 from willitharness.lifecycle import TIMED_OUT, PlanState, RunSetup, abort_plan, execute_plan, lifecycle_dir, read_state, record_reachability, start_running
 from willitharness.plan import PlanError
 from willitharness.real_runner import claude_runner, hook_run_settings
@@ -197,7 +198,7 @@ def test_the_workspace_is_removed_after_the_run(tmp_path, monkeypatch):
 
 def test_G3_10_a_hung_agent_is_killed_at_the_timeout_and_charged_run_cap(tmp_path, monkeypatch):
     site = prepare_project_with_fake_agent(tmp_path, monkeypatch, ONE_RUN, "hang")
-    setup = RunSetup(site, (TASK_NAME,), HUNG_TIMEOUT_SECONDS)
+    setup = RunSetup(site, (TASK_NAME,), HUNG_TIMEOUT_SECONDS, cost=transcript_cost)
     outcome = execute_plan(setup, claude_runner(setup, "haiku"))
     (run,) = stored_final_runs(site)
     assert outcome is PlanState.COMPLETE, f"the plan must end Complete, got {outcome}"
@@ -207,7 +208,7 @@ def test_G3_10_a_hung_agent_is_killed_at_the_timeout_and_charged_run_cap(tmp_pat
 
 def test_G3_10_a_run_that_outlives_the_timeout_ends_as_timed_out_even_while_the_plan_keeps_running(tmp_path, monkeypatch):
     site = prepare_project_with_fake_agent(tmp_path, monkeypatch, ONE_RUN, "hang")
-    setup = RunSetup(site, (TASK_NAME,), HUNG_TIMEOUT_SECONDS)
+    setup = RunSetup(site, (TASK_NAME,), HUNG_TIMEOUT_SECONDS, cost=transcript_cost)
     start_running(site)
     result = claude_runner(setup, "haiku")(CELL, 1, 1)
     assert result == TIMED_OUT, f"a run past the timeout must end as TIMED_OUT, got {result}"
@@ -234,7 +235,7 @@ def test_a_plan_of_normal_runs_ends_complete_with_usable_records_at_their_cost(t
 
 def test_G3_11_abort_kills_the_guard_agent_that_is_in_flight_and_the_sandbox_lets_it_write_its_config_folder(tmp_path, monkeypatch):
     site = guard_site(prepare_project_with_fake_agent(tmp_path, monkeypatch, ONE_RUN, "hang"))
-    setup = RunSetup(site, (TASK_NAME,), ABORT_TIMEOUT_SECONDS)
+    setup = RunSetup(site, (TASK_NAME,), ABORT_TIMEOUT_SECONDS, cost=transcript_cost)
     outcomes = []
     worker = threading.Thread(target=lambda: outcomes.append(execute_plan(setup, claude_runner(setup, "haiku"))))
     worker.start()
