@@ -102,7 +102,21 @@ Feature: Audit of a harness
     Given the folder has the file ".codex/hooks.json" with the text "{}"
     When I audit the folder
     Then the components table lists no path with ".codex"
-    And the report says "Files of other agents are not listed. Claude Code only."
+    And the report says "Claude Code only is audited. Files of other agents are listed, not audited."
+
+  @IN10 @IN11
+  Scenario: Files of other agents are listed in their own section and are not audited
+    Given a copy of the audit fixture "other-agents-repo"
+    When I audit the folder
+    Then the section of other agents lists "Codex" "integrations/codex-hooks.json" with the size of its file text
+    And the section of other agents lists "Codex" ".codex-plugin/plugin.json" with the size of its file text
+    And the section of other agents lists "OpenCode" "integrations/opencode.js" with the size of its file text
+    And the section of other agents lists "Pi" "integrations/pi.js" with the size of its file text
+    And the components table lists no path with "integrations"
+    And the components table lists no path with ".codex-plugin"
+    And the report says "No components found."
+    And the proposed changes say "None. No change follows from the text of this folder alone."
+    And the report says "Claude Code only is audited. Files of other agents are listed, not audited."
 
   @IN9
   Scenario: A command that only a mod's code names is not seen as guarded

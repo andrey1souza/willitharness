@@ -24,6 +24,7 @@ from willitharness.load_report import (
     shown_path,
     split_skill,
 )
+from willitharness.other_agents import other_agent_sections
 from willitharness.pipeline import Pipeline, Stage
 from willitharness.pipeline_rules import OUTPUT, RULE_TEXT, PipelineRefused
 from willitharness.prose_cost import pieces_of, prose_lines
@@ -53,7 +54,7 @@ LIMITS = (
     "Mod modules follow relative imports to the end. They try the extensions .ts, .tsx, .js, .mjs and .cjs, then an index file.",
     "Not followed in a mod: dynamic import(), bare package names, path aliases and a .js specifier for a .ts file. A missing import, or one outside the folder, is skipped.",
     "Two hooks files count a shared file once each.",
-    "Files of other agents are not listed. Claude Code only.",
+    "Claude Code only is audited. Files of other agents are listed, not audited.",
     "A mod's code is not read by the guard check, so a rule that a mod enforces is not seen as guarded.",
     "Skills are counted, not read for rules.",
 )
@@ -262,6 +263,7 @@ def report_stage(root, ceiling, scanned, classified):
         [f"# willitharness audit: {root.name}", "", "A free scan. It reads the folder and writes nothing."],
         ["## What loads", "", *[f"- {line}" for line in build_load_report(root, None, ceiling)]],
         ["## Components", "", *inventory_lines(root, scan.above)],
+        *other_agent_sections(root),
         ["## Usage", "", *usage_lines(root, (), scanned.reading)],
         ["## Rules", "", *rule_table(audited)],
         ["## Predictions", "", *prediction_lines(root, ceiling, sources)],
