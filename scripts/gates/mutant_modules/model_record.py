@@ -16,7 +16,7 @@ MUTANTS = (
     ('claim-stores-no-model', SOURCE, 'claimed_world_hash(site.world_dir), context.setup.model)', 'claimed_world_hash(site.world_dir), UNKNOWN_MODEL)'),
     ('begin-run-drops-the-model', SOURCE, 'record = started_record(job, world_hash, model)', 'record = started_record(job, world_hash, UNKNOWN_MODEL)'),
     ('started-record-drops-the-model', SOURCE, 'world_hash=world_hash, model=model)', 'world_hash=world_hash)'),
-    ('run-command-sets-up-no-model', CLI, 'arguments.timeout_seconds, run_model(arguments, setup_runners))', 'arguments.timeout_seconds)'),
+    ('run-command-sets-up-no-model', CLI, 'arguments.timeout_seconds, run_model(arguments, setup_runners), cost=DEFAULT_AGENT.cost)', 'arguments.timeout_seconds, cost=DEFAULT_AGENT.cost)'),
     ('fake-agent-records-the-claude-model', CLI, 'model = arguments.model if arguments.agent in setup_runners else arguments.agent', 'model = arguments.model'),
     ('analysis-drops-the-model-warning', ANALYSIS, '*model_warnings(inputs.records), ', ''),
     ('model-mix-needs-three-models', WARNINGS, 'if len(runs) > 1:', 'if len(runs) > 2:'),

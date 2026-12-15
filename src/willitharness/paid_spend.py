@@ -1,8 +1,9 @@
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from willitharness.claude_agent import AgentUnavailable, transcript_cost
+from willitharness.agent import AgentUnavailable
 from willitharness.lifecycle import TIMED_OUT
 from willitharness.spend_gate import ZERO, SpendGate
 from willitharness.stream import RESULT_EVENT, SUCCESS_SUBTYPE, load_event
@@ -24,6 +25,7 @@ class Spender:
     gate: SpendGate
     plan_id: int
     run_cap: Decimal
+    cost: Callable
     lock: threading.Lock = field(default_factory=threading.Lock)
     probe_runs: int = 0
     swept: bool = False
@@ -37,7 +39,7 @@ class Spender:
 
     def charge_of(self, lines):
         assert isinstance(lines, list), f"charge_of needs the transcript lines as a list, got {type(lines).__name__}. Fix: pass a list."
-        charge = min(Decimal(str(transcript_cost(lines))), self.run_cap)
+        charge = min(Decimal(str(self.cost(lines))), self.run_cap)
         assert ZERO <= charge <= self.run_cap, f"the charge {charge} lies outside 0 to {self.run_cap}. Rule: SC3, a run costs at most its run cap."
         return charge
 

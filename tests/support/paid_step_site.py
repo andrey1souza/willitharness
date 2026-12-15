@@ -74,7 +74,7 @@ def run_paid(capsys, arguments, run_runner=None, probe_runner=None):
         code = cli.main(arguments)
         captured = capsys.readouterr()
         return code, captured.out, captured.err
-    runners = PaidRunners({"fake": probe_runner or cli.RUNNERS["fake"]}, {"fake": run_runner or cli.fake_cell_runner}, {}, cli.probe_command)
+    runners = PaidRunners({"fake": probe_runner or cli.RUNNERS["fake"]}, {"fake": run_runner or cli.fake_cell_runner}, {}, cli.probe_command, cli.DEFAULT_AGENT)
     return run_paid_runners(capsys, arguments, runners)
 
 

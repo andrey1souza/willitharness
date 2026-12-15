@@ -427,7 +427,7 @@ def test_SC5_an_agent_that_cannot_start_spends_nothing_and_exits_3_after_the_fre
     def unavailable(_setup, _model):
         raise AgentUnavailable("claude is not installed. Rule: a run needs the claude CLI. Fix: install it.")
 
-    runners = PaidRunners({"claude": CountingRunner()}, {}, {"claude": unavailable}, cli.probe_command)
+    runners = PaidRunners({"claude": CountingRunner()}, {}, {"claude": unavailable}, cli.probe_command, cli.DEFAULT_AGENT)
     arguments = paid_arguments(DEMO_WORST, seed=False)
     arguments[arguments.index("fake")] = "claude"
     code, out, err = run_paid_runners(capsys, arguments, runners)
