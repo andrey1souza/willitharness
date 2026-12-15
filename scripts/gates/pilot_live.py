@@ -282,7 +282,7 @@ def run_task(root, task, model, runner_factory):
     store_validation(root, site.world_dir, validate_world(site.world_dir))
     for label, _, _ in ARMS:
         record_reachability(site, label, Reach.LOADED)
-    setup = RunSetup(site, (task.name,), claude_agent.RUN_TIMEOUT_SECONDS)
+    setup = RunSetup(site, (task.name,), claude_agent.RUN_TIMEOUT_SECONDS, cost=claude_agent.transcript_cost)
     execute_plan(setup, runner_factory(setup, model))
     lines = analyze_task(root, site.plan)
     cost = float(spent(load_records(lifecycle_dir(root, site.plan))))

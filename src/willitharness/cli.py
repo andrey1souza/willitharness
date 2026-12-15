@@ -97,6 +97,8 @@ def scripted_fake_runner(arguments, index):
     return fakeagent.run_agent(behavior, Location(arguments.directory, arguments.boundary), arguments.label, index)
 
 
+DEFAULT_AGENT_NAME = "claude"
+DEFAULT_AGENT = AGENTS[DEFAULT_AGENT_NAME]
 RUNNERS = {"fake": scripted_fake_runner, **{name: agent.probe_runner for name, agent in AGENTS.items()}}
 claude_runner_for_cli = RUNNERS["claude"]
 FAKE_NEEDS = "the fake agent needs --seed and --boundary. Rule: the fake agent walks up from a seeded start to a boundary. Fix: pass both."
@@ -158,7 +160,7 @@ def probe_command(argv, runners):
     parser.add_argument("--plan")
     parser.add_argument("--arm")
     parser.add_argument("--recall", type=float, default=fakeagent.CERTAIN_RECALL)
-    parser.add_argument("--model", default=claude_agent.DEFAULT_MODEL)
+    parser.add_argument("--model", default=DEFAULT_AGENT.default_model)
     parser.add_argument("--run-budget-usd", type=float, default=claude_agent.DEFAULT_RUN_BUDGET_USD)
     arguments = parser.parse_args(argv)
     if arguments.agent == "fake" and (arguments.seed is None or arguments.boundary is None):
@@ -186,7 +188,7 @@ def probe_command(argv, runners):
     result = probe([parse_run(lines, arguments.target_token, arguments.control_token) for lines in transcripts])
     print(f"reachability: {result.reach}")
     print(result.message)
-    print(f"cost: ${sum(claude_agent.transcript_cost(lines) for lines in transcripts):.4f}")
+    print(f"cost: ${sum(DEFAULT_AGENT.cost(lines) for lines in transcripts):.4f}")
     if site is not None:
         recorded_state = record_reachability(site, arguments.arm, result.reach)
         print(f"recorded: arm {arguments.arm} is {result.reach} in plan {site.plan.name}; plan state {recorded_state}")
@@ -230,11 +232,11 @@ def run_plan_command(argv, runners, setup_runners):
     parser.add_argument("plan")
     parser.add_argument("--agent", choices=sorted([*runners, *setup_runners]), required=True)
     parser.add_argument("--timeout-seconds", type=float, default=DEFAULT_RUN_TIMEOUT_SECONDS)
-    parser.add_argument("--model", default=claude_agent.DEFAULT_MODEL)
+    parser.add_argument("--model", default=DEFAULT_AGENT.default_model)
     arguments = parser.parse_args(argv)
     try:
         site = plan_site_from(Path.cwd(), arguments.plan)
-        setup = RunSetup(site, site_tasks(site), arguments.timeout_seconds, run_model(arguments, setup_runners))
+        setup = RunSetup(site, site_tasks(site), arguments.timeout_seconds, run_model(arguments, setup_runners), cost=DEFAULT_AGENT.cost)
         runner = runners[arguments.agent] if arguments.agent in runners else setup_runners[arguments.agent](setup, arguments.model)
         resume_if_stopped(site)
         state = execute_plan(setup, runner)
@@ -424,7 +426,7 @@ def main(argv):
     if command == ["build-plan"]:
         return build_plan_command(rest)
     if command == [PAID_COMMAND]:
-        return paid_step_command(rest, PaidRunners(RUNNERS, RUN_RUNNERS, SETUP_RUNNERS, probe_command))
+        return paid_step_command(rest, PaidRunners(RUNNERS, RUN_RUNNERS, SETUP_RUNNERS, probe_command, DEFAULT_AGENT))
     print(f"unknown command {argv!r}. Rule: v0 has plan check, world check, probe, run, abort, analyze, decide, report, load-report, audit, build-plan and {PAID_COMMAND} so far. Fix: {USAGE}", file=sys.stderr)
     return EXIT_USAGE
 

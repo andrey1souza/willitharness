@@ -147,7 +147,7 @@ def test_G3_7_a_runner_that_never_returns_is_recorded_unusable_at_run_cap_throug
     site = ready_site(tmp_path, SiteSpec(1, 1.0, 0.02, 1, 0))
     release = threading.Event()
     setup = run_setup(site)
-    outcome = execute_plan(type(setup)(setup.site, setup.tasks, 0.05), lambda cell, rep, attempt: release.wait() and success_transcript(0.01))
+    outcome = execute_plan(type(setup)(setup.site, setup.tasks, 0.05, cost=setup.cost), lambda cell, rep, attempt: release.wait() and success_transcript(0.01))
     release.set()
     assert outcome.value == "Complete", f"got {outcome}"
     assert [(run.state.value, run.cost_usd) for run in gate_final_runs(site)] == [("RecordedUnusable", 0.02)], f"got {gate_final_runs(site)}"
