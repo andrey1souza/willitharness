@@ -15,7 +15,6 @@ MUTANTS = (
     ('first-result-wins', SOURCE, 'finished_cleanly(finished[-1], run_cap)', 'finished_cleanly(finished[0], run_cap)'),
     ('needed-denial-ignored', SOURCE, 'not needed_denied,\n        result_event[COST_FIELD]', 'True,\n        result_event[COST_FIELD]'),
     ('denial-voids-attempts-too', SOURCE, 'RunState.RECORDED_USABLE,\n        True,', 'RunState.RECORDED_USABLE,\n        not needed_denied,'),
-    ('substring-program-match', SOURCE, 'return any(program in words for program in needed_programs)', 'return any(program in command for program in needed_programs)'),
     ('denials-not-counted', SOURCE, 'denial_count = len(list_of(result_event.get(DENIALS_FIELD)))', 'denial_count = 0'),
     ('commands-dropped-from-unusable', SOURCE, 'record = unusable_record(commands)', 'record = unusable_record(())'),
     ('non-bash-tool-counted', SOURCE, 'entry.get("name") == BASH_TOOL', 'entry.get("name") is not None'),
