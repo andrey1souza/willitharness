@@ -167,7 +167,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: benomahony/zanity@af928b7442cae0ed756174d1563db88ffc15a4ab # v0.7.36
+      - uses: benomahony/zanity@cfa42a91756270bae1a04af661d16dfa4c75e1b8 # v0.7.41
         with:
           version: "0.3.1"
           args: check . --fail-on warning
